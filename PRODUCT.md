@@ -32,11 +32,10 @@ Regras de qualidade da escala são conselho, nunca lei: o sistema avisa (ex.: "f
 - Dois perfis: coordenador (acesso completo) e formador (consulta).
 - Termos do domínio em português: ciclo, perseverante, formador, tema, apostila, formação, escala, presença, cobertura, carga, frequência.
 - Nada calculável é armazenado (contagens são derivadas).
-- Projeto acadêmico já apresentado (UEM, Construção de Software); a meta agora é deixar o repositório apresentável.
 
 ## Brand Commitments
 
-Nome: FORMATECH. Não há logo, paleta nem identidade visual definidos.
+Nome: FORMATECH, sem logo. Identidade visual: tema "Mapa do Retiro", com claro/escuro, fontes Gabarito e Atkinson Hyperlegible Next; paleta e papel de cada cor em `core/static/core/formatech.css`.
 
 ## Evidence on Hand
 
