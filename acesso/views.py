@@ -1,4 +1,5 @@
-from django.contrib.auth import login as login_django, logout as logout_django
+from django.contrib.auth import login as login_django
+from django.contrib.auth import logout as logout_django
 from django.contrib.auth.decorators import login_not_required
 from django.core.exceptions import ValidationError
 from django.shortcuts import redirect, render

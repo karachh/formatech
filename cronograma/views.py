@@ -7,7 +7,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from acesso.decorators import coordenador_required, formador_required
 from cadastros.forms import CicloFiltroForm
-from cadastros.models import Formador, Tema
+from cadastros.models import Ciclo, Formador, Tema
 
 from . import services
 from .forms import (
@@ -23,6 +23,14 @@ from .models import Formacao
 
 def _url_do_cronograma(ciclo):
     return f"{reverse('cronograma:cronograma')}?ciclo={ciclo.pk}"
+
+
+def _ciclo_da_consulta(request):
+    """O ciclo do ?ciclo= da URL; sem ele, o ciclo de hoje. Id inválido vira 404."""
+    try:
+        return services.ciclo_do_cronograma(request.GET.get("ciclo") or None)
+    except (Ciclo.DoesNotExist, ValueError):
+        raise Http404("Ciclo não encontrado.")
 
 
 @coordenador_required
@@ -138,10 +146,8 @@ def alterar_situacao(request, formacao_id):
 
 
 def cobertura(request):
-    ciclos = services.listar_ciclos()
-    ciclo_id = request.GET.get("ciclo") or None
-    ciclo = services.ciclo_do_cronograma(ciclo_id)
-    contexto = {"ciclos": ciclos, "ciclo": ciclo, "cobertura": None}
+    ciclo = _ciclo_da_consulta(request)
+    contexto = {"ciclos": services.listar_ciclos(), "ciclo": ciclo, "cobertura": None}
     if ciclo is not None:
         contexto["cobertura"] = services.classificar_cobertura(ciclo)
     return render(request, "cronograma/cobertura.html", contexto)
@@ -195,17 +201,17 @@ def exportar(request):
 
 @coordenador_required
 def carga(request):
-    ciclos = services.listar_ciclos()
-    ciclo = services.ciclo_do_cronograma(request.GET.get("ciclo") or None)
-    contexto = {"ciclos": ciclos, "ciclo": ciclo, "carga": None}
+    ciclo = _ciclo_da_consulta(request)
+    contexto = {"ciclos": services.listar_ciclos(), "ciclo": ciclo, "carga": None}
     if ciclo is not None:
         contexto["carga"] = services.carga_por_formador(ciclo)
     return render(request, "cronograma/carga.html", contexto)
 
+
 @formador_required
 @require_GET
 def meu_cronograma(request):
-    """US018: o cronograma do ciclo para o formador, somente leitura."""
+    """O cronograma do ciclo para o formador, somente leitura."""
     ciclos = services.listar_ciclos()
     filtro = CicloFiltroForm(request.GET or None, ciclos=ciclos)
     ciclo_id = filtro.cleaned_data["ciclo"] if filtro.is_valid() else None

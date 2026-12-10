@@ -49,7 +49,7 @@ class TelaTemasTests(ComoCoordenador, TestCase):
     def test_lista_vazia(self):
         self.assertContains(self.client.get(URL), "Nenhum tema cadastrado.")
 
-    # Critério da US005: o tema cadastrado com a classificação aparece na lista
+    # O tema cadastrado com a classificação aparece na lista
 
     def test_cadastrar_mostra_o_tema_na_lista(self):
         resposta = self.postar()

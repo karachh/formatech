@@ -1,3 +1,4 @@
+from django.core.management import call_command
 from django.test import TestCase
 from django.urls import reverse
 
@@ -15,8 +16,6 @@ class AutenticacaoTests(TestCase):
             username="form", password=SENHA, perfil=Usuario.Perfil.FORMADOR
         )
 
-
-
     def test_anonimo_na_home_vai_para_o_login(self):
         home = reverse("acesso:home")
         resposta = self.client.get(home)
@@ -27,9 +26,18 @@ class AutenticacaoTests(TestCase):
         resposta = self.client.get(ciclos)
         self.assertRedirects(resposta, f"{reverse('acesso:login')}?next={ciclos}")
 
+    def test_raiz_leva_para_a_home(self):
+        self.client.force_login(self.coordenador)
+        self.assertRedirects(self.client.get("/"), reverse("acesso:home"))
+
+    def test_createsuperuser_grava_o_perfil_informado(self):
+        call_command(
+            "createsuperuser", interactive=False, username="admin", email="", perfil="coordenador", verbosity=0
+        )
+        self.assertEqual(Usuario.objects.get(username="admin").perfil, Usuario.Perfil.COORDENADOR)
+
     def test_tela_de_login_abre_sem_estar_logado(self):
         self.assertEqual(self.client.get(reverse("acesso:login")).status_code, 200)
-
 
     def test_login_valido_vai_para_a_home(self):
         resposta = self.client.post(
@@ -63,7 +71,6 @@ class AutenticacaoTests(TestCase):
         for item in ("Ciclos", "Perseverantes", "Formadores", "Exportação"):
             self.assertNotContains(resposta, item)
 
-
     def test_formador_recebe_403_em_ciclos(self):
         self.client.force_login(self.formador)
         resposta = self.client.get(reverse("cadastros:ciclos"))
@@ -73,8 +80,6 @@ class AutenticacaoTests(TestCase):
         self.client.force_login(self.coordenador)
         resposta = self.client.get(reverse("cadastros:ciclos"))
         self.assertEqual(resposta.status_code, 200)
-
-
 
     def test_senha_e_gravada_com_hash(self):
         self.assertNotEqual(self.coordenador.password, SENHA)

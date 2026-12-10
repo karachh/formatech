@@ -1,4 +1,4 @@
-"""Menu lateral montado conforme o perfil (US001).
+"""Menu lateral montado conforme o perfil.
 
 Esconder um link não protege a tela: a proteção real são os decorators das views.
 """

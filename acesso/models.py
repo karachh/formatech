@@ -12,6 +12,9 @@ class Usuario(RegistroBase, AbstractUser):
 
     perfil = models.CharField(max_length=20, choices=Perfil, default=Perfil.FORMADOR)
 
+    # O createsuperuser pergunta o perfil; sem isso, o primeiro usuário nasceria formador.
+    REQUIRED_FIELDS = ["email", "perfil"]
+
     class Meta:
         constraints = [
             # choices só vale nos formulários; o CHECK impede outro valor gravado por fora.

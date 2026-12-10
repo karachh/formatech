@@ -20,7 +20,6 @@ def listar_ciclos():
 
 
 def buscar_ciclo(ciclo_id):
-    """Ciclo inexistente propaga Ciclo.DoesNotExist."""
     return repositories.buscar_ciclo(ciclo_id)
 
 
@@ -30,12 +29,12 @@ def buscar_ciclo_da_data(data):
 
 
 def abrir_ciclo(nome, inicio, fim):
-    """Cria um ciclo (RF002, CA001). Levanta ValidationError com a mensagem para o usuário."""
+    """Cria um ciclo (RF002). Levanta ValidationError com a mensagem para o usuário."""
     return _validar_e_salvar(Ciclo(nome=(nome or "").strip(), inicio=inicio, fim=fim))
 
 
 def editar_ciclo(ciclo_id, nome, inicio, fim):
-    """Altera nome e datas (RF002, T002.8). Ciclo encerrado só aceita mudança no nome."""
+    """Altera nome e datas (RF002). Ciclo encerrado só aceita mudança no nome."""
     ciclo = repositories.buscar_ciclo(ciclo_id)
     if not ciclo.datas_editaveis and (inicio, fim) != (ciclo.inicio, ciclo.fim):
         raise ValidationError("Ciclo encerrado: as datas não podem ser alteradas.")
@@ -44,7 +43,7 @@ def editar_ciclo(ciclo_id, nome, inicio, fim):
 
 
 def encerrar_ciclo(ciclo_id):
-    """Encerra um ciclo aberto (RF002, T002.7). Ciclo inexistente propaga Ciclo.DoesNotExist."""
+    """Encerra um ciclo aberto (RF002)."""
     ciclo = repositories.buscar_ciclo(ciclo_id)
     if ciclo.situacao == Ciclo.Situacao.ENCERRADO:
         raise ValidationError(f"O ciclo “{ciclo}” já está encerrado.")
@@ -68,7 +67,6 @@ def listar_temas():
 
 
 def buscar_tema(tema_id):
-    """Tema inexistente propaga Tema.DoesNotExist."""
     return repositories.buscar_tema(tema_id)
 
 
@@ -112,7 +110,6 @@ def listar_formadores_ativos():
 
 
 def buscar_formador(formador_id):
-    """Formador inexistente propaga Formador.DoesNotExist."""
     return repositories.buscar_formador(formador_id)
 
 
@@ -136,7 +133,7 @@ def editar_formador(formador_id, nome, inicio_servico, capacitado, usuario_id=No
 
 
 def _validar_e_salvar_formador(formador):
-    # o usuário vem de uma lista fechada no formulário; excluí-lo evita consultar o banco.
+    # O usuário vem de uma lista fechada no formulário; excluí-lo evita consultar o banco.
     formador.clean_fields(exclude=["usuario"])
     try:
         return repositories.salvar_formador(formador)
@@ -168,23 +165,20 @@ def listar_perseverantes_ativos(ciclo_id):
 
 
 def buscar_perseverante(perseverante_id):
-    """Perseverante inexistente propaga Perseverante.DoesNotExist."""
     return repositories.buscar_perseverante(perseverante_id)
 
 
 def cadastrar_perseverante(nome, ciclo_id):
     ciclo = _buscar_ciclo_perseverante(ciclo_id)
     perseverante = Perseverante(nome=(nome or "").strip(), ciclo=ciclo)
-    perseverante.clean_fields(exclude=["ciclo"])
-    return repositories.salvar_perseverante(perseverante)
+    return _validar_e_salvar_perseverante(perseverante)
 
 
 def editar_perseverante(perseverante_id, nome, ciclo_id):
     perseverante = repositories.buscar_perseverante(perseverante_id)
     perseverante.nome = (nome or "").strip()
     perseverante.ciclo = _buscar_ciclo_perseverante(ciclo_id)
-    perseverante.clean_fields(exclude=["ciclo"])
-    return repositories.salvar_perseverante(perseverante)
+    return _validar_e_salvar_perseverante(perseverante)
 
 
 def inativar_perseverante(perseverante_id):
@@ -203,6 +197,12 @@ def excluir_perseverante(perseverante_id):
     perseverante = repositories.buscar_perseverante(perseverante_id)
     repositories.excluir_perseverante(perseverante)
     return perseverante
+
+
+def _validar_e_salvar_perseverante(perseverante):
+    # O ciclo já foi conferido; excluí-lo evita consultar o banco de novo.
+    perseverante.clean_fields(exclude=["ciclo"])
+    return repositories.salvar_perseverante(perseverante)
 
 
 def _buscar_ciclo_perseverante(ciclo_id):

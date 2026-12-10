@@ -15,7 +15,6 @@ from cronograma.models import Formacao
 URL = reverse("cronograma:cronograma")
 
 
-
 class ComDados:
     """Um ciclo, um tema e um formador ativo para os testes que usam o banco."""
 

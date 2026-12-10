@@ -1,4 +1,3 @@
-from .exportacao import ExportadorTexto
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 
@@ -6,13 +5,12 @@ from cadastros import services as cadastros
 from cadastros.models import Formador, Tema
 
 from . import avisos, repositories
+from .exportacao import ExportadorTexto
 from .models import Formacao
 
 MENSAGEM_SEM_CICLO = "Não há ciclo cadastrado para esta data."
 
 
-# Consultas de apoio à tela. A view só conversa com este serviço;
-# o que é da app cadastros passa pelo serviço dela.
 def listar_ciclos():
     return cadastros.listar_ciclos()
 
@@ -59,17 +57,17 @@ def buscar_formacao(formacao_id):
 
 
 def formador_do_usuario(usuario_id):
-    """O formador vinculado ao login (US018), ou None se o login não tem vínculo."""
+    """O formador vinculado ao login, ou None se o login não tem vínculo."""
     return cadastros.buscar_formador_do_usuario(usuario_id)
 
 
 def datas_do_formador(formador, formacoes):
-    """US018: das formações do ciclo, as que estão com este formador."""
+    """Das formações do ciclo, as que estão com este formador."""
     return [formacao for formacao in formacoes if formacao.formador_id == formador.pk]
 
 
 def agendar_formacao(data, tema_id, formador_id, descricao=""):
-    """Agenda uma formação (RF006). Toda formação nasce prevista (T006.3)."""
+    """Agenda uma formação (RF006). Toda formação nasce prevista."""
     formacao = Formacao(
         data=data,
         tema=_buscar_tema(tema_id),
@@ -83,7 +81,7 @@ def agendar_formacao(data, tema_id, formador_id, descricao=""):
 def editar_formacao(formacao_id, data, tema_id, descricao=""):
     """Altera data, tema e descrição.
 
-    Formador e situação ficam com a escalação (US007): a troca de formador
+    Formador e situação ficam com a escalação: a troca de formador
     precisa ser registrada como fato (RN007), e não sobrescrita aqui.
     """
     formacao = repositories.buscar_formacao(formacao_id)
@@ -131,7 +129,6 @@ def _avisos_da_escalacao(formacao, formador):
 
 
 def alterar_situacao(formacao_id, situacao):
-    """Altera a situação da formação para um dos valores previstos no domínio."""
     if situacao not in Formacao.Situacao.values:
         raise ValidationError({"situacao": "Selecione uma situação válida."})
     formacao = repositories.buscar_formacao(formacao_id)
@@ -166,7 +163,7 @@ def _validar_e_salvar(formacao):
 
 def _buscar_tema(tema_id):
     if not tema_id:
-        return None  # CA002: o tema pode ficar em branco.
+        return None  # O tema pode ficar em branco.
     try:
         return cadastros.buscar_tema(tema_id)
     except (Tema.DoesNotExist, TypeError, ValueError):
@@ -175,7 +172,7 @@ def _buscar_tema(tema_id):
 
 def _buscar_formador(formador_id):
     if not formador_id:
-        return None  # Escalado depois, na US007.
+        return None  # Escalado depois.
     try:
         formador = cadastros.buscar_formador(formador_id)
     except (Formador.DoesNotExist, TypeError, ValueError):
@@ -183,7 +180,6 @@ def _buscar_formador(formador_id):
     if not formador.ativo:
         raise ValidationError({"formador_id": "Este formador está inativo."})
     return formador
-
 
 
 def classificar_cobertura(ciclo):
@@ -245,12 +241,10 @@ def exportar_cronograma_do_mes(ano, mes):
     return ExportadorTexto().exportar(titulo, formacoes)
 
 
-
 def carga_por_formador(ciclo):
     totais = repositories.contar_formacoes_por_formador(ciclo)
     carga = [(formador, totais.get(formador.pk, 0)) for formador in listar_formadores_ativos()]
     return sorted(carga, key=lambda par: (-par[1], par[0].nome))
-
 
 
 def trocar_formador(formacao_id, formador_id):

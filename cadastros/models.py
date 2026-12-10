@@ -74,7 +74,6 @@ class Tema(RegistroBase):
 
     class Meta:
         constraints = [
-            # choices só vale nos formulários; o CHECK impede outro valor gravado por fora.
             models.CheckConstraint(condition=Q(tipo__in=["apostila", "opcional"]), name="tema_tipo_valido"),
             models.UniqueConstraint(fields=["nome"], name="tema_nome_unico", violation_error_message=MENSAGEM_TEMA_REPETIDO),
         ]
@@ -88,7 +87,7 @@ class Formador(RegistroBase):
     inicio_servico = models.DateField("início de serviço")
     capacitado = models.BooleanField()
     ativo = models.BooleanField(default=True)
-    # US018: o login do formador. Opcional, porque o formador pode ser cadastrado
+    # O login do formador. Opcional, porque o formador pode ser cadastrado
     # antes de ter acesso ao sistema. SET_NULL: apagar o login não apaga o formador.
     usuario = models.ForeignKey(
         settings.AUTH_USER_MODEL,

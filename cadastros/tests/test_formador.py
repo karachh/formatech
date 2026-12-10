@@ -273,8 +273,9 @@ class TelaFormadoresTests(ComoCoordenador, TestCase):
         resposta = self.client.get(reverse("cadastros:editar_formador", args=[999_999]))
         self.assertEqual(resposta.status_code, 404)
 
+
 class VinculoDeUsuarioTests(ComoCoordenador, TestCase):
-    """US018: o coordenador liga o formador ao login dele no cadastro."""
+    """O coordenador liga o formador ao login dele no cadastro."""
 
     def setUp(self):
         super().setUp()

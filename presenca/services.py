@@ -8,15 +8,14 @@ from .models import Presenca
 
 
 def buscar_formacao(formacao_id):
-    """Formação inexistente propaga Formacao.DoesNotExist."""
     return cronograma.buscar_formacao(formacao_id)
 
 
 def grade_de_presenca(formacao):
     """[(perseverante, situacao)] com os perseverantes ativos do ciclo da formação.
 
-    Quem já tem presença lançada vem com a situação salva (T014.4);
-    quem ainda não tem vem como presente (T014.2).
+    Quem já tem presença lançada vem com a situação salva;
+    quem ainda não tem vem como presente.
     """
     ciclo = cronograma.ciclo_da_formacao(formacao)
     if ciclo is None:
@@ -42,6 +41,7 @@ def lancar_presencas(formacao_id, situacoes):
     repositories.salvar_presencas(formacao.pk, situacoes)
     return formacao
 
+
 def listar_ciclos():
     return cadastros.listar_ciclos()
 
@@ -53,6 +53,15 @@ def listar_perseverantes_do_ciclo(ciclo_id):
 def frequencia_do_perseverante(perseverante):
     return repositories.contar_presencas_por_situacao(perseverante.pk, perseverante.ciclo)
 
+
+def frequencia_da_turma(perseverantes):
+    """([(perseverante, contagem)], totais da turma), com contagem {situacao: total}."""
+    linhas = [(perseverante, frequencia_do_perseverante(perseverante)) for perseverante in perseverantes]
+    totais = dict.fromkeys(Presenca.Situacao.values, 0)
+    for _, contagem in linhas:
+        for situacao, total in contagem.items():
+            totais[situacao] += total
+    return linhas, totais
 
 
 def formacoes_sem_presenca(formacoes):

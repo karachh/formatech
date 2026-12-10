@@ -31,9 +31,10 @@ def lancar_presenca(request, formacao_id):
             form.add_error(None, erro)
         else:
             messages.success(request, f"Presença da formação de {formacao.data:%d/%m/%Y} gravada.")
-            # Volta para a própria tela: reabrir mostra o que foi salvo (T014.4).
+            # Volta para a própria tela: reabrir mostra o que foi salvo.
             return redirect("presenca:lancar_presenca", formacao_id=formacao.pk)
     return render(request, "presenca/lancar_presenca.html", {"form": form, "formacao": formacao})
+
 
 @coordenador_required
 def frequencia(request):
@@ -44,8 +45,5 @@ def frequencia(request):
         raise Http404("Ciclo inválido.")
     linhas = []
     if ciclo_id:
-        linhas = [
-            (p, services.frequencia_do_perseverante(p))
-            for p in services.listar_perseverantes_do_ciclo(ciclo_id)
-        ]
+        linhas, _ = services.frequencia_da_turma(services.listar_perseverantes_do_ciclo(ciclo_id))
     return render(request, "presenca/frequencia.html", {"ciclos": ciclos, "ciclo_id": ciclo_id, "linhas": linhas})

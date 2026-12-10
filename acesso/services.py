@@ -9,6 +9,7 @@ def autenticar(username, senha):
         raise ValidationError("Usuário ou senha inválidos.")
     return usuario
 
+
 def listar_usuarios_formadores():
-    """Logins que podem ser vinculados a um formador (US018)."""
+    """Logins que podem ser vinculados a um formador."""
     return repositories.listar_usuarios_formadores()

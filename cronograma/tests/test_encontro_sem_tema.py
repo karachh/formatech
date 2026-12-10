@@ -1,4 +1,4 @@
-"""US017: encontro sem tema da apostila (oração, dinâmica) ou com tema opcional."""
+"""Encontro sem tema da apostila (oração, dinâmica) ou com tema opcional."""
 
 from datetime import date
 
@@ -36,7 +36,7 @@ class TituloDoEncontroTests(TestCase):
 
 
 class AgendarEncontroSemTemaTests(ComoCoordenador, ComCiclo, TestCase):
-    """T017.1: o formulário aceita tema em branco ou opcional."""
+    """O formulário aceita tema em branco ou opcional."""
 
     def agendar(self, tema_id="", descricao=""):
         dados = {"data": "2027-03-06", "tema_id": tema_id, "formador_id": "", "descricao": descricao}
@@ -78,7 +78,7 @@ class AgendarEncontroSemTemaTests(ComoCoordenador, ComCiclo, TestCase):
 
 
 class CoberturaSemEncontrosLivresTests(ComoCoordenador, ComCiclo, TestCase):
-    """T017.2: encontro sem tema ou com tema opcional fica fora da cobertura da apostila."""
+    """Encontro sem tema ou com tema opcional fica fora da cobertura da apostila."""
 
     def temas_na_cobertura(self):
         cobertura = services.classificar_cobertura(self.ciclo)
