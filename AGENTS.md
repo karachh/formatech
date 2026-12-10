@@ -13,7 +13,7 @@ Monolito modular em camadas. Cada app do Django é um módulo de domínio:
 | App | Entidades | Responsável por |
 |---|---|---|
 | `core` | `RegistroBase` (abstrata) | o que todos os módulos compartilham: modelo base, menu, `opcoes()` dos selects, layout e tema |
-| `acesso` | `Usuario` | login e perfis (coordenador / formador) |
+| `acesso` | `Usuario` | login, perfis (coordenador / formador) e a tela de usuários |
 | `cadastros` | `Ciclo`, `Perseverante`, `Formador`, `Tema` | cadastros de base |
 | `cronograma` | `Formacao`, `TrocaFormador` | agenda, escala, avisos, cobertura, carga, exportação |
 | `presenca` | `Presenca` | presença em lote e frequência |

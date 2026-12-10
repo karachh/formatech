@@ -1,7 +1,9 @@
+from django.contrib import messages
 from django.contrib.auth import login as login_django
 from django.contrib.auth import logout as logout_django
 from django.contrib.auth.decorators import login_not_required
 from django.core.exceptions import ValidationError
+from django.http import Http404
 from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -9,7 +11,9 @@ from django.views.decorators.http import require_POST
 from relatorios import services as relatorios
 
 from . import services
-from .forms import LoginForm
+from .decorators import coordenador_required
+from .forms import EditarUsuarioForm, LoginForm, SenhaForm, UsuarioForm
+from .models import Usuario
 
 
 @login_not_required
@@ -39,3 +43,66 @@ def home(request):
     else:
         painel = relatorios.painel_do_formador(request.user.pk, hoje)
     return render(request, "acesso/home.html", {"painel": painel, "hoje": hoje})
+
+
+@coordenador_required
+def usuarios(request):
+    form = UsuarioForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            usuario = services.criar_usuario(**form.cleaned_data)
+        except ValidationError as erro:
+            form.add_error(None, erro)
+        else:
+            messages.success(request, f"Usuário “{usuario}” criado.")
+            return redirect("acesso:usuarios")
+    return render(request, "acesso/usuarios.html", {"form": form, "usuarios": services.listar_usuarios()})
+
+
+def _buscar_usuario(usuario_id):
+    try:
+        return services.buscar_usuario(usuario_id)
+    except Usuario.DoesNotExist:
+        raise Http404("Usuário não encontrado.")
+
+
+def _tela_de_edicao(request, usuario, form, senha_form):
+    return render(
+        request,
+        "acesso/editar_usuario.html",
+        {"usuario": usuario, "form": form, "senha_form": senha_form},
+    )
+
+
+@coordenador_required
+def editar_usuario(request, usuario_id):
+    usuario = _buscar_usuario(usuario_id)
+    form = EditarUsuarioForm(
+        request.POST or None, initial={"perfil": usuario.perfil, "ativo": usuario.is_active}
+    )
+    if request.method == "POST" and form.is_valid():
+        try:
+            usuario = services.editar_usuario(usuario_id, quem_edita_id=request.user.pk, **form.cleaned_data)
+        except ValidationError as erro:
+            form.add_error(None, erro)
+        else:
+            messages.success(request, f"Usuário “{usuario}” alterado.")
+            return redirect("acesso:usuarios")
+    return _tela_de_edicao(request, usuario, form, SenhaForm())
+
+
+@coordenador_required
+@require_POST
+def redefinir_senha(request, usuario_id):
+    usuario = _buscar_usuario(usuario_id)
+    senha_form = SenhaForm(request.POST)
+    if senha_form.is_valid():
+        try:
+            services.redefinir_senha(usuario_id, **senha_form.cleaned_data)
+        except ValidationError as erro:
+            senha_form.add_error(None, erro)
+        else:
+            messages.success(request, f"Senha de “{usuario}” redefinida.")
+            return redirect("acesso:usuarios")
+    form = EditarUsuarioForm(initial={"perfil": usuario.perfil, "ativo": usuario.is_active})
+    return _tela_de_edicao(request, usuario, form, senha_form)

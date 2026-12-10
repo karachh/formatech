@@ -13,7 +13,7 @@ Substitui a planilha, o papel e as mensagens de grupo na organização anual da 
 - Consultas: cobertura da apostila, histórico de temas por formador, carga por formador e frequência da turma.
 - Exportação do cronograma do mês em texto, para colar no grupo de mensagens.
 - Relatório de fechamento do ciclo em Excel e PDF.
-- Dois perfis: coordenador (acesso completo) e formador (consulta a própria escala).
+- Dois perfis: coordenador (acesso completo, inclusive criar e desativar usuários) e formador (consulta a própria escala).
 
 Uma decisão orienta o sistema: **regras de qualidade da escala são conselho, nunca lei**. O sistema avisa, mas a decisão final é sempre humana.
 
@@ -38,6 +38,8 @@ python manage.py carregar_temas   # opcional: temas da apostila
 python manage.py createsuperuser # no perfil, responda "coordenador"
 python manage.py runserver        # http://127.0.0.1:8000/
 ```
+
+Só o primeiro usuário sai do `createsuperuser`. Os outros são criados pelo coordenador em **Cadastros → Usuários**, e o login de cada formador é ligado ao cadastro dele em **Formadores**.
 
 Testes: `python manage.py test`. Para desligar o banco: `docker compose down` (os dados ficam no volume).
 

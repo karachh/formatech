@@ -1,4 +1,4 @@
-from django.db import IntegrityError, transaction
+from core.repositories import salvar
 
 from .models import Ciclo, Formador, Perseverante, Tema
 
@@ -13,20 +13,6 @@ class NomeDeTemaEmUso(Exception):
 
 class UsuarioJaVinculado(Exception):
     """O banco recusou o formador pela UNIQUE formador_usuario_unico."""
-
-
-def _salvar(objeto, restricao, excecao):
-    """Grava e troca a violação de `restricao` por `excecao`; outros erros sobem como vieram."""
-    try:
-        # O atomic() isola a falha: sem ele, a transação de quem chamou fica inutilizável.
-        with transaction.atomic():
-            objeto.save()
-    except IntegrityError as erro:
-        # O psycopg informa qual restrição recusou a gravação.
-        if getattr(getattr(erro.__cause__, "diag", None), "constraint_name", None) == restricao:
-            raise excecao from erro
-        raise
-    return objeto
 
 
 def listar_ciclos():
@@ -44,7 +30,7 @@ def buscar_ciclo_da_data(data):
 
 
 def salvar_ciclo(ciclo):
-    return _salvar(ciclo, "ciclo_sem_sobreposicao", PeriodoOcupado)
+    return salvar(ciclo, "ciclo_sem_sobreposicao", PeriodoOcupado)
 
 
 def listar_temas():
@@ -61,7 +47,7 @@ def existe_tema(nome):
 
 
 def salvar_tema(tema):
-    return _salvar(tema, "tema_nome_unico", NomeDeTemaEmUso)
+    return salvar(tema, "tema_nome_unico", NomeDeTemaEmUso)
 
 
 def listar_formadores():
@@ -78,7 +64,7 @@ def listar_formadores_ativos():
 
 
 def salvar_formador(formador):
-    return _salvar(formador, "formador_usuario_unico", UsuarioJaVinculado)
+    return salvar(formador, "formador_usuario_unico", UsuarioJaVinculado)
 
 
 def buscar_formador_do_usuario(usuario_id):
