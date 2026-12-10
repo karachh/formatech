@@ -1,24 +1,104 @@
-<!doctype html>
+{% load static %}<!doctype html>
 <html lang="pt-br">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block titulo %}FORMATECH{% endblock %}</title>
-  <style>
-    body { font-family: system-ui, sans-serif; max-width: 960px; margin: 0 auto; padding: 1rem; }
-    table { border-collapse: collapse; width: 100%; }
-    th, td { text-align: left; padding: .4rem; border-bottom: 1px solid #ddd; }
-    .sucesso { color: #1b5e20; }
-    .errorlist, .erro { color: #b00020; }
-    .aviso { color: #8a5a00; }
-    tr.minha { background: #fff8e1; }
-  </style>
+  <script>
+    // Aplica o tema salvo antes da pintura, para a tela não piscar no claro.
+    try { if (localStorage.getItem("formatech-tema") === "escuro") document.documentElement.dataset.tema = "escuro"; } catch (e) {}
+  </script>
+  <link rel="preload" href="{% static 'core/fontes/atkinson-hyperlegible-next.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{% static 'core/fontes/gabarito.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{% static 'core/formatech.css' %}">
+  <script src="{% static 'core/tema.js' %}" defer></script>
 </head>
 <body>
-  <header><strong>FORMATECH</strong></header>
-  {% for mensagem in messages %}
-    <p class="{% if mensagem.tags == 'success' %}sucesso{% elif mensagem.tags == 'error' %}erro{% elif mensagem.tags == 'warning' %}aviso{% endif %}">{{ mensagem }}</p>
-  {% endfor %}
-  <main>{% block conteudo %}{% endblock %}</main>
+{% include "core/icones.html" %}
+{% block corpo %}
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+
+<header class="barra-movel">
+  <div class="linha">
+    <a class="marca" href="{% url 'acesso:home' %}"><svg class="i" aria-hidden="true"><use href="#i-bussola"/></svg>FORMATECH</a>
+    <div class="direita">
+      {% include "core/botao_tema.html" %}
+      <details class="menu-cel">
+        <summary class="botao-mata">Menu <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg></span></summary>
+        <nav class="menu menu-movel" aria-label="Menu principal">
+          {% for grupo in menu %}
+            {% if grupo.titulo %}<p class="menu-titulo">{{ grupo.titulo }}</p>{% endif %}
+            {% for item in grupo.itens %}
+              <a href="{{ item.url }}"{% if item.ativo %} aria-current="page"{% endif %}>{{ item.rotulo }}</a>
+            {% endfor %}
+          {% endfor %}
+          <form class="form-sair" method="post" action="{% url 'acesso:logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="botao-mata"><span class="chip"><svg class="i" aria-hidden="true"><use href="#i-sair"/></svg></span>Sair</button>
+          </form>
+        </nav>
+      </details>
+    </div>
+  </div>
+</header>
+
+<div class="app">
+  <nav class="mata menu" aria-label="Menu principal">
+    <a class="marca" href="{% url 'acesso:home' %}"><svg class="i" aria-hidden="true"><use href="#i-bussola"/></svg>FORMATECH</a>
+    {% for grupo in menu %}
+      <div class="menu-grupo">
+        {% if grupo.titulo %}<p class="menu-titulo">{{ grupo.titulo }}</p>{% endif %}
+        {% for item in grupo.itens %}
+          <a href="{{ item.url }}"{% if item.ativo %} aria-current="page"{% endif %}>{{ item.rotulo }}</a>
+        {% endfor %}
+      </div>
+    {% endfor %}
+    <div class="menu-pe">
+      <p class="quem">
+        <span class="av" aria-hidden="true">{{ user.username|slice:":1"|upper }}</span>
+        <span>{{ user.username }}<small>{{ user.get_perfil_display }}</small></span>
+      </p>
+      <div class="menu-pe-acoes">
+        {% include "core/botao_tema.html" %}
+        <form class="form-sair" method="post" action="{% url 'acesso:logout' %}">
+          {% csrf_token %}
+          <button type="submit" class="botao-mata"><span class="chip"><svg class="i" aria-hidden="true"><use href="#i-sair"/></svg></span>Sair</button>
+        </form>
+      </div>
+    </div>
+  </nav>
+
+  <main>
+    <div class="conteudo" id="conteudo" tabindex="-1">
+      {% block voltar %}{% endblock %}
+      <header class="topo">
+        <div>
+          <h1>{% block cabecalho %}{% endblock %}</h1>
+          {% block sub %}{% endblock %}
+        </div>
+        {% block topo_meta %}{% endblock %}
+      </header>
+
+      {% if messages %}
+        <ul class="recados" role="status">
+          {% for mensagem in messages %}
+            <li class="recado{% if mensagem.tags == 'error' %} erro{% elif mensagem.tags == 'warning' %} aviso{% endif %}">
+              <span class="marco" aria-hidden="true"><svg class="i"><use href="#{% if mensagem.tags == 'error' %}i-atencao{% elif mensagem.tags == 'warning' %}i-placa{% else %}i-ok{% endif %}"/></svg></span>
+              <p>{{ mensagem }}</p>
+            </li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+
+      {% block conteudo %}{% endblock %}
+
+      <footer class="rodape">
+        <span>FORMATECH · Ministério de Formação</span>
+        <span>{% now "d/m/Y" %}</span>
+      </footer>
+    </div>
+  </main>
+</div>
+{% endblock %}
 </body>
 </html>

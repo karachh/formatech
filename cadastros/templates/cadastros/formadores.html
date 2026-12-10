@@ -1,43 +1,53 @@
 {% extends "core/base.html" %}
 
 {% block titulo %}Formadores · FORMATECH{% endblock %}
+{% block cabecalho %}Formadores{% endblock %}
+{% block sub %}<p class="sub">Quem ministra as formações. O usuário de acesso liga o login ao cadastro, para o formador ver a própria escala.</p>{% endblock %}
 
 {% block conteudo %}
-<h1>Formadores</h1>
+<div class="grade">
+  <section class="lobo lilas col-4" aria-labelledby="t-cad">
+    <h2 id="t-cad"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-mais"/></svg></span>Cadastrar formador</h2>
+    <form method="post" class="formulario">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <div class="acoes"><button type="submit">Salvar</button></div>
+    </form>
+  </section>
 
-<h2>Cadastrar formador</h2>
-<form method="post">
-  {% csrf_token %}
-  {{ form.as_p }}
-  <button type="submit">Salvar</button>
-</form>
-
-<h2>Formadores cadastrados</h2>
-{% if formadores %}
-  <table>
-    <thead><tr><th>Nome</th><th>Início de serviço</th><th>Capacitado</th><th>Situação</th><th>Usuário de acesso</th><th></th></tr></thead>
-    <tbody>
-      {% for formador in formadores %}
-        <tr>
-          <td>{{ formador.nome }}</td>
-          <td>{{ formador.inicio_servico|date:"d/m/Y" }}</td>
-          <td>{% if formador.capacitado %}Sim{% else %}Não{% endif %}</td>
-          <td>{% if formador.ativo %}Ativo{% else %}Inativo{% endif %}</td>
-          <td>{{ formador.usuario.username|default:"—" }}</td>
-          <td>
-            <a href="{% url 'cadastros:editar_formador' formador.id %}">Editar</a>
-            {% if formador.ativo %}
-              <form method="post" action="{% url 'cadastros:inativar_formador' formador.id %}">
-                {% csrf_token %}
-                <button type="submit">Inativar</button>
-              </form>
-            {% endif %}
-          </td>
-        </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-{% else %}
-  <p>Nenhum formador cadastrado.</p>
-{% endif %}
+  <section class="lobo lago col-8 costa-c" aria-labelledby="t-lista">
+    <h2 id="t-lista"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-pessoa"/></svg></span>Formadores cadastrados</h2>
+    {% if formadores %}
+      <div class="tabela-rolo" tabindex="0" role="region" aria-labelledby="t-lista">
+        <table>
+          <thead><tr><th scope="col">Nome</th><th scope="col">Início de serviço</th><th scope="col">Capacitado</th><th scope="col">Situação</th><th scope="col">Usuário de acesso</th><th scope="col"><span class="so-leitor">Ações</span></th></tr></thead>
+          <tbody>
+            {% for formador in formadores %}
+              <tr>
+                <td>{{ formador.nome }}</td>
+                <td>{{ formador.inicio_servico|date:"d/m/Y" }}</td>
+                <td>{% if formador.capacitado %}Sim{% else %}Não{% endif %}</td>
+                <td>{% if formador.ativo %}<span class="etq ativo">Ativo</span>{% else %}<span class="etq inativo">Inativo</span>{% endif %}</td>
+                <td>{{ formador.usuario.username|default:"—" }}</td>
+                <td>
+                  <div class="acoes-linha">
+                    <a href="{% url 'cadastros:editar_formador' formador.id %}">Editar</a>
+                    {% if formador.ativo %}
+                      <form method="post" action="{% url 'cadastros:inativar_formador' formador.id %}">
+                        {% csrf_token %}
+                        <button type="submit" class="clara pequeno">Inativar</button>
+                      </form>
+                    {% endif %}
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhum formador cadastrado.</p>
+    {% endif %}
+  </section>
+</div>
 {% endblock %}

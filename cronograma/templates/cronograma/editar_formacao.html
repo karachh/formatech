@@ -1,18 +1,20 @@
 {% extends "core/base.html" %}
 
 {% block titulo %}Editar formação · FORMATECH{% endblock %}
+{% block voltar %}<a class="voltar" href="{% url 'cronograma:cronograma' %}"><svg class="i" aria-hidden="true"><use href="#i-voltar"/></svg>Cronograma</a>{% endblock %}
+{% block cabecalho %}Editar formação{% endblock %}
+{% block sub %}<p class="sub">Formador: {{ formacao.formador.nome|default:"A escalar" }} · Situação: {{ formacao.get_situacao_display }}</p>{% endblock %}
 
 {% block conteudo %}
-<h1>Editar formação</h1>
-<p>Formador: {{ formacao.formador.nome|default:"A escalar" }} · Situação: {{ formacao.get_situacao_display }}</p>
-<p><small>A troca de formador e a mudança de situação são feitas na escalação.</small></p>
-<form method="post">
-  {% csrf_token %}
-  {{ form.as_p }}
-<form method="post">
-  {% csrf_token %}
-  {{ form.as_p }}
-  <button type="submit">Salvar</button>
-  <a href="{% url 'cronograma:cronograma' %}">Cancelar</a>
-</form>
+<section class="lobo tenda" aria-label="Dados da formação">
+  <p class="resumo">A troca de formador e a mudança de situação são feitas na escalação.</p>
+  <form method="post" class="formulario">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <div class="acoes">
+      <button type="submit">Salvar</button>
+      <a class="capsula clara" href="{% url 'cronograma:cronograma' %}">Cancelar</a>
+    </div>
+  </form>
+</section>
 {% endblock %}

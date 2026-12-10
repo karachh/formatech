@@ -1,33 +1,41 @@
 {% extends "core/base.html" %}
 
 {% block titulo %}Temas · FORMATECH{% endblock %}
+{% block cabecalho %}Temas da apostila{% endblock %}
+{% block sub %}<p class="sub">Os temas da apostila contam para a cobertura do ciclo; os opcionais entram no cronograma sem contar.</p>{% endblock %}
 
 {% block conteudo %}
-<h1>Temas da apostila</h1>
+<div class="grade">
+  <section class="lobo campo col-4" aria-labelledby="t-cad">
+    <h2 id="t-cad"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-mais"/></svg></span>Cadastrar tema</h2>
+    <form method="post" class="formulario">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <div class="acoes"><button type="submit">Salvar</button></div>
+    </form>
+  </section>
 
-<h2>Cadastrar tema</h2>
-<form method="post">
-  {% csrf_token %}
-  {{ form.as_p }}
-  <button type="submit">Salvar</button>
-</form>
-
-<h2>Temas cadastrados</h2>
-{% if temas %}
-  <table>
-    <thead><tr><th>Nome</th><th>Tipo</th><th>Rótulo</th><th></th></tr></thead>
-    <tbody>
-      {% for tema in temas %}
-        <tr>
-          <td>{{ tema.nome }}</td>
-          <td>{{ tema.get_tipo_display }}</td>
-          <td>{{ tema.rotulo }}</td>
-          <td><a href="{% url 'cadastros:editar_tema' tema.id %}">Editar</a></td>
-        </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-{% else %}
-  <p>Nenhum tema cadastrado.</p>
-{% endif %}
+  <section class="lobo lago col-8 costa-c" aria-labelledby="t-lista">
+    <h2 id="t-lista"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-livro"/></svg></span>Temas cadastrados</h2>
+    {% if temas %}
+      <div class="tabela-rolo" tabindex="0" role="region" aria-labelledby="t-lista">
+        <table>
+          <thead><tr><th scope="col">Nome</th><th scope="col">Tipo</th><th scope="col">Rótulo</th><th scope="col"><span class="so-leitor">Ações</span></th></tr></thead>
+          <tbody>
+            {% for tema in temas %}
+              <tr>
+                <td>{{ tema.nome }}</td>
+                <td>{{ tema.get_tipo_display }}</td>
+                <td>{{ tema.rotulo }}</td>
+                <td><div class="acoes-linha"><a href="{% url 'cadastros:editar_tema' tema.id %}">Editar</a></div></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhum tema cadastrado.</p>
+    {% endif %}
+  </section>
+</div>
 {% endblock %}

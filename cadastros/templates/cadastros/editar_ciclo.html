@@ -1,18 +1,24 @@
 {% extends "core/base.html" %}
 
 {% block titulo %}Editar ciclo · FORMATECH{% endblock %}
+{% block voltar %}<a class="voltar" href="{% url 'cadastros:ciclos' %}"><svg class="i" aria-hidden="true"><use href="#i-voltar"/></svg>Ciclos</a>{% endblock %}
+{% block cabecalho %}Editar ciclo{% endblock %}
 
 {% block conteudo %}
-<h1>Editar ciclo</h1>
-
-{% if not ciclo.datas_editaveis %}
-  <p>Ciclo encerrado: só o nome pode ser alterado.</p>
-{% endif %}
-
-<form method="post">
-  {% csrf_token %}
-  {{ form.as_p }}
-  <button type="submit">Salvar</button>
-  <a href="{% url 'cadastros:ciclos' %}">Cancelar</a>
-</form>
+<section class="lobo campo" aria-label="Dados do ciclo">
+  {% if not ciclo.datas_editaveis %}
+    <div class="aviso afastado" role="note">
+      <span class="seta" aria-hidden="true"><svg class="i"><use href="#i-placa"/></svg></span>
+      <p>Ciclo encerrado: só o nome pode ser alterado.<small>As datas definem quais formações pertencem ao ciclo, então ficam congeladas.</small></p>
+    </div>
+  {% endif %}
+  <form method="post" class="formulario">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <div class="acoes">
+      <button type="submit">Salvar</button>
+      <a class="capsula clara" href="{% url 'cadastros:ciclos' %}">Cancelar</a>
+    </div>
+  </form>
+</section>
 {% endblock %}

@@ -1,40 +1,50 @@
 {% extends "core/base.html" %}
 
 {% block titulo %}Ciclos · FORMATECH{% endblock %}
+{% block cabecalho %}Ciclos{% endblock %}
+{% block sub %}<p class="sub">Cada ciclo é um ano da Perseverança. A formação entra no ciclo pela data, por isso os períodos não se sobrepõem.</p>{% endblock %}
 
 {% block conteudo %}
-<h1>Ciclos</h1>
+<div class="grade">
+  <section class="lobo campo col-4" aria-labelledby="t-abrir">
+    <h2 id="t-abrir"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-mais"/></svg></span>Abrir um ciclo</h2>
+    <form method="post" class="formulario">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <div class="acoes"><button type="submit">Salvar</button></div>
+    </form>
+  </section>
 
-<h2>Abrir um ciclo</h2>
-<form method="post">
-  {% csrf_token %}
-  {{ form.as_p }}
-  <button type="submit">Salvar</button>
-</form>
-
-<h2>Ciclos cadastrados</h2>
-{% if ciclos %}
-  <table>
-    <thead><tr><th>Nome</th><th>Início</th><th>Fim</th><th>Situação</th><th></th></tr></thead>
-    <tbody>
-      {% for ciclo in ciclos %}
-        <tr>
-          <td>{{ ciclo.nome }}</td><td>{{ ciclo.inicio|date:"d/m/Y" }}</td><td>{{ ciclo.fim|date:"d/m/Y" }}</td>
-          <td>{{ ciclo.get_situacao_display }}</td>
-          <td>
-            <a href="{% url 'cadastros:editar_ciclo' ciclo.id %}">Editar</a>
-            {% if ciclo.situacao == "aberto" %}
-              <form method="post" action="{% url 'cadastros:encerrar_ciclo' ciclo.id %}">
-                {% csrf_token %}
-                <button type="submit">Encerrar</button>
-              </form>
-            {% endif %}
-          </td>
-        </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-{% else %}
-  <p>Nenhum ciclo cadastrado.</p>
-{% endif %}
+  <section class="lobo lago col-8 costa-c" aria-labelledby="t-lista">
+    <h2 id="t-lista"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-ciclo"/></svg></span>Ciclos cadastrados</h2>
+    {% if ciclos %}
+      <div class="tabela-rolo" tabindex="0" role="region" aria-labelledby="t-lista">
+        <table>
+          <thead><tr><th scope="col">Nome</th><th scope="col">Início</th><th scope="col">Fim</th><th scope="col">Situação</th><th scope="col"><span class="so-leitor">Ações</span></th></tr></thead>
+          <tbody>
+            {% for ciclo in ciclos %}
+              <tr>
+                <td>{{ ciclo.nome }}</td><td>{{ ciclo.inicio|date:"d/m/Y" }}</td><td>{{ ciclo.fim|date:"d/m/Y" }}</td>
+                <td>{{ ciclo.get_situacao_display }}</td>
+                <td>
+                  <div class="acoes-linha">
+                    <a href="{% url 'cadastros:editar_ciclo' ciclo.id %}">Editar</a>
+                    {% if ciclo.situacao == "aberto" %}
+                      <form method="post" action="{% url 'cadastros:encerrar_ciclo' ciclo.id %}">
+                        {% csrf_token %}
+                        <button type="submit" class="clara pequeno">Encerrar</button>
+                      </form>
+                    {% endif %}
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhum ciclo cadastrado.</p>
+    {% endif %}
+  </section>
+</div>
 {% endblock %}

@@ -1,13 +1,18 @@
 {% extends "core/base.html" %}
 
 {% block titulo %}Editar tema · FORMATECH{% endblock %}
+{% block voltar %}<a class="voltar" href="{% url 'cadastros:temas' %}"><svg class="i" aria-hidden="true"><use href="#i-voltar"/></svg>Temas</a>{% endblock %}
+{% block cabecalho %}Editar tema “{{ tema.nome }}”{% endblock %}
 
 {% block conteudo %}
-<h1>Editar tema “{{ tema.nome }}”</h1>
-<form method="post">
-  {% csrf_token %}
-  {{ form.as_p }}
-  <button type="submit">Salvar</button>
-  <a href="{% url 'cadastros:temas' %}">Cancelar</a>
-</form>
+<section class="lobo campo" aria-label="Dados do tema">
+  <form method="post" class="formulario">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <div class="acoes">
+      <button type="submit">Salvar</button>
+      <a class="capsula clara" href="{% url 'cadastros:temas' %}">Cancelar</a>
+    </div>
+  </form>
+</section>
 {% endblock %}

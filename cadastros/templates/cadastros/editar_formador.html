@@ -1,16 +1,25 @@
 {% extends "core/base.html" %}
 
 {% block titulo %}Editar formador · FORMATECH{% endblock %}
+{% block voltar %}<a class="voltar" href="{% url 'cadastros:formadores' %}"><svg class="i" aria-hidden="true"><use href="#i-voltar"/></svg>Formadores</a>{% endblock %}
+{% block cabecalho %}Editar formador{% endblock %}
+{% block sub %}<p class="sub">{{ formador.nome }}</p>{% endblock %}
 
 {% block conteudo %}
-<h1>Editar formador</h1>
-{% if not formador.ativo %}
-  <p>Este formador está inativo.</p>
-{% endif %}
-<form method="post">
-  {% csrf_token %}
-  {{ form.as_p }}
-  <button type="submit">Salvar</button>
-  <a href="{% url 'cadastros:formadores' %}">Cancelar</a>
-</form>
+<section class="lobo lilas" aria-label="Dados do formador">
+  {% if not formador.ativo %}
+    <div class="aviso afastado" role="note">
+      <span class="seta" aria-hidden="true"><svg class="i"><use href="#i-placa"/></svg></span>
+      <p>Este formador está inativo.<small>Ele não aparece para novas escalações.</small></p>
+    </div>
+  {% endif %}
+  <form method="post" class="formulario">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <div class="acoes">
+      <button type="submit">Salvar</button>
+      <a class="capsula clara" href="{% url 'cadastros:formadores' %}">Cancelar</a>
+    </div>
+  </form>
+</section>
 {% endblock %}

@@ -1,0 +1,11 @@
+<form method="get" class="filtro" aria-label="Escolher o ciclo">
+  <div class="campo-filtro">
+    <label for="ciclo">Ciclo</label>
+    <select name="ciclo" id="ciclo">
+      {% for c in ciclos %}
+        <option value="{{ c.id }}" {% if selecionado and c.id == selecionado %}selected{% endif %}>{{ c.nome }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button type="submit" class="clara">Ver</button>
+</form>

@@ -1,25 +1,34 @@
 {% extends "core/base.html" %}
 
 {% block titulo %}Exportar cronograma · FORMATECH{% endblock %}
+{% block cabecalho %}Exportar o cronograma do mês{% endblock %}
+{% block sub %}<p class="sub">Texto simples, pronto para colar no grupo de mensagens do ministério.</p>{% endblock %}
 
 {% block conteudo %}
-<h1>Exportar o cronograma do mês</h1>
+<section class="lobo lago" aria-labelledby="t-texto">
+  <form method="get" class="filtro">
+    <div class="campo-filtro">
+      <label for="mes">Mês</label>
+      <input type="month" name="mes" id="mes" value="{{ mes }}">
+    </div>
+    <button type="submit" class="clara">Ver</button>
+  </form>
 
-<form method="get">
-  <label for="mes">Mês</label>
-  <input type="month" name="mes" id="mes" value="{{ mes }}">
-  <button type="submit">Ver</button>
-</form>
-
-<textarea id="texto" rows="15" cols="70" readonly>{{ texto }}</textarea>
-<p><button type="button" id="copiar">Copiar</button> <span id="aviso"></span></p>
+  <h2 id="t-texto" class="so-leitor">Texto do cronograma</h2>
+  <label for="texto" class="so-leitor">Texto para copiar</label>
+  <textarea id="texto" class="texto-exportado" rows="15" readonly>{{ texto }}</textarea>
+  <div class="acoes depois">
+    <button type="button" id="copiar"><svg class="i" aria-hidden="true"><use href="#i-copiar"/></svg>Copiar</button>
+    <span id="aviso-copia" class="copiado" role="status"></span>
+  </div>
+</section>
 
 <script>
   document.getElementById("copiar").addEventListener("click", function () {
     var campo = document.getElementById("texto");
     campo.select();
     navigator.clipboard.writeText(campo.value).then(function () {
-      document.getElementById("aviso").textContent = "Copiado!";
+      document.getElementById("aviso-copia").textContent = "Copiado! É só colar no grupo.";
     });
   });
 </script>

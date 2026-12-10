@@ -2,7 +2,10 @@ from django.contrib.auth import login as login_django, logout as logout_django
 from django.contrib.auth.decorators import login_not_required
 from django.core.exceptions import ValidationError
 from django.shortcuts import redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
+
+from relatorios import services as relatorios
 
 from . import services
 from .forms import LoginForm
@@ -29,4 +32,9 @@ def logout(request):
 
 
 def home(request):
-    return render(request, "acesso/home.html")
+    hoje = timezone.localdate()
+    if request.user.perfil == request.user.Perfil.COORDENADOR:
+        painel = relatorios.painel_do_coordenador(hoje)
+    else:
+        painel = relatorios.painel_do_formador(request.user.pk, hoje)
+    return render(request, "acesso/home.html", {"painel": painel, "hoje": hoje})

@@ -36,3 +36,11 @@ def contar_presencas_por_situacao(perseverante, ciclo):
     for linha in linhas:
         contagem[linha["situacao"]] = linha["total"]
     return contagem
+
+def formacoes_com_presenca(formacao_ids):
+    """Dos ids informados, os que já têm alguma presença lançada."""
+    return set(
+        Presenca.objects.filter(formacao_id__in=formacao_ids)
+        .values_list("formacao_id", flat=True)
+        .distinct()
+    )

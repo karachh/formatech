@@ -1,55 +1,64 @@
 {% extends "core/base.html" %}
 
 {% block titulo %}Perseverantes · FORMATECH{% endblock %}
+{% block cabecalho %}Perseverantes{% endblock %}
+{% block sub %}<p class="sub">A turma de cada ciclo. Inativar tira a pessoa da lista de presença e mantém o histórico.</p>{% endblock %}
 
 {% block conteudo %}
-<h1>Perseverantes</h1>
+<div class="grade">
+  <section class="lobo campo col-4" aria-labelledby="t-cad">
+    <h2 id="t-cad"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-mais"/></svg></span>Cadastrar perseverante</h2>
+    <form method="post" class="formulario">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <div class="acoes"><button type="submit">Salvar</button></div>
+    </form>
+  </section>
 
-<h2>Cadastrar perseverante</h2>
-<form method="post">
-  {% csrf_token %}
-  {{ form.as_p }}
-  <button type="submit">Salvar</button>
-</form>
+  <section class="lobo lago col-8 costa-c" aria-labelledby="t-lista">
+    <h2 id="t-lista"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-turma"/></svg></span>{% if ciclo %}Perseverantes de {{ ciclo.nome }}{% else %}Consultar por ciclo{% endif %}</h2>
+    <form method="get" class="filtro" aria-label="Consultar por ciclo">
+      {{ filtro.as_p }}
+      <button type="submit" class="clara">Filtrar</button>
+    </form>
 
-<h2>Consultar por ciclo</h2>
-<form method="get">
-  {{ filtro.as_p }}
-  <button type="submit">Filtrar</button>
-</form>
-
-{% if ciclo %}
-  <h2>Perseverantes de {{ ciclo.nome }}</h2>
-  {% if perseverantes %}
-    <table>
-      <thead><tr><th>Nome</th><th>Situação</th><th></th></tr></thead>
-      <tbody>
-        {% for participante in perseverantes %}
-          <tr>
-            <td>{{ participante.nome }}</td>
-            <td>{% if participante.ativo %}Ativo{% else %}Inativo{% endif %}</td>
-            <td>
-              <a href="{% url 'cadastros:editar_perseverante' participante.id %}">Editar</a>
-              {% if participante.ativo %}
-                <form method="post" action="{% url 'cadastros:inativar_perseverante' participante.id %}">
-                  {% csrf_token %}
-                  <button type="submit">Inativar</button>
-                </form>
-              {% endif %}
-              <form method="post" action="{% url 'cadastros:excluir_perseverante' participante.id %}">
-                {% csrf_token %}
-                <button type="submit">Excluir a pedido</button>
-                <small>Apaga o perseverante e as presenças dele (LGPD). Não pode ser desfeito.</small>
-              </form>
-            </td>
-          </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  {% else %}
-    <p>Nenhum perseverante cadastrado neste ciclo.</p>
-  {% endif %}
-{% else %}
-  <p>Selecione um ciclo para consultar os perseverantes.</p>
-{% endif %}
+    {% if ciclo %}
+      {% if perseverantes %}
+        <p class="nota rente" id="lgpd">“Excluir a pedido” apaga o perseverante e as presenças dele (LGPD). Não pode ser desfeito.</p>
+        <div class="tabela-rolo" tabindex="0" role="region" aria-labelledby="t-lista">
+          <table>
+            <thead><tr><th scope="col">Nome</th><th scope="col">Situação</th><th scope="col"><span class="so-leitor">Ações</span></th></tr></thead>
+            <tbody>
+              {% for participante in perseverantes %}
+                <tr>
+                  <td>{{ participante.nome }}</td>
+                  <td>{% if participante.ativo %}<span class="etq ativo">Ativo</span>{% else %}<span class="etq inativo">Inativo</span>{% endif %}</td>
+                  <td>
+                    <div class="acoes-linha">
+                      <a href="{% url 'cadastros:editar_perseverante' participante.id %}">Editar</a>
+                      {% if participante.ativo %}
+                        <form method="post" action="{% url 'cadastros:inativar_perseverante' participante.id %}">
+                          {% csrf_token %}
+                          <button type="submit" class="clara pequeno">Inativar</button>
+                        </form>
+                      {% endif %}
+                      <form method="post" action="{% url 'cadastros:excluir_perseverante' participante.id %}">
+                        {% csrf_token %}
+                        <button type="submit" class="perigo pequeno" aria-describedby="lgpd">Excluir a pedido</button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhum perseverante cadastrado neste ciclo.</p>
+      {% endif %}
+    {% else %}
+      <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-filtro"/></svg>Selecione um ciclo para consultar os perseverantes.</p>
+    {% endif %}
+  </section>
+</div>
 {% endblock %}

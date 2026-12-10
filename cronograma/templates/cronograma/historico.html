@@ -1,61 +1,67 @@
 {% extends "core/base.html" %}
 
 {% block titulo %}Histórico de temas · FORMATECH{% endblock %}
+{% block cabecalho %}Histórico de temas{% endblock %}
+{% block sub %}<p class="sub">Só contam as formações realizadas. Use antes de escalar, para variar quem ministra cada tema.</p>{% endblock %}
 
 {% block conteudo %}
-<h1>Histórico de temas</h1>
+<div class="grade">
+  <section class="lobo lilas meia" aria-labelledby="t-por-formador">
+    <h2 id="t-por-formador"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-pessoa"/></svg></span>Temas ministrados por formador</h2>
+    <form method="get" class="filtro">
+      {{ formador_form.as_p }}
+      <button type="submit" class="clara">Buscar temas</button>
+    </form>
 
-<section>
-  <h2>Temas ministrados por formador</h2>
-  <form method="get">
-    {{ formador_form.as_p }}
-    <button type="submit">Buscar temas</button>
-  </form>
-
-  {% if formador %}
-    <h3>Temas ministrados por {{ formador.nome }}</h3>
-    {% if historico_temas %}
-      <table>
-        <thead><tr><th>Data</th><th>Tema</th></tr></thead>
-        <tbody>
-          {% for formacao in historico_temas %}
-            <tr>
-              <td>{{ formacao.data|date:"d/m/Y" }}</td>
-              <td>{{ formacao.tema.nome }}</td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    {% else %}
-      <p>{{ formador.nome }} ainda não ministrou temas em formações realizadas.</p>
+    {% if formador %}
+      <h3>Temas ministrados por {{ formador.nome }}</h3>
+      {% if historico_temas %}
+        <div class="tabela-rolo" tabindex="0" role="region" aria-label="Temas ministrados por {{ formador.nome }}">
+          <table>
+            <thead><tr><th scope="col">Data</th><th scope="col">Tema</th></tr></thead>
+            <tbody>
+              {% for formacao in historico_temas %}
+                <tr>
+                  <td>{{ formacao.data|date:"d/m/Y" }}</td>
+                  <td>{{ formacao.tema.nome }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>{{ formador.nome }} ainda não ministrou temas em formações realizadas.</p>
+      {% endif %}
     {% endif %}
-  {% endif %}
-</section>
+  </section>
 
-<section>
-  <h2>Formadores que ministraram um tema</h2>
-  <form method="get">
-    {{ tema_form.as_p }}
-    <button type="submit">Buscar formadores</button>
-  </form>
+  <section class="lobo campo meia costa-b" aria-labelledby="t-por-tema">
+    <h2 id="t-por-tema"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-livro"/></svg></span>Formadores que ministraram um tema</h2>
+    <form method="get" class="filtro">
+      {{ tema_form.as_p }}
+      <button type="submit" class="clara">Buscar formadores</button>
+    </form>
 
-  {% if tema %}
-    <h3>Formadores que ministraram {{ tema.nome }}</h3>
-    {% if historico_formadores %}
-      <table>
-        <thead><tr><th>Data</th><th>Formador</th></tr></thead>
-        <tbody>
-          {% for formacao in historico_formadores %}
-            <tr>
-              <td>{{ formacao.data|date:"d/m/Y" }}</td>
-              <td>{{ formacao.formador.nome }}</td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    {% else %}
-      <p>Nenhum formador ministrou este tema em formações realizadas.</p>
+    {% if tema %}
+      <h3>Formadores que ministraram {{ tema.nome }}</h3>
+      {% if historico_formadores %}
+        <div class="tabela-rolo" tabindex="0" role="region" aria-label="Formadores que ministraram {{ tema.nome }}">
+          <table>
+            <thead><tr><th scope="col">Data</th><th scope="col">Formador</th></tr></thead>
+            <tbody>
+              {% for formacao in historico_formadores %}
+                <tr>
+                  <td>{{ formacao.data|date:"d/m/Y" }}</td>
+                  <td>{{ formacao.formador.nome }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhum formador ministrou este tema em formações realizadas.</p>
+      {% endif %}
     {% endif %}
-  {% endif %}
-</section>
+  </section>
+</div>
 {% endblock %}

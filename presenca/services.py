@@ -53,3 +53,9 @@ def listar_perseverantes_do_ciclo(ciclo_id):
 def frequencia_do_perseverante(perseverante):
     return repositories.contar_presencas_por_situacao(perseverante.pk, perseverante.ciclo)
 
+
+
+def formacoes_sem_presenca(formacoes):
+    """Das formações informadas, as que ainda não têm presença lançada."""
+    lancadas = repositories.formacoes_com_presenca([formacao.pk for formacao in formacoes])
+    return [formacao for formacao in formacoes if formacao.pk not in lancadas]
