@@ -1,42 +1,42 @@
 {% extends "core/base.html" %}
 
 {% block titulo %}Cobertura da apostila · FORMATECH{% endblock %}
+{% block cabecalho %}Cobertura da apostila{% endblock %}
+{% block sub %}<p class="sub">Qual parte da apostila o ciclo já cobriu. Formação cancelada não cobre nada; sempre calculado, nunca guardado.</p>{% endblock %}
 
 {% block conteudo %}
-<h1>Cobertura da apostila</h1>
-
-<form method="get">
-  <label for="ciclo">Ciclo</label>
-  <select name="ciclo" id="ciclo">
-    {% for c in ciclos %}
-      <option value="{{ c.id }}" {% if ciclo and c.id == ciclo.id %}selected{% endif %}>{{ c.nome }}</option>
-    {% endfor %}
-  </select>
-  <button type="submit">Ver</button>
-</form>
+{% include "cronograma/_filtro_ciclo.html" with selecionado=ciclo.id %}
 
 {% if not ciclo %}
-  <p>Não há ciclo para exibir. Escolha um ciclo.</p>
+  <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-filtro"/></svg>Não há ciclo para exibir. Escolha um ciclo.</p>
 {% else %}
-  <h2 class="erro">Não alocados ({{ cobertura.nao_alocados|length }})</h2>
-  {% if cobertura.nao_alocados %}
-    <ul>{% for tema in cobertura.nao_alocados %}<li><strong>{{ tema.nome }}</strong></li>{% endfor %}</ul>
-  {% else %}
-    <p>Nenhum tema sem data marcada.</p>
-  {% endif %}
+  <div class="grade">
+    <section class="lobo placa col-4" aria-labelledby="t-nao">
+      <h2 id="t-nao"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-placa"/></svg></span>Não alocados ({{ cobertura.nao_alocados|length }})</h2>
+      {% if cobertura.nao_alocados %}
+        <ul class="lista-temas nao-alocados">{% for tema in cobertura.nao_alocados %}<li><strong>{{ tema.nome }}</strong></li>{% endfor %}</ul>
+      {% else %}
+        <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-ok"/></svg>Nenhum tema sem data marcada.</p>
+      {% endif %}
+    </section>
 
-  <h2>Agendados ({{ cobertura.agendados|length }})</h2>
-  {% if cobertura.agendados %}
-    <ul>{% for tema in cobertura.agendados %}<li>{{ tema.nome }}</li>{% endfor %}</ul>
-  {% else %}
-    <p>Nenhum tema agendado.</p>
-  {% endif %}
+    <section class="lobo lago col-4 costa-c" aria-labelledby="t-agend">
+      <h2 id="t-agend"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-mural"/></svg></span>Agendados ({{ cobertura.agendados|length }})</h2>
+      {% if cobertura.agendados %}
+        <ul class="lista-temas">{% for tema in cobertura.agendados %}<li>{{ tema.nome }}</li>{% endfor %}</ul>
+      {% else %}
+        <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhum tema agendado.</p>
+      {% endif %}
+    </section>
 
-  <h2 class="sucesso">Realizados ({{ cobertura.realizados|length }})</h2>
-  {% if cobertura.realizados %}
-    <ul>{% for tema in cobertura.realizados %}<li>{{ tema.nome }}</li>{% endfor %}</ul>
-  {% else %}
-    <p>Nenhum tema realizado.</p>
-  {% endif %}
+    <section class="lobo campo col-4 costa-b" aria-labelledby="t-real">
+      <h2 id="t-real"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-ok"/></svg></span>Realizados ({{ cobertura.realizados|length }})</h2>
+      {% if cobertura.realizados %}
+        <ul class="lista-temas realizados">{% for tema in cobertura.realizados %}<li>{{ tema.nome }}</li>{% endfor %}</ul>
+      {% else %}
+        <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhum tema realizado.</p>
+      {% endif %}
+    </section>
+  </div>
 {% endif %}
 {% endblock %}

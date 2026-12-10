@@ -118,6 +118,13 @@ def escalar_formador(formacao_id, formador_id):
     return formacao, _avisos_da_escalacao(formacao, formacao.formador)
 
 
+def avisos_da_formacao(formacao):
+    """RN001: os avisos da escala atual, só para exibir. Sem formador, não há aviso."""
+    if formacao.formador is None:
+        return []
+    return _avisos_da_escalacao(formacao, formacao.formador)
+
+
 def _avisos_da_escalacao(formacao, formador):
     historico = repositories.listar_historico_temas_por_formador(formador.pk)
     return avisos.verificar_avisos(formacao, formador, historico)
@@ -204,6 +211,13 @@ def classificar_cobertura(ciclo):
         else:
             cobertura["nao_alocados"].append(tema)
     return cobertura
+
+
+def trilha_da_apostila(ciclo):
+    """[(tema, situacao)] na ordem da apostila; situacao é a chave de classificar_cobertura."""
+    cobertura = classificar_cobertura(ciclo)
+    situacao = {tema.pk: chave for chave, temas in cobertura.items() for tema in temas}
+    return [(tema, situacao[tema.pk]) for tema in repositories.listar_temas_da_apostila()]
 
 
 MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho",

@@ -1,30 +1,27 @@
 {% extends "core/base.html" %}
 
 {% block titulo %}Frequência · FORMATECH{% endblock %}
+{% block cabecalho %}Frequência dos perseverantes{% endblock %}
+{% block sub %}<p class="sub">Presenças de cada perseverante no ciclo. Formações canceladas não entram na conta.</p>{% endblock %}
 
 {% block conteudo %}
-<h1>Frequência dos perseverantes</h1>
+{% include "cronograma/_filtro_ciclo.html" with selecionado=ciclo_id %}
 
-<form method="get">
-  <label for="ciclo">Ciclo</label>
-  <select name="ciclo" id="ciclo">
-    {% for c in ciclos %}
-      <option value="{{ c.id }}" {% if c.id == ciclo_id %}selected{% endif %}>{{ c.nome }}</option>
-    {% endfor %}
-  </select>
-  <button type="submit">Ver</button>
-</form>
-
-{% if linhas %}
-  <table>
-    <thead><tr><th>Perseverante</th><th>Presente</th><th>Ausente</th><th>Justificado</th></tr></thead>
-    <tbody>
-      {% for p, f in linhas %}
-        <tr><td>{{ p.nome }}</td><td>{{ f.presente }}</td><td>{{ f.ausente }}</td><td>{{ f.justificado }}</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
-{% else %}
-  <p>Nenhum perseverante neste ciclo.</p>
-{% endif %}
+<section class="lobo lago costa-c" aria-labelledby="t-freq">
+  <h2 id="t-freq"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-turma"/></svg></span>Turma</h2>
+  {% if linhas %}
+    <div class="tabela-rolo" tabindex="0" role="region" aria-labelledby="t-freq">
+      <table>
+        <thead><tr><th scope="col">Perseverante</th><th scope="col">Presente</th><th scope="col">Ausente</th><th scope="col">Justificado</th></tr></thead>
+        <tbody>
+          {% for p, f in linhas %}
+            <tr><td>{{ p.nome }}</td><td>{{ f.presente }}</td><td>{{ f.ausente }}</td><td>{{ f.justificado }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhum perseverante neste ciclo.</p>
+  {% endif %}
+</section>
 {% endblock %}

@@ -2,37 +2,226 @@
 
 {% block titulo %}Início · FORMATECH{% endblock %}
 
+{% block cabecalho %}Paz e bem, {{ user.first_name|default:user.username }}{% endblock %}
+
+{% block topo_meta %}
+<div class="topo-meta">
+  <span>{{ hoje|date:"l, d/m/Y"|capfirst }}</span>
+  {% if painel.ciclo %}
+    <span class="pilula{% if painel.ciclo.situacao == 'encerrado' %} encerrado{% endif %}"><span class="ponto" aria-hidden="true"></span>{{ painel.ciclo.nome }} · {{ painel.ciclo.get_situacao_display|lower }}</span>
+    <span>{{ painel.ciclo.inicio|date:"d/m" }} a {{ painel.ciclo.fim|date:"d/m" }}{% if painel.perseverantes_ativos is not None %} · {{ painel.perseverantes_ativos }} perseverante{{ painel.perseverantes_ativos|pluralize }} ativo{{ painel.perseverantes_ativos|pluralize }}{% endif %}</span>
+  {% endif %}
+</div>
+{% endblock %}
+
 {% block conteudo %}
-<h1>Início</h1>
-<p>Olá, {{ user.username }} ({{ user.get_perfil_display }}).</p>
+{% if user.perfil == "coordenador" %}
+  {% if not painel.ciclo %}
+    <section class="lobo campo">
+      <h2><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-ciclo"/></svg></span>Nenhum ciclo em andamento hoje</h2>
+      <p class="resumo">O painel mostra o ciclo que contém a data de hoje. Abra o ciclo do ano para começar a montar o cronograma.</p>
+      <a class="capsula" href="{% url 'cadastros:ciclos' %}">Abrir um ciclo <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-seta"/></svg></span></a>
+    </section>
+  {% else %}
+  <div class="grade">
+    <section class="lobo tenda foco" aria-labelledby="prox-tema">
+      {% with proxima=painel.proxima %}
+      <span class="rotulo-mapa"><span class="c"><svg class="i" aria-hidden="true"><use href="#i-tenda"/></svg></span>Próxima formação</span>
+      {% if proxima %}
+        <h2 class="tema" id="prox-tema">
+          <span class="quando">{{ proxima.data|date:"l, d/m"|capfirst }} · {% if painel.dias_ate_proxima == 0 %}hoje{% elif painel.dias_ate_proxima == 1 %}amanhã{% else %}daqui a {{ painel.dias_ate_proxima }} dias{% endif %}</span>
+          {{ proxima.titulo }}
+        </h2>
+        <dl class="fatos">
+          <div><dt>Formador escalado</dt><dd>{% if proxima.formador %}{{ proxima.formador.nome }}{% else %}<span class="vazio">A escalar</span>{% endif %}</dd></div>
+          {% if proxima.tema %}<div><dt>Apostila</dt><dd>{{ proxima.tema.rotulo|default:proxima.tema.get_tipo_display }}</dd></div>{% endif %}
+          <div><dt>Situação</dt><dd>{{ proxima.get_situacao_display }}</dd></div>
+        </dl>
+        {% for aviso in painel.avisos_proxima %}
+          <div class="aviso" role="note">
+            <span class="seta" aria-hidden="true"><svg class="i"><use href="#i-placa"/></svg></span>
+            <p>{{ aviso.mensagem }}<small>É só uma observação: a escala continua de pé se você quiser manter.</small></p>
+          </div>
+        {% endfor %}
+      {% else %}
+        <h2 class="tema" id="prox-tema"><span class="quando">Sem data à frente</span>Nenhuma formação prevista</h2>
+        <p class="resumo">Agende as próximas datas do ciclo no cronograma.</p>
+      {% endif %}
 
-<nav>
-  <ul>
-     {% if user.perfil == "coordenador" %}
-      <li><a href="{% url 'cronograma:cronograma' %}">Cronograma</a></li>
-      <li><a href="{% url 'cronograma:cobertura' %}">Cobertura da apostila</a></li>
-      <li><a href="{% url 'presenca:frequencia' %}">Frequência</a></li>
-    {% else %}
-      <li><a href="{% url 'cronograma:meu_cronograma' %}">Cronograma</a></li>
-    {% endif %}
-    {% if user.perfil == "coordenador" %}
-      <li><a href="{% url 'cadastros:ciclos' %}">Ciclos</a></li>
-      <li><a href="{% url 'cadastros:perseverantes' %}">Perseverantes</a></li>
-      <li><a href="{% url 'cadastros:formadores' %}">Formadores</a></li>
-      <li><a href="{% url 'cadastros:temas' %}">Temas</a></li>
-      <li><a href="{% url 'cronograma:cronograma' %}">Presença</a> <small>(escolha a formação no cronograma)</small></li>
-      <li><a href="{% url 'cronograma:historico' %}">Histórico de temas</a></li>
-      <li><a href="{% url 'cronograma:carga' %}">Carga por formador</a></li>
-      <li><a href="{% url 'relatorios:fechamento' %}">Relatório de fechamento do ciclo</a></li>
-      <li><a href="{% url 'cronograma:exportar' %}">Exportação</a></li>
-    {% else %}
-      <li><a href="{% url 'cronograma:historico' %}">Temas que já ministrei</a></li>
-    {% endif %}
-  </ul>
-</nav>
+      {% if painel.trilha %}
+        <div class="rota">
+          <p>Onde a turma está na apostila</p>
+          <ol>
+            {% for tema, situacao in painel.trilha %}
+              <li class="{{ situacao }}{% if proxima and proxima.tema_id == tema.pk %} agora{% endif %}" title="{{ tema.nome }}"><span aria-hidden="true">{{ forloop.counter }}</span><span class="so-leitor">{{ tema.nome }}: {% if situacao == 'realizados' %}realizado{% elif situacao == 'agendados' %}agendado{% else %}sem data{% endif %}</span></li>
+            {% endfor %}
+          </ol>
+        </div>
+      {% endif %}
 
-<form method="post" action="{% url 'acesso:logout' %}">
-  {% csrf_token %}
-  <button type="submit">Sair</button>
-</form>
+      <div class="acoes">
+        {% if proxima %}
+          {% if proxima.formador %}
+            <a class="capsula tenda-btn" href="{% url 'cronograma:trocar_formador' proxima.id %}">Trocar formador <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-pessoa"/></svg></span></a>
+          {% else %}
+            <a class="capsula tenda-btn" href="{% url 'cronograma:escalar_formador' proxima.id %}">Escalar formador <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-escalar"/></svg></span></a>
+          {% endif %}
+          <a class="capsula clara" href="{% url 'cronograma:editar_formacao' proxima.id %}">Editar formação <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-seta"/></svg></span></a>
+        {% else %}
+          <a class="capsula tenda-btn" href="{% url 'cronograma:cronograma' %}">Agendar formação <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-mais"/></svg></span></a>
+        {% endif %}
+      </div>
+      {% endwith %}
+    </section>
+
+    <section class="lobo placa pendencias costa-b" aria-labelledby="pend-t">
+      <h2 id="pend-t"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-placa"/></svg></span>Pendências</h2>
+      {% if painel.sem_presenca or painel.sem_formador %}
+        <ul class="pend">
+          {% for formacao in painel.sem_presenca %}
+            <li>
+              <span class="marco" aria-hidden="true"><svg class="i"><use href="#i-lancar"/></svg></span>
+              <span class="tipo">Presença a lançar</span>
+              <span class="oque">{{ formacao.data|date:"d/m" }} · {{ formacao.titulo }}{% if formacao.formador %}, com {{ formacao.formador.nome }}{% endif %}</span>
+              <a class="capsula" href="{% url 'presenca:lancar_presenca' formacao.id %}">Lançar presença de {{ formacao.data|date:"d/m" }} <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-seta"/></svg></span></a>
+            </li>
+          {% endfor %}
+          {% for formacao in painel.sem_formador %}
+            <li>
+              <span class="marco" aria-hidden="true"><svg class="i"><use href="#i-escalar"/></svg></span>
+              <span class="tipo">Formação sem formador</span>
+              <span class="oque">{{ formacao.data|date:"d/m" }} · {{ formacao.titulo }}</span>
+              <a class="capsula" href="{% url 'cronograma:escalar_formador' formacao.id %}">Escalar formador para {{ formacao.data|date:"d/m" }} <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-seta"/></svg></span></a>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-ok"/></svg>Nada pendente: toda formação prevista tem formador e toda realizada tem presença.</p>
+      {% endif %}
+      <div class="rapidas">
+        <h3>Também à mão</h3>
+        <div class="acoes">
+          <a class="capsula clara" href="{% url 'cronograma:exportar' %}">Exportação do mês <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-exportar"/></svg></span></a>
+          <a class="capsula clara" href="{% url 'relatorios:fechamento' %}">Relatório de fechamento <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-relatorio"/></svg></span></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="lobo lago costa-c" aria-labelledby="crono-t">
+      <div class="cabeca">
+        <h2 id="crono-t"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-mural"/></svg></span>Mural do cronograma</h2>
+        <a class="ver" href="{% url 'cronograma:cronograma' %}">Abrir cronograma completo</a>
+      </div>
+      {% if painel.agenda %}
+        <div class="tabela-rolo" tabindex="0" role="region" aria-labelledby="crono-t">
+          <table>
+            <caption>As próximas formações previstas do ciclo</caption>
+            <thead><tr><th scope="col">Data</th><th scope="col">Tema</th><th scope="col">Apostila</th><th scope="col">Formador</th><th scope="col">Situação</th></tr></thead>
+            <tbody>
+              {% for formacao in painel.agenda %}
+                <tr{% if forloop.first %} class="proxima"{% endif %}>
+                  <td>{{ formacao.data|date:"d/m" }}</td>
+                  <td>{{ formacao.titulo }}</td>
+                  <td>{% if formacao.tema %}{% if formacao.tema.tipo == 'opcional' %}<span class="etq opcional">Opcional</span>{% else %}{{ formacao.tema.rotulo|default:"Apostila" }}{% endif %}{% else %}—{% endif %}</td>
+                  <td>{% if formacao.formador %}{{ formacao.formador.nome }}{% else %}<span class="vazio">A escalar</span>{% endif %}</td>
+                  <td><span class="etq">{{ formacao.get_situacao_display }}</span></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhuma formação prevista daqui para a frente.</p>
+      {% endif %}
+    </section>
+
+    <section class="lobo campo cobertura costa-b" aria-labelledby="cob-t">
+      <div class="cabeca">
+        <h2 id="cob-t"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-livro"/></svg></span>Cobertura da apostila</h2>
+        <a class="ver" href="{% url 'cronograma:cobertura' %}">Detalhar</a>
+      </div>
+      {% if painel.trilha %}
+        <ol class="caps">
+          {% for tema, situacao in painel.trilha %}
+            <li class="{{ situacao }}"><span class="n">{{ forloop.counter }}</span><span>{{ tema.nome }}<small>{% if situacao == 'realizados' %}Realizado{% elif situacao == 'agendados' %}Agendado{% else %}Sem data{% endif %}</small></span></li>
+          {% endfor %}
+        </ol>
+        <div class="legenda" aria-hidden="true"><span><i class="realizados"></i>Realizado</span><span><i></i>Agendado</span><span><i class="nao_alocados"></i>Sem data</span></div>
+      {% else %}
+        <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhum tema da apostila cadastrado.</p>
+      {% endif %}
+    </section>
+
+    <section class="lobo lago frequencia costa-c" aria-labelledby="freq-t">
+      <h2 id="freq-t"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-turma"/></svg></span>Frequência</h2>
+      {% with f=painel.frequencia %}
+      {% if painel.presenca_media is not None %}
+        <p class="nota rente">Presenças lançadas no ciclo</p>
+        <div class="barra" role="img" aria-label="{{ f.presente }} presenças, {{ f.ausente }} ausências, {{ f.justificado }} justificadas">
+          <span class="b-pres" style="flex:{{ f.presente }}"></span><span class="b-aus" style="flex:{{ f.ausente }}"></span><span class="b-just" style="flex:{{ f.justificado }}"></span>
+        </div>
+        <p class="contagem"><span><i class="b-pres"></i>{{ f.presente }} presenças</span><span><i class="b-aus"></i>{{ f.ausente }} ausências</span><span><i class="b-just"></i>{{ f.justificado }} justificadas</span></p>
+        <p class="media">Média do ciclo: <strong>{{ painel.presenca_media }}%</strong></p>
+      {% else %}
+        <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhuma presença lançada ainda.</p>
+      {% endif %}
+      {% endwith %}
+      <p class="nota"><a href="{% url 'presenca:frequencia' %}">Ver por perseverante</a></p>
+    </section>
+
+    <section class="lobo lilas carga" aria-labelledby="carga-t">
+      <h2 id="carga-t"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-carga"/></svg></span>Carga</h2>
+      {% if painel.carga %}
+        <ol class="carga-lista">
+          {% for formador, total in painel.carga|slice:":6" %}
+            <li><span>{{ formador.nome }}</span><span>{{ total }}</span><span class="trilho" aria-hidden="true"><span style="width:{% if painel.maior_carga %}{% widthratio total painel.maior_carga 100 %}{% else %}0{% endif %}%"></span></span></li>
+          {% endfor %}
+        </ol>
+        <p class="nota">Formações realizadas no ciclo, por formador ativo.</p>
+      {% else %}
+        <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhum formador ativo.</p>
+      {% endif %}
+    </section>
+  </div>
+  {% endif %}
+
+{% else %}
+  {# Formador: só consulta (US001, US018) #}
+  {% if not painel.formador %}
+    <section class="lobo placa">
+      <h2><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-pessoa"/></svg></span>Seu login ainda não tem vínculo</h2>
+      <p class="resumo">Peça à coordenação para ligar seu usuário ao seu cadastro de formador. Enquanto isso, você já pode consultar o cronograma.</p>
+    </section>
+  {% elif painel.ciclo %}
+    <div class="grade">
+      <section class="lobo tenda meia" aria-labelledby="minha-t">
+        <span class="rotulo-mapa"><span class="c"><svg class="i" aria-hidden="true"><use href="#i-tenda"/></svg></span>Sua próxima data</span>
+        {% if painel.minha_proxima %}
+          <h2 class="tema" id="minha-t"><span class="quando">{{ painel.minha_proxima.data|date:"l, d/m"|capfirst }}</span>{{ painel.minha_proxima.titulo }}</h2>
+        {% else %}
+          <h2 class="tema" id="minha-t"><span class="quando">Sem data à frente</span>Você não está escalado</h2>
+        {% endif %}
+        {% if painel.minhas|length > 1 %}
+          <p class="resumo depois">Depois dessa, mais {{ painel.minhas|length|add:"-1" }} data{{ painel.minhas|length|add:"-1"|pluralize }} no ciclo.</p>
+        {% endif %}
+      </section>
+      <section class="lobo lago meia costa-c" aria-labelledby="agenda-t">
+        <h2 id="agenda-t"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-mural"/></svg></span>Próximas formações</h2>
+        {% if painel.agenda %}
+          <ul class="pend">
+            {% for formacao in painel.agenda %}
+              <li><span class="marco" aria-hidden="true"><svg class="i"><use href="#i-mural"/></svg></span><span class="tipo">{{ formacao.data|date:"d/m" }}</span><span class="oque">{{ formacao.titulo }}</span></li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhuma formação prevista daqui para a frente.</p>
+        {% endif %}
+      </section>
+    </div>
+  {% endif %}
+  <div class="acoes depois">
+    <a class="capsula" href="{% url 'cronograma:meu_cronograma' %}">Cronograma completo <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-seta"/></svg></span></a>
+    <a class="capsula clara" href="{% url 'cronograma:historico' %}">Temas que já ministrei <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-historico"/></svg></span></a>
+  </div>
+{% endif %}
 {% endblock %}

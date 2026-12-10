@@ -2,11 +2,20 @@
 
 {% block titulo %}Entrar · FORMATECH{% endblock %}
 
-{% block conteudo %}
-<h1>Entrar</h1>
-<form method="post">
-  {% csrf_token %}
-  {{ form.as_p }}
-  <button type="submit">Entrar</button>
-</form>
+{% block corpo %}
+<main class="pagina-login" id="conteudo">
+  <div class="login">
+    <p class="marca"><svg class="i" aria-hidden="true"><use href="#i-bussola"/></svg>FORMATECH</p>
+    <section class="lobo tenda" aria-labelledby="t-login">
+      <h1 id="t-login">Entrar</h1>
+      <p class="sub">Ministério de Formação. Use o login que a coordenação criou para você.</p>
+      <form method="post" class="formulario">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">Entrar</button>
+      </form>
+    </section>
+    <div class="rodape-login">{% include "core/botao_tema.html" %}</div>
+  </div>
+</main>
 {% endblock %}

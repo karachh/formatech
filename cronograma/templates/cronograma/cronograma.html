@@ -1,62 +1,71 @@
 {% extends "core/base.html" %}
 
 {% block titulo %}Cronograma · FORMATECH{% endblock %}
+{% block cabecalho %}Cronograma{% endblock %}
+{% block sub %}<p class="sub">Toda formação nasce prevista e muda de situação aqui mesmo.</p>{% endblock %}
 
 {% block conteudo %}
-<h1>Cronograma</h1>
+<section class="lobo tenda" aria-labelledby="t-agendar">
+  <h2 id="t-agendar"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-mais"/></svg></span>Agendar formação</h2>
+  <form method="post" class="formulario largo">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <p class="nota-form">O ciclo é identificado pela data.</p>
+    <div class="acoes"><button type="submit">Agendar</button></div>
+  </form>
+</section>
 
-<h2>Agendar formação</h2>
-<form method="post">
-  {% csrf_token %}
-  {{ form.as_p }}
-  <p><small>O ciclo é identificado pela data.</small></p>
-  <button type="submit">Agendar</button>
-</form>
+<section class="lobo lago costa-c" aria-labelledby="t-crono">
+  <div class="cabeca">
+    <h2 id="t-crono"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-mural"/></svg></span>{% if ciclo %}Cronograma de {{ ciclo.nome }}{% else %}Consultar por ciclo{% endif %}</h2>
+  </div>
+  <form method="get" class="filtro" aria-label="Consultar por ciclo">
+    {{ filtro.as_p }}
+    <button type="submit" class="clara">Filtrar</button>
+  </form>
 
-<h2>Consultar por ciclo</h2>
-<form method="get">
-  {{ filtro.as_p }}
-  <button type="submit">Filtrar</button>
-</form>
-
-{% if ciclo %}
-  <h2>Cronograma de {{ ciclo.nome }}</h2>
-  {% if formacoes %}
-    <table>
-      <thead><tr><th>Data</th><th>Tema</th><th>Formador</th><th>Situação</th><th></th></tr></thead>
-      <tbody>
-        {% for formacao in formacoes %}
-          <tr>
-            <td>{{ formacao.data|date:"d/m/Y" }}</td>
-            <td>{{ formacao.titulo }}</td>
-            <td>{{ formacao.formador.nome|default:"A escalar" }}</td>
-            <td>{{ formacao.get_situacao_display }}</td>
-            <td>
-              <a href="{% url 'cronograma:editar_formacao' formacao.id %}">Editar</a>
-              · <a href="{% url 'presenca:lancar_presenca' formacao.id %}">Presença</a>
-              {% if not formacao.formador %}
-                · <a href="{% url 'cronograma:escalar_formador' formacao.id %}">Escalar formador</a>
-              {% else %}
-                · <a href="{% url 'cronograma:trocar_formador' formacao.id %}">Trocar formador</a>
-              {% endif %}
-              <form method="post" action="{% url 'cronograma:alterar_situacao' formacao.id %}">
-                {% csrf_token %}
-                <select name="situacao" aria-label="Nova situação para formação de {{ formacao.data|date:'d/m/Y' }}">
-                  {% for valor, rotulo in situacoes %}
-                    <option value="{{ valor }}" {% if formacao.situacao == valor %}selected{% endif %}>{{ rotulo }}</option>
-                  {% endfor %}
-                </select>
-                <button type="submit">Atualizar situação</button>
-              </form>
-            </td>
-          </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+  {% if ciclo %}
+    {% if formacoes %}
+      <div class="tabela-rolo" tabindex="0" role="region" aria-labelledby="t-crono">
+        <table>
+          <thead><tr><th scope="col">Data</th><th scope="col">Tema</th><th scope="col">Formador</th><th scope="col">Situação</th><th scope="col"><span class="so-leitor">Ações</span></th></tr></thead>
+          <tbody>
+            {% for formacao in formacoes %}
+              <tr>
+                <td>{{ formacao.data|date:"d/m/Y" }}</td>
+                <td>{{ formacao.titulo }}</td>
+                <td>{{ formacao.formador.nome|default:"A escalar" }}</td>
+                <td>{{ formacao.get_situacao_display }}</td>
+                <td>
+                  <div class="acoes-linha">
+                    <a href="{% url 'cronograma:editar_formacao' formacao.id %}">Editar</a>
+                    <a href="{% url 'presenca:lancar_presenca' formacao.id %}">Presença</a>
+                    {% if not formacao.formador %}
+                      <a href="{% url 'cronograma:escalar_formador' formacao.id %}">Escalar formador</a>
+                    {% else %}
+                      <a href="{% url 'cronograma:trocar_formador' formacao.id %}">Trocar formador</a>
+                    {% endif %}
+                    <form method="post" action="{% url 'cronograma:alterar_situacao' formacao.id %}">
+                      {% csrf_token %}
+                      <select name="situacao" aria-label="Nova situação para formação de {{ formacao.data|date:'d/m/Y' }}">
+                        {% for valor, rotulo in situacoes %}
+                          <option value="{{ valor }}" {% if formacao.situacao == valor %}selected{% endif %}>{{ rotulo }}</option>
+                        {% endfor %}
+                      </select>
+                      <button type="submit" class="clara pequeno">Atualizar situação</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhuma formação agendada neste ciclo.</p>
+    {% endif %}
   {% else %}
-    <p>Nenhuma formação agendada neste ciclo.</p>
+    <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-filtro"/></svg>Selecione um ciclo para ver o cronograma.</p>
   {% endif %}
-{% else %}
-  <p>Selecione um ciclo para ver o cronograma.</p>
-{% endif %}
+</section>
 {% endblock %}

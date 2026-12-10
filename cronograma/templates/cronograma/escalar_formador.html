@@ -1,41 +1,46 @@
 {% extends "core/base.html" %}
 
 {% block titulo %}Escalar formador · FORMATECH{% endblock %}
+{% block voltar %}<a class="voltar" href="{% url 'cronograma:cronograma' %}"><svg class="i" aria-hidden="true"><use href="#i-voltar"/></svg>Voltar ao cronograma</a>{% endblock %}
+{% block cabecalho %}Escalar formador{% endblock %}
+{% block sub %}<p class="sub">Formação de {{ formacao.data|date:"d/m/Y" }} · {{ formacao.titulo }}</p>{% endblock %}
 
 {% block conteudo %}
-<h1>Escalar formador</h1>
-<p>Formação de {{ formacao.data|date:"d/m/Y" }} · {{ formacao.titulo }}</p>
+<div class="grade">
+  <section class="lobo lilas col-5" aria-labelledby="t-quem">
+    <h2 id="t-quem"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-pessoa"/></svg></span>Quem vai ministrar?</h2>
+    <form method="get" class="formulario">
+      {{ form.as_p }}
+      <div class="acoes"><button type="submit" class="clara">Consultar</button></div>
+    </form>
+  </section>
 
-<form method="get">
-  {{ form.as_p }}
-  <button type="submit">Consultar</button>
-</form>
+  {% if dados %}
+    <section class="lobo tenda col-7 costa-b" aria-labelledby="t-info">
+      <h2 id="t-info"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-placa"/></svg></span>Informações da escalação</h2>
+      <dl class="fatos">
+        <div><dt>Temas já ministrados</dt><dd>{% if dados.temas_ministrados %}{{ dados.temas_ministrados|join:", " }}{% else %}Nenhum tema registrado.{% endif %}</dd></div>
+      </dl>
+      <p class="resumo depois">Carga no ciclo: {{ dados.carga_formacoes }} formação{{ dados.carga_formacoes|pluralize }}.</p>
 
-{% if dados %}
-  <h2>Informações da escalação</h2>
-  <p>
-    Temas já ministrados:
-    {% if dados.temas_ministrados %}
-      {{ dados.temas_ministrados|join:", " }}
-    {% else %}
-      Nenhum tema registrado.
-    {% endif %}
-  </p>
-  <p>Carga no ciclo: {{ dados.carga_formacoes }} formação{{ dados.carga_formacoes|pluralize }}.</p>
+      {% if dados.avisos %}
+        <div class="avisos">
+          {% for aviso in dados.avisos %}
+            <div class="aviso" role="note">
+              <span class="seta" aria-hidden="true"><svg class="i"><use href="#i-placa"/></svg></span>
+              <p>Aviso: {{ aviso.mensagem }}</p>
+            </div>
+          {% endfor %}
+        </div>
+        <p class="nota-form">O aviso não impede a escalação: confirme se quiser seguir mesmo assim.</p>
+      {% endif %}
 
-  {% for aviso in dados.avisos %}
-    <p class="aviso">Aviso: {{ aviso.mensagem }}</p>
-  {% endfor %}
-  {% if dados.avisos %}
-    <p><small>O aviso não impede a escalação: confirme se quiser seguir mesmo assim.</small></p>
+      <form method="post" class="acoes depois">
+        {% csrf_token %}
+        <input type="hidden" name="formador_id" value="{{ form.cleaned_data.formador_id }}">
+        <button type="submit">Escalar formador</button>
+      </form>
+    </section>
   {% endif %}
-
-  <form method="post">
-    {% csrf_token %}
-    <input type="hidden" name="formador_id" value="{{ form.cleaned_data.formador_id }}">
-    <button type="submit">Escalar formador</button>
-  </form>
-{% endif %}
-
-<p><a href="{% url 'cronograma:cronograma' %}">Voltar ao cronograma</a></p>
+</div>
 {% endblock %}

@@ -1,34 +1,45 @@
 {% extends "core/base.html" %}
 
 {% block titulo %}Trocar formador · FORMATECH{% endblock %}
+{% block voltar %}<a class="voltar" href="{% url 'cronograma:cronograma' %}"><svg class="i" aria-hidden="true"><use href="#i-voltar"/></svg>Cronograma</a>{% endblock %}
+{% block cabecalho %}Trocar formador{% endblock %}
+{% block sub %}<p class="sub">Formação de {{ formacao.data|date:"d/m/Y" }} · {{ formacao.titulo }}</p>{% endblock %}
 
 {% block conteudo %}
-<h1>Trocar formador</h1>
-<p>Formação de {{ formacao.data|date:"d/m/Y" }} · {{ formacao.titulo }}</p>
-<p>Formador atual: <strong>{{ formacao.formador.nome|default:"A escalar" }}</strong></p>
+<div class="grade">
+  <section class="lobo lilas col-5" aria-labelledby="t-troca">
+    <h2 id="t-troca"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-escalar"/></svg></span>Nova escala</h2>
+    <p class="resumo">Formador atual: <strong>{{ formacao.formador.nome|default:"A escalar" }}</strong></p>
+    <form method="post" class="formulario">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <div class="acoes">
+        <button type="submit">Trocar</button>
+        <a class="capsula clara" href="{% url 'cronograma:cronograma' %}">Cancelar</a>
+      </div>
+    </form>
+  </section>
 
-<form method="post">
-  {% csrf_token %}
-  {{ form.as_p }}
-  <button type="submit">Trocar</button>
-  <a href="{% url 'cronograma:cronograma' %}">Cancelar</a>
-</form>
-
-<h2>Histórico de trocas</h2>
-{% if trocas %}
-  <table>
-    <thead><tr><th>Data</th><th>Formador anterior</th><th>Novo formador</th></tr></thead>
-    <tbody>
-      {% for troca in trocas %}
-        <tr>
-          <td>{{ troca.data|date:"d/m/Y" }}</td>
-          <td>{{ troca.formador_anterior.nome }}</td>
-          <td>{{ troca.formador_novo.nome }}</td>
-        </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-{% else %}
-  <p>Nenhuma troca registrada nesta formação.</p>
-{% endif %}
+  <section class="lobo lago col-7 costa-c" aria-labelledby="t-hist">
+    <h2 id="t-hist"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-historico"/></svg></span>Histórico de trocas</h2>
+    {% if trocas %}
+      <div class="tabela-rolo" tabindex="0" role="region" aria-labelledby="t-hist">
+        <table>
+          <thead><tr><th scope="col">Data</th><th scope="col">Formador anterior</th><th scope="col">Novo formador</th></tr></thead>
+          <tbody>
+            {% for troca in trocas %}
+              <tr>
+                <td>{{ troca.data|date:"d/m/Y" }}</td>
+                <td>{{ troca.formador_anterior.nome }}</td>
+                <td>{{ troca.formador_novo.nome }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhuma troca registrada nesta formação.</p>
+    {% endif %}
+  </section>
+</div>
 {% endblock %}
