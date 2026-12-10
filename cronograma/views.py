@@ -30,7 +30,7 @@ def _ciclo_da_consulta(request):
     try:
         return services.ciclo_do_cronograma(request.GET.get("ciclo") or None)
     except (Ciclo.DoesNotExist, ValueError):
-        raise Http404("Ciclo não encontrado.")
+        raise Http404("Turma não encontrada.")
 
 
 @coordenador_required

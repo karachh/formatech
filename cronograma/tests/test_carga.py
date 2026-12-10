@@ -14,8 +14,8 @@ URL = reverse("cronograma:carga")
 class CargaServicoTests(TestCase):
     def setUp(self):
         self.ciclo = Ciclo.objects.create(nome="2027", inicio=date(2027, 1, 1), fim=date(2027, 12, 31))
-        self.ana = Formador.objects.create(nome="Ana", inicio_servico=date(2020, 1, 1), capacitado=True)
-        self.bia = Formador.objects.create(nome="Bia", inicio_servico=date(2020, 1, 1), capacitado=True)
+        self.ana = Formador.objects.create(nome="Ana", inicio_servico=date(2020, 1, 1), ff1=True)
+        self.bia = Formador.objects.create(nome="Bia", inicio_servico=date(2020, 1, 1), ff1=True)
 
     def formacao(self, formador, situacao="realizada", dia=10, ano=2027):
         return Formacao.objects.create(data=date(ano, 3, dia), formador=formador, situacao=situacao)
@@ -66,7 +66,7 @@ class CargaTelaTests(TestCase):
 
     def test_coordenador_ve_a_carga_do_ciclo(self):
         ciclo = Ciclo.objects.create(nome="2027", inicio=date(2027, 1, 1), fim=date(2027, 12, 31))
-        Formador.objects.create(nome="Ana", inicio_servico=date(2020, 1, 1), capacitado=True)
+        Formador.objects.create(nome="Ana", inicio_servico=date(2020, 1, 1), ff1=True)
         c = Usuario.objects.create_user(username="c", password="x", perfil=Usuario.Perfil.COORDENADOR)
         self.client.force_login(c)
         resposta = self.client.get(URL, {"ciclo": ciclo.pk})

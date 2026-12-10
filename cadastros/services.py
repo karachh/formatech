@@ -37,7 +37,7 @@ def editar_ciclo(ciclo_id, nome, inicio, fim):
     """Altera nome e datas (RF002). Ciclo encerrado só aceita mudança no nome."""
     ciclo = repositories.buscar_ciclo(ciclo_id)
     if not ciclo.datas_editaveis and (inicio, fim) != (ciclo.inicio, ciclo.fim):
-        raise ValidationError("Ciclo encerrado: as datas não podem ser alteradas.")
+        raise ValidationError("Turma encerrada: as datas não podem ser alteradas.")
     ciclo.nome, ciclo.inicio, ciclo.fim = (nome or "").strip(), inicio, fim
     return _validar_e_salvar(ciclo)
 
@@ -46,7 +46,7 @@ def encerrar_ciclo(ciclo_id):
     """Encerra um ciclo aberto (RF002)."""
     ciclo = repositories.buscar_ciclo(ciclo_id)
     if ciclo.situacao == Ciclo.Situacao.ENCERRADO:
-        raise ValidationError(f"O ciclo “{ciclo}” já está encerrado.")
+        raise ValidationError(f"A turma “{ciclo}” já está encerrada.")
     ciclo.situacao = Ciclo.Situacao.ENCERRADO
     return repositories.salvar_ciclo(ciclo)
 
@@ -113,21 +113,23 @@ def buscar_formador(formador_id):
     return repositories.buscar_formador(formador_id)
 
 
-def cadastrar_formador(nome, inicio_servico, capacitado, usuario_id=None):
+def cadastrar_formador(nome, inicio_servico, ff1=False, ff2=False, usuario_id=None):
     formador = Formador(
         nome=(nome or "").strip(),
         inicio_servico=inicio_servico,
-        capacitado=capacitado,
+        ff1=ff1,
+        ff2=ff2,
         usuario_id=usuario_id or None,
     )
     return _validar_e_salvar_formador(formador)
 
 
-def editar_formador(formador_id, nome, inicio_servico, capacitado, usuario_id=None):
+def editar_formador(formador_id, nome, inicio_servico, ff1=False, ff2=False, usuario_id=None):
     formador = repositories.buscar_formador(formador_id)
     formador.nome = (nome or "").strip()
     formador.inicio_servico = inicio_servico
-    formador.capacitado = capacitado
+    formador.ff1 = ff1
+    formador.ff2 = ff2
     formador.usuario_id = usuario_id or None
     return _validar_e_salvar_formador(formador)
 

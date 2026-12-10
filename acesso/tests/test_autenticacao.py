@@ -60,7 +60,7 @@ class AutenticacaoTests(TestCase):
     def test_menu_completo_para_coordenador(self):
         self.client.force_login(self.coordenador)
         resposta = self.client.get(reverse("acesso:home"))
-        for item in ("Cronograma", "Ciclos", "Perseverantes", "Formadores", "Exportação"):
+        for item in ("Cronograma", "Turmas", "Perseverantes", "Formadores", "Exportação"):
             self.assertContains(resposta, item)
 
     def test_menu_reduzido_para_formador(self):
@@ -68,7 +68,7 @@ class AutenticacaoTests(TestCase):
         resposta = self.client.get(reverse("acesso:home"))
         self.assertContains(resposta, "Cronograma")
         self.assertContains(resposta, "Temas que já ministrei")
-        for item in ("Ciclos", "Perseverantes", "Formadores", "Exportação"):
+        for item in ("Turmas", "Perseverantes", "Formadores", "Exportação"):
             self.assertNotContains(resposta, item)
 
     def test_formador_recebe_403_em_ciclos(self):

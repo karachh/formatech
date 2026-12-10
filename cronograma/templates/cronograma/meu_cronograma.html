@@ -26,7 +26,7 @@
             {% endfor %}
           </ul>
         {% else %}
-          <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Você não está escalado em nenhuma formação deste ciclo.</p>
+          <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Você não está escalado em nenhuma formação desta turma.</p>
         {% endif %}
       </section>
 
@@ -49,12 +49,12 @@
             </table>
           </div>
         {% else %}
-          <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhuma formação agendada neste ciclo.</p>
+          <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhuma formação agendada nesta turma.</p>
         {% endif %}
       </section>
     </div>
   {% else %}
-    <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-filtro"/></svg>Selecione um ciclo para ver o cronograma.</p>
+    <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-filtro"/></svg>Selecione uma turma para ver o cronograma.</p>
   {% endif %}
 {% endif %}
 {% endblock %}

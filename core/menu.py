@@ -16,7 +16,7 @@ COORDENADOR = [
         ("Frequência", "presenca:frequencia", "turma", ()),
     ]),
     ("Cadastros", [
-        ("Ciclos", "cadastros:ciclos", "ciclo", ("cadastros:editar_ciclo",)),
+        ("Turmas", "cadastros:ciclos", "ciclo", ("cadastros:editar_ciclo",)),
         ("Perseverantes", "cadastros:perseverantes", "turma", ("cadastros:editar_perseverante",)),
         ("Formadores", "cadastros:formadores", "pessoa", ("cadastros:editar_formador",)),
         ("Temas", "cadastros:temas", "livro", ("cadastros:editar_tema",)),

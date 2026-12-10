@@ -7,7 +7,7 @@ from django.db.models import F, Func, Q
 
 from core.models import RegistroBase
 
-MENSAGEM_SOBREPOSICAO = "Já existe um ciclo nesse período."
+MENSAGEM_SOBREPOSICAO = "Já existe uma turma nesse período."
 MENSAGEM_TEMA_REPETIDO = "Já existe um tema com esse nome."
 
 
@@ -20,8 +20,8 @@ class Periodo(Func):
 
 class Ciclo(RegistroBase):
     class Situacao(models.TextChoices):
-        ABERTO = "aberto", "Aberto"
-        ENCERRADO = "encerrado", "Encerrado"
+        ABERTO = "aberto", "Aberta"
+        ENCERRADO = "encerrado", "Encerrada"
 
     nome = models.CharField(max_length=100)
     inicio = models.DateField("início")
@@ -60,7 +60,7 @@ class Ciclo(RegistroBase):
         # O erro no campo fim faz o Django pular a validação da sobreposição, que quebraria
         # com DataError: o PostgreSQL não monta um daterange com o fim antes do início.
         if self.inicio and self.fim and self.fim <= self.inicio:
-            raise ValidationError({"fim": "O fim do ciclo deve ser depois do início."})
+            raise ValidationError({"fim": "O fim da turma deve ser depois do início."})
 
 
 class Tema(RegistroBase):
@@ -85,7 +85,9 @@ class Tema(RegistroBase):
 class Formador(RegistroBase):
     nome = models.CharField(max_length=150)
     inicio_servico = models.DateField("início de serviço")
-    capacitado = models.BooleanField()
+    # Etapas da Formação para Formadores que a pessoa já concluiu.
+    ff1 = models.BooleanField("formação para formadores 1", default=False)
+    ff2 = models.BooleanField("formação para formadores 2", default=False)
     ativo = models.BooleanField(default=True)
     # O login do formador. Opcional, porque o formador pode ser cadastrado
     # antes de ter acesso ao sistema. SET_NULL: apagar o login não apaga o formador.

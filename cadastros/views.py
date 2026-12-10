@@ -25,7 +25,7 @@ def ciclos(request):
         except ValidationError as erro:
             form.add_error(None, erro)
         else:
-            messages.success(request, f"Ciclo “{ciclo}” cadastrado.")
+            messages.success(request, f"Turma “{ciclo}” cadastrada.")
             return redirect("cadastros:ciclos")
     return render(request, "cadastros/ciclos.html", {"form": form, "ciclos": services.listar_ciclos()})
 
@@ -35,7 +35,7 @@ def editar_ciclo(request, ciclo_id):
     try:
         ciclo = services.buscar_ciclo(ciclo_id)
     except Ciclo.DoesNotExist:
-        raise Http404("Ciclo não encontrado.")
+        raise Http404("Turma não encontrada.")
     form = CicloForm(
         request.POST or None,
         initial={"nome": ciclo.nome, "inicio": ciclo.inicio, "fim": ciclo.fim},
@@ -47,7 +47,7 @@ def editar_ciclo(request, ciclo_id):
         except ValidationError as erro:
             form.add_error(None, erro)
         else:
-            messages.success(request, f"Ciclo “{ciclo}” alterado.")
+            messages.success(request, f"Turma “{ciclo}” alterada.")
             return redirect("cadastros:ciclos")
     return render(request, "cadastros/editar_ciclo.html", {"form": form, "ciclo": ciclo})
 
@@ -58,11 +58,11 @@ def encerrar_ciclo(request, ciclo_id):
     try:
         ciclo = services.encerrar_ciclo(ciclo_id)
     except Ciclo.DoesNotExist:
-        raise Http404("Ciclo não encontrado.")
+        raise Http404("Turma não encontrada.")
     except ValidationError as erro:
         messages.error(request, erro.message)
     else:
-        messages.success(request, f"Ciclo “{ciclo}” encerrado.")
+        messages.success(request, f"Turma “{ciclo}” encerrada.")
     return redirect("cadastros:ciclos")
 
 
@@ -131,7 +131,8 @@ def editar_formador(request, formador_id):
         initial={
             "nome": formador.nome,
             "inicio_servico": formador.inicio_servico,
-            "capacitado": formador.capacitado,
+            "ff1": formador.ff1,
+            "ff2": formador.ff2,
             "usuario_id": formador.usuario_id,
         },
     )

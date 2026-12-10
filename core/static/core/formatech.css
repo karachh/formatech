@@ -199,17 +199,35 @@ strong, b { font-weight: 700; }
   background: var(--mata-texto); color: var(--mata);
 }
 .botao-mata .chip svg { width: 16px; height: 16px; }
-.alternar-tema .lua, :root[data-tema="escuro"] .alternar-tema .sol { display: block; }
-.alternar-tema .sol, :root[data-tema="escuro"] .alternar-tema .lua { display: none; }
-.alternar-tema .chip svg { transition: transform .4s var(--curva); }
-.alternar-tema:hover .chip svg { transform: rotate(-20deg); }
+/* Lua e sol ficam empilhados: na troca, um gira e some enquanto o outro gira e nasce. */
+.alternar-tema .chip { display: grid; place-items: center; transition: transform .4s var(--curva); }
+.alternar-tema .chip svg {
+  grid-area: 1 / 1;
+  transition: transform .6s var(--curva), opacity .35s ease;
+}
+.alternar-tema .lua, :root[data-tema="escuro"] .alternar-tema .sol { opacity: 1; transform: rotate(0) scale(1); }
+.alternar-tema .sol { opacity: 0; transform: rotate(-120deg) scale(.3); }
+:root[data-tema="escuro"] .alternar-tema .lua { opacity: 0; transform: rotate(120deg) scale(.3); }
+.alternar-tema:hover .chip { transform: rotate(-20deg); }
+
+/* Variante só com o ícone (tela de login): sem cápsula, sem texto. */
+.alternar-tema.so-icone {
+  width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%;
+  display: grid; place-items: center;
+  background: none; color: var(--mata-texto); cursor: pointer;
+}
+.alternar-tema.so-icone:focus-visible { outline-color: var(--mata-texto); border-radius: 50%; }
+.alternar-tema.so-icone .chip { width: auto; height: auto; background: none; }
+.alternar-tema.so-icone .chip svg { width: 26px; height: 26px; }
 .form-sair { margin: 0; }
 
 /* Barra do celular */
 .barra-movel { display: none; }
 
 main { padding: 28px clamp(16px, 3vw, 40px) 32px; min-width: 0; }
-.conteudo { max-width: 1320px; }
+/* Coluna que ocupa a altura da tela: o rodapé fica sempre no pé, mesmo com pouco conteúdo. */
+.conteudo { max-width: 1320px; min-height: calc(100vh - 60px); display: flex; flex-direction: column; }
+.conteudo > .rodape { margin-top: auto; padding-top: 28px; }
 
 .topo {
   display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
@@ -245,11 +263,18 @@ main { padding: 28px clamp(16px, 3vw, 40px) 32px; min-width: 0; }
   padding: clamp(24px, 2.6vw, 36px) clamp(20px, 2.6vw, 36px);
   border-radius: var(--raio);
   background: var(--superficie);
-  -webkit-mask: var(--costa-a) 0 0 / 100% 100% no-repeat;
-  mask: var(--costa-a) 0 0 / 100% 100% no-repeat;
+  /* A margem ondulada é desenhada só no topo e no pé, com altura fixa, e o miolo é reto.
+     Esticada no bloco inteiro, a onda crescia com a altura e cortava o título dos blocos longos. */
+  --costa: var(--costa-a);
+  --mascara:
+    var(--costa) top / 100% min(100%, 360px) no-repeat,
+    var(--costa) bottom / 100% min(100%, 360px) no-repeat,
+    linear-gradient(#000 0 0) center / 98.4% max(0px, calc(100% - 240px)) no-repeat;
+  -webkit-mask: var(--mascara);
+  mask: var(--mascara);
 }
-.lobo.costa-b { -webkit-mask-image: var(--costa-b); mask-image: var(--costa-b); }
-.lobo.costa-c { -webkit-mask-image: var(--costa-c); mask-image: var(--costa-c); }
+.lobo.costa-b { --costa: var(--costa-b); }
+.lobo.costa-c { --costa: var(--costa-c); }
 .lobo + .lobo { margin-top: 12px; }
 .grade > .lobo + .lobo { margin-top: 0; }
 .tenda { background: var(--tenda); }
@@ -572,6 +597,7 @@ h2.tema { display: block; font-size: clamp(36px, 4.2vw, 60px); line-height: .98;
 .login h1 { font-size: 34px; line-height: 1.05; letter-spacing: -.02em; margin-bottom: 6px; }
 .login .sub { color: var(--tinta-2); margin-bottom: 22px; }
 .login button { width: 100%; }
+.login button.so-icone { width: 44px; }
 .login .rodape-login { display: flex; justify-content: center; }
 
 /* Exportação */

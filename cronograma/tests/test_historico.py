@@ -14,13 +14,13 @@ URL = reverse("cronograma:historico")
 class HistoricoConsultasTests(TestCase):
     def setUp(self):
         self.formador = Formador.objects.create(
-            nome="Ana", inicio_servico=date(2020, 1, 1), capacitado=True
+            nome="Ana", inicio_servico=date(2020, 1, 1), ff1=True
         )
         self.formador_inativo = Formador.objects.create(
-            nome="Bruna", inicio_servico=date(2021, 1, 1), capacitado=True, ativo=False
+            nome="Bruna", inicio_servico=date(2021, 1, 1), ff1=True, ativo=False
         )
         self.formador_sem_historico = Formador.objects.create(
-            nome="Carla", inicio_servico=date(2022, 1, 1), capacitado=True
+            nome="Carla", inicio_servico=date(2022, 1, 1), ff1=True
         )
         self.tema = Tema.objects.create(nome="Kerigma", tipo=Tema.Tipo.APOSTILA)
         self.outro_tema = Tema.objects.create(nome="Oração", tipo=Tema.Tipo.APOSTILA)
@@ -109,10 +109,10 @@ class HistoricoConsultasTests(TestCase):
 class HistoricoTelaTests(TestCase):
     def setUp(self):
         self.formador = Formador.objects.create(
-            nome="Ana", inicio_servico=date(2020, 1, 1), capacitado=True
+            nome="Ana", inicio_servico=date(2020, 1, 1), ff1=True
         )
         self.formador_inativo = Formador.objects.create(
-            nome="Bruna", inicio_servico=date(2021, 1, 1), capacitado=True, ativo=False
+            nome="Bruna", inicio_servico=date(2021, 1, 1), ff1=True, ativo=False
         )
         self.tema = Tema.objects.create(nome="Kerigma", tipo=Tema.Tipo.APOSTILA)
         self.outro_tema = Tema.objects.create(nome="Oração", tipo=Tema.Tipo.APOSTILA)

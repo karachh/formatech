@@ -8,7 +8,7 @@ from . import avisos, repositories
 from .exportacao import ExportadorTexto
 from .models import Formacao
 
-MENSAGEM_SEM_CICLO = "Não há ciclo cadastrado para esta data."
+MENSAGEM_SEM_CICLO = "Não há turma cadastrada para esta data."
 
 
 def listar_ciclos():

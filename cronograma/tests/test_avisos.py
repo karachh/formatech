@@ -123,7 +123,7 @@ class TelaAvisosTests(ComoCoordenador, ComDados, TestCase):
         self.assertEqual(self.nova.formador, self.formador)
 
     def test_sem_historico_nao_mostra_aviso(self):
-        outro = Formador.objects.create(nome="Carla", inicio_servico=date(2021, 3, 1), capacitado=True)
+        outro = Formador.objects.create(nome="Carla", inicio_servico=date(2021, 3, 1), ff1=True)
 
         resposta = self.client.get(self.url, {"formador_id": outro.pk})
 

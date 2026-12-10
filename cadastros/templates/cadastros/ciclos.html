@@ -1,13 +1,13 @@
 {% extends "core/base.html" %}
 
-{% block titulo %}Ciclos · FORMATECH{% endblock %}
-{% block cabecalho %}Ciclos{% endblock %}
-{% block sub %}<p class="sub">Cada ciclo é um ano da Perseverança. A formação entra no ciclo pela data, por isso os períodos não se sobrepõem.</p>{% endblock %}
+{% block titulo %}Turmas · FORMATECH{% endblock %}
+{% block cabecalho %}Turmas{% endblock %}
+{% block sub %}<p class="sub">O ano da perseverança</p>{% endblock %}
 
 {% block conteudo %}
 <div class="grade">
   <section class="lobo campo col-4" aria-labelledby="t-abrir">
-    <h2 id="t-abrir"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-mais"/></svg></span>Abrir um ciclo</h2>
+    <h2 id="t-abrir"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-mais"/></svg></span>Abrir uma turma</h2>
     <form method="post" class="formulario">
       {% csrf_token %}
       {{ form.as_p }}
@@ -16,7 +16,7 @@
   </section>
 
   <section class="lobo lago col-8 costa-c" aria-labelledby="t-lista">
-    <h2 id="t-lista"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-ciclo"/></svg></span>Ciclos cadastrados</h2>
+    <h2 id="t-lista"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-ciclo"/></svg></span>Turmas cadastradas</h2>
     {% if ciclos %}
       <div class="tabela-rolo" tabindex="0" role="region" aria-labelledby="t-lista">
         <table>
@@ -43,7 +43,7 @@
         </table>
       </div>
     {% else %}
-      <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhum ciclo cadastrado.</p>
+      <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhuma turma cadastrada.</p>
     {% endif %}
   </section>
 </div>

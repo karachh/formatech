@@ -16,7 +16,7 @@ class ExportacaoTests(TestCase):
     def setUp(self):
         Ciclo.objects.create(nome="2027", inicio=date(2027, 1, 1), fim=date(2027, 12, 31))
         self.tema = Tema.objects.create(nome="Kerigma", tipo="apostila", rotulo="1")
-        self.formador = Formador.objects.create(nome="Ana", inicio_servico=date(2020, 1, 1), capacitado=True)
+        self.formador = Formador.objects.create(nome="Ana", inicio_servico=date(2020, 1, 1), ff1=True)
 
     def formacao(self, dia, situacao="prevista", mes=3, tema="padrao", formador="padrao"):
         return Formacao.objects.create(

@@ -43,7 +43,7 @@ class AbrirCicloTests(SimpleTestCase):
     def test_recusa_fim_antes_do_inicio(self, salvar):
         with self.assertRaises(ValidationError) as erro:
             services.abrir_ciclo("2026", FIM, INICIO)
-        self.assertEqual(erro.exception.message_dict, {"fim": ["O fim do ciclo deve ser depois do início."]})
+        self.assertEqual(erro.exception.message_dict, {"fim": ["O fim da turma deve ser depois do início."]})
         salvar.assert_not_called()
 
     # RN002: a recusa do banco vira mensagem explicativa
@@ -52,7 +52,7 @@ class AbrirCicloTests(SimpleTestCase):
         salvar.side_effect = PeriodoOcupado
         with self.assertRaises(ValidationError) as erro:
             services.abrir_ciclo("2026", INICIO, FIM)
-        self.assertEqual(erro.exception.messages, ["Já existe um ciclo nesse período."])
+        self.assertEqual(erro.exception.messages, ["Já existe uma turma nesse período."])
 
 
 @mock.patch("cadastros.services.repositories.salvar_ciclo", side_effect=lambda ciclo: ciclo)
@@ -69,7 +69,7 @@ class EncerrarCicloTests(SimpleTestCase):
         buscar.return_value = Ciclo(pk=1, nome="2026", inicio=INICIO, fim=FIM, situacao=Ciclo.Situacao.ENCERRADO)
         with self.assertRaises(ValidationError) as erro:
             services.encerrar_ciclo(1)
-        self.assertEqual(erro.exception.messages, ["O ciclo “2026” já está encerrado."])
+        self.assertEqual(erro.exception.messages, ["A turma “2026” já está encerrada."])
         salvar.assert_not_called()
 
     def test_ciclo_inexistente_propaga_does_not_exist(self, buscar, salvar):
@@ -103,7 +103,7 @@ class EditarCicloTests(SimpleTestCase):
         buscar.return_value = self.ciclo(Ciclo.Situacao.ENCERRADO)
         with self.assertRaises(ValidationError) as erro:
             services.editar_ciclo(1, "2026", self.NOVO_INICIO, FIM)
-        self.assertEqual(erro.exception.messages, ["Ciclo encerrado: as datas não podem ser alteradas."])
+        self.assertEqual(erro.exception.messages, ["Turma encerrada: as datas não podem ser alteradas."])
         salvar.assert_not_called()
 
     def test_recusa_fim_antes_do_inicio(self, buscar, salvar):
@@ -118,7 +118,7 @@ class EditarCicloTests(SimpleTestCase):
         salvar.side_effect = PeriodoOcupado
         with self.assertRaises(ValidationError) as erro:
             services.editar_ciclo(1, "2026", self.NOVO_INICIO, FIM)
-        self.assertEqual(erro.exception.messages, ["Já existe um ciclo nesse período."])
+        self.assertEqual(erro.exception.messages, ["Já existe uma turma nesse período."])
 
     def test_ciclo_inexistente_propaga_does_not_exist(self, buscar, salvar):
         buscar.side_effect = Ciclo.DoesNotExist

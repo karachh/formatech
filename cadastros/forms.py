@@ -28,7 +28,8 @@ class TemaForm(forms.Form):
 class FormadorForm(forms.Form):
     nome = forms.CharField(max_length=150)
     inicio_servico = forms.DateField(label="Início de serviço", widget=CAMPO_DATA)
-    capacitado = forms.BooleanField(label="Capacitado", required=False)
+    ff1 = forms.BooleanField(label="Formação para formadores 1", required=False)
+    ff2 = forms.BooleanField(label="Formação para formadores 2", required=False)
     # O login com que o formador consulta o próprio cronograma.
     usuario_id = forms.ChoiceField(label="Usuário de acesso", required=False)
 
@@ -40,17 +41,17 @@ class FormadorForm(forms.Form):
 
 
 class CicloFiltroForm(forms.Form):
-    ciclo = forms.ChoiceField(label="Ciclo", required=False)
+    ciclo = forms.ChoiceField(label="Turma", required=False)
 
     def __init__(self, *args, ciclos=(), **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["ciclo"].choices = opcoes("Selecione um ciclo", ciclos)
+        self.fields["ciclo"].choices = opcoes("Selecione uma turma", ciclos)
 
 
 class PerseveranteForm(forms.Form):
     nome = forms.CharField(max_length=150)
-    ciclo_id = forms.ChoiceField(label="Ciclo")
+    ciclo_id = forms.ChoiceField(label="Turma")
 
     def __init__(self, *args, ciclos=(), **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["ciclo_id"].choices = opcoes("Selecione um ciclo", ciclos)
+        self.fields["ciclo_id"].choices = opcoes("Selecione uma turma", ciclos)

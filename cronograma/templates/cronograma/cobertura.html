@@ -2,13 +2,13 @@
 
 {% block titulo %}Cobertura da apostila · FORMATECH{% endblock %}
 {% block cabecalho %}Cobertura da apostila{% endblock %}
-{% block sub %}<p class="sub">Qual parte da apostila o ciclo já cobriu. Formação cancelada não cobre nada; sempre calculado, nunca guardado.</p>{% endblock %}
+{% block sub %}<p class="sub">Qual parte da apostila a turma já cobriu.</p>{% endblock %}
 
 {% block conteudo %}
 {% include "cronograma/_filtro_ciclo.html" with selecionado=ciclo.id %}
 
 {% if not ciclo %}
-  <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-filtro"/></svg>Não há ciclo para exibir. Escolha um ciclo.</p>
+  <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-filtro"/></svg>Não há turma para exibir. Escolha uma turma.</p>
 {% else %}
   <div class="grade">
     <section class="lobo placa col-4" aria-labelledby="t-nao">

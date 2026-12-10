@@ -20,7 +20,7 @@ from reportlab.platypus import (
 
 
 def nome_arquivo_relatorio(ciclo, extensao):
-    nome = slugify(ciclo.nome) or "ciclo"
+    nome = slugify(ciclo.nome) or "turma"
     return f"relatorio-fechamento-{nome}.{extensao}"
 
 
@@ -38,7 +38,7 @@ def _linhas_frequencia(relatorio):
         for perseverante, contagem in relatorio["frequencias"]
     ]
     if not linhas:
-        return linhas, "Nenhum perseverante cadastrado neste ciclo."
+        return linhas, "Nenhum perseverante cadastrado nesta turma."
     totais = relatorio["totais_frequencia"]
     if not any(totais.values()):
         linhas.append(("Sem presença lançada", "", "", ""))
@@ -54,13 +54,13 @@ def gerar_planilha(relatorio):
     planilha.sheet_view.showGridLines = False
 
     planilha.merge_cells("A1:D1")
-    planilha["A1"] = "Relatório de fechamento do ciclo"
+    planilha["A1"] = "Relatório de fechamento da turma"
     planilha["A1"].font = Font(bold=True, color="FFFFFF", size=16)
     planilha["A1"].fill = PatternFill("solid", fgColor="1F4E78")
     planilha["A1"].alignment = Alignment(vertical="center")
     planilha.row_dimensions[1].height = 26
     planilha.merge_cells("A2:D2")
-    planilha["A2"] = f"Ciclo: {relatorio['ciclo'].nome}"
+    planilha["A2"] = f"Turma: {relatorio['ciclo'].nome}"
     planilha.merge_cells("A3:D3")
     ciclo = relatorio["ciclo"]
     planilha["A3"] = f"Período: {ciclo.inicio:%d/%m/%Y} a {ciclo.fim:%d/%m/%Y}"
@@ -72,7 +72,7 @@ def gerar_planilha(relatorio):
         "Formações realizadas",
         ("Data", "Formação", "Formador"),
         _linhas_formacoes(relatorio["realizadas"]),
-        "Nenhuma formação realizada neste ciclo.",
+        "Nenhuma formação realizada nesta turma.",
     )
     linha = _adicionar_secao(
         planilha,
@@ -80,7 +80,7 @@ def gerar_planilha(relatorio):
         "Formações canceladas",
         ("Data", "Formação", "Formador"),
         _linhas_formacoes(relatorio["canceladas"]),
-        "Nenhuma formação cancelada neste ciclo.",
+        "Nenhuma formação cancelada nesta turma.",
     )
 
     cobertura = relatorio["cobertura"]
@@ -210,9 +210,9 @@ def gerar_pdf(relatorio):
     )
 
     conteudo = [
-        Paragraph("Relatório de fechamento do ciclo", estilos["TituloRelatorio"]),
+        Paragraph("Relatório de fechamento da turma", estilos["TituloRelatorio"]),
         Spacer(1, 4 * mm),
-        Paragraph(f"<b>Ciclo:</b> {escape(ciclo.nome)}", estilos["BodyText"]),
+        Paragraph(f"<b>Turma:</b> {escape(ciclo.nome)}", estilos["BodyText"]),
         Paragraph(
             f"<b>Período:</b> {ciclo.inicio:%d/%m/%Y} a {ciclo.fim:%d/%m/%Y}",
             estilos["BodyText"],
@@ -227,7 +227,7 @@ def gerar_pdf(relatorio):
         ("Data", "Formação", "Formador"),
         _linhas_formacoes(relatorio["realizadas"], _data_br),
         (largura * 0.15, largura * 0.55, largura * 0.30),
-        "Nenhuma formação realizada neste ciclo.",
+        "Nenhuma formação realizada nesta turma.",
     )
     _adicionar_tabela_pdf(
         conteudo,
@@ -236,7 +236,7 @@ def gerar_pdf(relatorio):
         ("Data", "Formação", "Formador"),
         _linhas_formacoes(relatorio["canceladas"], _data_br),
         (largura * 0.15, largura * 0.55, largura * 0.30),
-        "Nenhuma formação cancelada neste ciclo.",
+        "Nenhuma formação cancelada nesta turma.",
     )
 
     cobertura = relatorio["cobertura"]

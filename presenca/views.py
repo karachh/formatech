@@ -42,7 +42,7 @@ def frequencia(request):
     try:
         ciclo_id = int(request.GET.get("ciclo") or (ciclos[0].pk if ciclos else 0))
     except ValueError:
-        raise Http404("Ciclo inválido.")
+        raise Http404("Turma inválida.")
     linhas = []
     if ciclo_id:
         linhas, _ = services.frequencia_da_turma(services.listar_perseverantes_do_ciclo(ciclo_id))

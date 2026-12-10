@@ -24,24 +24,24 @@ class TelaCiclosTests(ComoCoordenador, TestCase):
         return self.client.post(URL, {"nome": nome, "inicio": inicio, "fim": fim}, follow=True)
 
     def test_lista_vazia(self):
-        self.assertContains(self.client.get(URL), "Nenhum ciclo cadastrado.")
+        self.assertContains(self.client.get(URL), "Nenhuma turma cadastrada.")
 
     def test_cadastrar_mostra_o_ciclo_na_lista(self):
         resposta = self.postar()
         self.assertRedirects(resposta, URL)
-        self.assertContains(resposta, "Ciclo “Perseverança 2027” cadastrado.")
+        self.assertContains(resposta, "Turma “Perseverança 2027” cadastrada.")
         self.assertContains(resposta, "<td>Perseverança 2027</td><td>01/02/2027</td><td>15/12/2027</td>", html=True)
-        self.assertContains(resposta, "<td>Aberto</td>", html=True)
+        self.assertContains(resposta, "<td>Aberta</td>", html=True)
 
     def test_ciclo_sobreposto_mostra_erro_e_nao_salva(self):
         Ciclo.objects.create(nome="2027", inicio=date(2027, 1, 1), fim=date(2027, 12, 31))
         resposta = self.postar(nome="Sobreposto")
-        self.assertContains(resposta, "Já existe um ciclo nesse período.")
+        self.assertContains(resposta, "Já existe uma turma nesse período.")
         self.assertEqual(Ciclo.objects.count(), 1)
 
     def test_fim_antes_do_inicio_mostra_erro_no_campo(self):
         resposta = self.postar(inicio="2027-12-15", fim="2027-02-01")
-        self.assertFormError(resposta.context["form"], "fim", "O fim do ciclo deve ser depois do início.")
+        self.assertFormError(resposta.context["form"], "fim", "O fim da turma deve ser depois do início.")
         self.assertFalse(Ciclo.objects.exists())
 
     def test_nome_so_com_espacos_mostra_erro(self):
@@ -62,7 +62,7 @@ class TelaEncerrarCicloTests(ComoCoordenador, TestCase):
     def test_encerrar_muda_a_situacao_e_some_o_botao(self):
         resposta = self.client.post(self.url, follow=True)
         self.assertRedirects(resposta, URL)
-        self.assertContains(resposta, "Ciclo “2027” encerrado.")
+        self.assertContains(resposta, "Turma “2027” encerrada.")
         self.assertNotContains(resposta, f'action="{self.url}"')
         self.ciclo.refresh_from_db()
         self.assertEqual(self.ciclo.situacao, Ciclo.Situacao.ENCERRADO)
@@ -70,7 +70,7 @@ class TelaEncerrarCicloTests(ComoCoordenador, TestCase):
     def test_encerrar_de_novo_mostra_erro(self):
         self.client.post(self.url)
         resposta = self.client.post(self.url, follow=True)
-        self.assertContains(resposta, "O ciclo “2027” já está encerrado.")
+        self.assertContains(resposta, "A turma “2027” já está encerrada.")
 
     def test_get_nao_encerra(self):
         self.assertEqual(self.client.get(self.url).status_code, 405)
@@ -102,14 +102,14 @@ class TelaEditarCicloTests(ComoCoordenador, TestCase):
     def test_editar_salva_e_volta_para_a_lista(self):
         resposta = self.postar()
         self.assertRedirects(resposta, URL)
-        self.assertContains(resposta, "Ciclo “Perseverança 2027” alterado.")
+        self.assertContains(resposta, "Turma “Perseverança 2027” alterada.")
         self.ciclo.refresh_from_db()
         self.assertEqual((self.ciclo.nome, self.ciclo.inicio), ("Perseverança 2027", date(2027, 3, 1)))
 
     def test_sobreposicao_mostra_erro_e_nao_salva(self):
         Ciclo.objects.create(nome="2028", inicio=date(2028, 2, 1), fim=date(2028, 12, 15))
         resposta = self.postar(fim="2028-03-01")
-        self.assertContains(resposta, "Já existe um ciclo nesse período.")
+        self.assertContains(resposta, "Já existe uma turma nesse período.")
         self.ciclo.refresh_from_db()
         self.assertEqual(self.ciclo.fim, date(2027, 12, 15))
 

@@ -84,16 +84,16 @@ class CicloTests(TestCase):
         ciclo = Ciclo(nome="Invertido", inicio=date(2027, 12, 1), fim=date(2027, 2, 1))
         with self.assertRaises(ValidationError) as erro:
             ciclo.full_clean()
-        self.assertEqual(erro.exception.message_dict, {"fim": ["O fim do ciclo deve ser depois do início."]})
+        self.assertEqual(erro.exception.message_dict, {"fim": ["O fim da turma deve ser depois do início."]})
 
     def test_validacao_aponta_fim_igual_ao_inicio(self):
         ciclo = Ciclo(nome="Um dia só", inicio=date(2027, 2, 1), fim=date(2027, 2, 1))
         with self.assertRaises(ValidationError) as erro:
             ciclo.full_clean()
-        self.assertEqual(erro.exception.message_dict, {"fim": ["O fim do ciclo deve ser depois do início."]})
+        self.assertEqual(erro.exception.message_dict, {"fim": ["O fim da turma deve ser depois do início."]})
 
     def test_validacao_avisa_sobreposicao(self):
         ciclo = Ciclo(nome="Sobreposto", inicio=date(2026, 11, 1), fim=date(2027, 3, 1))
         with self.assertRaises(ValidationError) as erro:
             ciclo.full_clean()
-        self.assertEqual(erro.exception.messages, ["Já existe um ciclo nesse período."])
+        self.assertEqual(erro.exception.messages, ["Já existe uma turma nesse período."])

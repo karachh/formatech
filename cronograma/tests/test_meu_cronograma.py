@@ -23,7 +23,7 @@ class ComFormadorLogado(ComDados):
         self.usuario = Usuario.objects.create_user(username="ana", password="x", perfil=Usuario.Perfil.FORMADOR)
         self.formador.usuario = self.usuario
         self.formador.save()
-        self.outro = Formador.objects.create(nome="Bruno", inicio_servico=date(2020, 1, 10), capacitado=True)
+        self.outro = Formador.objects.create(nome="Bruno", inicio_servico=date(2020, 1, 10), ff1=True)
         self.client.force_login(self.usuario)
 
 
@@ -33,10 +33,10 @@ class VinculoUsuarioFormadorTests(ComDados, TestCase):
         self.formador.usuario = usuario
         self.formador.save()
         with self.assertRaises(IntegrityError), transaction.atomic():
-            Formador.objects.create(nome="Outra", inicio_servico=date(2020, 1, 10), capacitado=True, usuario=usuario)
+            Formador.objects.create(nome="Outra", inicio_servico=date(2020, 1, 10), ff1=True, usuario=usuario)
 
     def test_varios_formadores_sem_login_sao_permitidos(self):
-        Formador.objects.create(nome="Bruno", inicio_servico=date(2020, 1, 10), capacitado=True)
+        Formador.objects.create(nome="Bruno", inicio_servico=date(2020, 1, 10), ff1=True)
         self.assertEqual(Formador.objects.filter(usuario__isnull=True).count(), 2)
 
     def test_apagar_o_login_mantem_o_formador(self):
@@ -106,7 +106,7 @@ class TelaMeuCronogramaTests(ComFormadorLogado, TestCase):
         self.minha.formador = None
         self.minha.save()
 
-        self.assertContains(self.abrir(), "Você não está escalado em nenhuma formação deste ciclo.")
+        self.assertContains(self.abrir(), "Você não está escalado em nenhuma formação desta turma.")
 
     def test_login_sem_vinculo_mostra_orientacao(self):
         self.client.force_login(

@@ -2,7 +2,7 @@
 
 {% block titulo %}Cronograma · FORMATECH{% endblock %}
 {% block cabecalho %}Cronograma{% endblock %}
-{% block sub %}<p class="sub">Toda formação nasce prevista e muda de situação aqui mesmo.</p>{% endblock %}
+{% block sub %}<p class="sub">Planejamento do calendário</p>{% endblock %}
 
 {% block conteudo %}
 <section class="lobo tenda" aria-labelledby="t-agendar">
@@ -10,16 +10,16 @@
   <form method="post" class="formulario largo">
     {% csrf_token %}
     {{ form.as_p }}
-    <p class="nota-form">O ciclo é identificado pela data.</p>
+    <p class="nota-form">A turma é identificada pela data.</p>
     <div class="acoes"><button type="submit">Agendar</button></div>
   </form>
 </section>
 
 <section class="lobo lago costa-c" aria-labelledby="t-crono">
   <div class="cabeca">
-    <h2 id="t-crono"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-mural"/></svg></span>{% if ciclo %}Cronograma de {{ ciclo.nome }}{% else %}Consultar por ciclo{% endif %}</h2>
+    <h2 id="t-crono"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-mural"/></svg></span>{% if ciclo %}Cronograma de {{ ciclo.nome }}{% else %}Consultar por turma{% endif %}</h2>
   </div>
-  <form method="get" class="filtro" aria-label="Consultar por ciclo">
+  <form method="get" class="filtro" aria-label="Consultar por turma">
     {{ filtro.as_p }}
     <button type="submit" class="clara">Filtrar</button>
   </form>
@@ -62,10 +62,10 @@
         </table>
       </div>
     {% else %}
-      <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhuma formação agendada neste ciclo.</p>
+      <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhuma formação agendada nesta turma.</p>
     {% endif %}
   {% else %}
-    <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-filtro"/></svg>Selecione um ciclo para ver o cronograma.</p>
+    <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-filtro"/></svg>Selecione uma turma para ver o cronograma.</p>
   {% endif %}
 </section>
 {% endblock %}
