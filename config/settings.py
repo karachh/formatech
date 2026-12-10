@@ -7,11 +7,20 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 env = environ.Env()
 environ.Env.read_env(BASE_DIR / '.env')
 
-SECRET_KEY = 'django-insecure-m#qw!&scz#*xr=gkw9cguk&*bdcnjpwm&k2$#yuahjp!wv8(i_'
+# Em produção tudo vem das variáveis de ambiente da Vercel; no computador, do .env.
+DEBUG = env.bool('DEBUG', default=False)
 
-DEBUG = True
+SECRET_KEY = env('SECRET_KEY', default='django-insecure-so-para-desenvolvimento' if DEBUG else environ.Env.NOTSET)
 
-ALLOWED_HOSTS = []
+# Domínio próprio, se houver, entra por ALLOWED_HOSTS / CSRF_TRUSTED_ORIGINS no painel.
+ALLOWED_HOSTS = env.list('ALLOWED_HOSTS', default=['127.0.0.1', 'localhost'])
+CSRF_TRUSTED_ORIGINS = env.list('CSRF_TRUSTED_ORIGINS', default=[])
+
+# A Vercel define VERCEL=1 nos deploys; os endereços dela terminam em .vercel.app.
+NA_VERCEL = env.bool('VERCEL', default=False)
+if NA_VERCEL:
+    ALLOWED_HOSTS.append('.vercel.app')
+    CSRF_TRUSTED_ORIGINS.append('https://*.vercel.app')
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -32,6 +41,7 @@ AUTH_USER_MODEL = 'acesso.Usuario'
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -61,16 +71,25 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'config.wsgi.application'
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.postgresql',
-        'NAME': env('DB_NAME'),
-        'USER': env('DB_USER'),
-        'PASSWORD': env('DB_PASSWORD'),
-        'HOST': env('DB_HOST'),
-        'PORT': env('DB_PORT'),
+# Produção: DATABASE_URL (a string de conexão do Neon). Local: as variáveis DB_* do .env.
+if env('DATABASE_URL', default=''):
+    DATABASES = {'default': env.db('DATABASE_URL')}
+    # Conexão "pooled" do Neon (PgBouncer em modo transação): cursores no servidor não funcionam.
+    DATABASES['default']['DISABLE_SERVER_SIDE_CURSORS'] = True
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': env('DB_NAME'),
+            'USER': env('DB_USER'),
+            'PASSWORD': env('DB_PASSWORD'),
+            'HOST': env('DB_HOST'),
+            'PORT': env('DB_PORT'),
+        }
     }
-}
+# Em serverless cada instância pode congelar a qualquer momento: não segurar conexão aberta.
+DATABASES['default']['CONN_MAX_AGE'] = 0 if NA_VERCEL else 60
+DATABASES['default']['CONN_HEALTH_CHECKS'] = True
 
 AUTH_PASSWORD_VALIDATORS = [
     {
@@ -96,6 +115,17 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = 'static/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage'},
+}
+
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
