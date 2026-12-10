@@ -1,14 +1,18 @@
-from django.db import IntegrityError, transaction
+from core.repositories import salvar
 
 from .models import Ciclo, Formador, Perseverante, Tema
 
 
-class UsuarioJaVinculado(Exception):
-    """O banco recusou o formador pela UNIQUE formador_usuario_unico (US018)."""
-
-
 class PeriodoOcupado(Exception):
     """O banco recusou o ciclo pela EXCLUDE ciclo_sem_sobreposicao (RN002)."""
+
+
+class NomeDeTemaEmUso(Exception):
+    """O banco recusou o tema pela UNIQUE tema_nome_unico."""
+
+
+class UsuarioJaVinculado(Exception):
+    """O banco recusou o formador pela UNIQUE formador_usuario_unico."""
 
 
 def listar_ciclos():
@@ -19,26 +23,14 @@ def buscar_ciclo(ciclo_id):
     """Levanta Ciclo.DoesNotExist se o id não existir."""
     return Ciclo.objects.get(pk=ciclo_id)
 
+
 def buscar_ciclo_da_data(data):
     """O ciclo cujo período contém a data, ou None. Ciclos não se sobrepõem (RN002)."""
     return Ciclo.objects.filter(inicio__lte=data, fim__gte=data).first()
 
+
 def salvar_ciclo(ciclo):
-    try:
-        # O atomic() isola a falha: sem ele, a transação de quem chamou fica inutilizável.
-        with transaction.atomic():
-            ciclo.save()
-    except IntegrityError as erro:
-        # O psycopg informa qual restrição recusou a gravação.
-        restricao = getattr(getattr(erro.__cause__, "diag", None), "constraint_name", None)
-        if restricao == "ciclo_sem_sobreposicao":
-            raise PeriodoOcupado from erro
-        raise
-    return ciclo
-
-
-class NomeDeTemaEmUso(Exception):
-    """O banco recusou o tema pela UNIQUE tema_nome_unico."""
+    return salvar(ciclo, "ciclo_sem_sobreposicao", PeriodoOcupado)
 
 
 def listar_temas():
@@ -55,15 +47,7 @@ def existe_tema(nome):
 
 
 def salvar_tema(tema):
-    try:
-        with transaction.atomic():
-            tema.save()
-    except IntegrityError as erro:
-        restricao = getattr(getattr(erro.__cause__, "diag", None), "constraint_name", None)
-        if restricao == "tema_nome_unico":
-            raise NomeDeTemaEmUso from erro
-        raise
-    return tema
+    return salvar(tema, "tema_nome_unico", NomeDeTemaEmUso)
 
 
 def listar_formadores():
@@ -74,23 +58,17 @@ def buscar_formador(formador_id):
     """Levanta Formador.DoesNotExist se o id não existir."""
     return Formador.objects.get(pk=formador_id)
 
+
 def listar_formadores_ativos():
     return list(Formador.objects.filter(ativo=True).order_by("nome"))
 
+
 def salvar_formador(formador):
-    try:
-        with transaction.atomic():
-            formador.save()
-    except IntegrityError as erro:
-        restricao = getattr(getattr(erro.__cause__, "diag", None), "constraint_name", None)
-        if restricao == "formador_usuario_unico":
-            raise UsuarioJaVinculado from erro
-        raise
-    return formador
+    return salvar(formador, "formador_usuario_unico", UsuarioJaVinculado)
 
 
 def buscar_formador_do_usuario(usuario_id):
-    """O formador vinculado ao login, ou None (US018)."""
+    """O formador vinculado ao login, ou None."""
     return Formador.objects.filter(usuario_id=usuario_id).first()
 
 
@@ -105,9 +83,7 @@ def listar_perseverantes(ciclo_id):
 
 
 def listar_perseverantes_ativos(ciclo_id):
-    return list(
-        Perseverante.objects.filter(ciclo_id=ciclo_id, ativo=True).order_by("nome")
-    )
+    return list(Perseverante.objects.filter(ciclo_id=ciclo_id, ativo=True).order_by("nome"))
 
 
 def buscar_perseverante(perseverante_id):

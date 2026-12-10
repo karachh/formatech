@@ -25,7 +25,7 @@ class AbrirCicloTests(SimpleTestCase):
         ciclo = services.abrir_ciclo("  Perseverança 2026  ", INICIO, FIM)
         self.assertEqual(ciclo.nome, "Perseverança 2026")
 
-    # CA001: nome, início e fim são obrigatórios
+    # Nome, início e fim são obrigatórios
 
     def test_recusa_nome_vazio(self, salvar):
         for nome in ("", "   ", None):
@@ -46,7 +46,7 @@ class AbrirCicloTests(SimpleTestCase):
         self.assertEqual(erro.exception.message_dict, {"fim": ["O fim do ciclo deve ser depois do início."]})
         salvar.assert_not_called()
 
-    # RN002: a recusa do banco vira mensagem (CA001: "mensagem explicativa")
+    # RN002: a recusa do banco vira mensagem explicativa
 
     def test_traduz_sobreposicao_em_mensagem(self, salvar):
         salvar.side_effect = PeriodoOcupado

@@ -1,4 +1,4 @@
-"""Menu lateral montado conforme o perfil (US001).
+"""Menu lateral montado conforme o perfil.
 
 Esconder um link não protege a tela: a proteção real são os decorators das views.
 """
@@ -20,6 +20,7 @@ COORDENADOR = [
         ("Perseverantes", "cadastros:perseverantes", "turma", ("cadastros:editar_perseverante",)),
         ("Formadores", "cadastros:formadores", "pessoa", ("cadastros:editar_formador",)),
         ("Temas", "cadastros:temas", "livro", ("cadastros:editar_tema",)),
+        ("Usuários", "acesso:usuarios", "chave", ("acesso:editar_usuario", "acesso:redefinir_senha")),
     ]),
     ("Consultas e saídas", [
         ("Histórico de temas", "cronograma:historico", "historico", ()),

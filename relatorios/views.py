@@ -8,20 +8,16 @@ from . import services
 from .exportacao import gerar_pdf, gerar_planilha, nome_arquivo_relatorio
 from .forms import CicloRelatorioForm
 
+TIPO_XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
-def _relatorio_exportacao(request):
-    ciclos = services.listar_ciclos_encerrados()
-    form = CicloRelatorioForm(request.GET or None, ciclos=ciclos)
-    if not form.is_valid():
-        return None, form
-    if not form.cleaned_data["ciclo"]:
-        form.add_error("ciclo", "Selecione um ciclo encerrado.")
-        return None, form
+
+def _relatorio_do_formulario(form):
+    """O relatório do ciclo escolhido, ou None com o erro anotado no form."""
     try:
-        return services.consolidar_relatorio(form.cleaned_data["ciclo"]), form
+        return services.consolidar_relatorio(form.cleaned_data["ciclo"])
     except ValidationError as erro:
         form.add_error("ciclo", erro)
-        return None, form
+        return None
 
 
 @coordenador_required
@@ -29,13 +25,8 @@ def fechamento(request):
     ciclos = services.listar_ciclos_encerrados()
     form = CicloRelatorioForm(request.GET or None, ciclos=ciclos)
     relatorio = None
-
     if form.is_valid() and form.cleaned_data["ciclo"]:
-        try:
-            relatorio = services.consolidar_relatorio(form.cleaned_data["ciclo"])
-        except ValidationError as erro:
-            form.add_error("ciclo", erro)
-
+        relatorio = _relatorio_do_formulario(form)
     return render(
         request,
         "relatorios/fechamento.html",
@@ -43,30 +34,29 @@ def fechamento(request):
     )
 
 
-@coordenador_required
-def excel(request):
-    relatorio, form = _relatorio_exportacao(request)
+def _baixar(request, gerar, tipo, extensao):
+    form = CicloRelatorioForm(request.GET or None, ciclos=services.listar_ciclos_encerrados())
+    relatorio = None
+    if form.is_valid():
+        if form.cleaned_data["ciclo"]:
+            relatorio = _relatorio_do_formulario(form)
+        else:
+            form.add_error("ciclo", "Selecione um ciclo encerrado.")
     if relatorio is None:
         return HttpResponseBadRequest("; ".join(form.errors.get("ciclo", [])))
 
-    resposta = HttpResponse(
-        gerar_planilha(relatorio),
-        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    )
+    resposta = HttpResponse(gerar(relatorio), content_type=tipo)
     resposta["Content-Disposition"] = (
-        f'attachment; filename="{nome_arquivo_relatorio(relatorio["ciclo"], "xlsx")}"'
+        f'attachment; filename="{nome_arquivo_relatorio(relatorio["ciclo"], extensao)}"'
     )
     return resposta
+
+
+@coordenador_required
+def excel(request):
+    return _baixar(request, gerar_planilha, TIPO_XLSX, "xlsx")
 
 
 @coordenador_required
 def pdf(request):
-    relatorio, form = _relatorio_exportacao(request)
-    if relatorio is None:
-        return HttpResponseBadRequest("; ".join(form.errors.get("ciclo", [])))
-
-    resposta = HttpResponse(gerar_pdf(relatorio), content_type="application/pdf")
-    resposta["Content-Disposition"] = (
-        f'attachment; filename="{nome_arquivo_relatorio(relatorio["ciclo"], "pdf")}"'
-    )
-    return resposta
+    return _baixar(request, gerar_pdf, "application/pdf", "pdf")

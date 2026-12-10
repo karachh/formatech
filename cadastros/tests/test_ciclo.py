@@ -17,7 +17,7 @@ class CicloTests(TestCase):
     def criar(self, inicio, fim):
         return Ciclo.objects.create(nome="Outro ciclo", inicio=inicio, fim=fim)
 
-    # RN008: campos de auditoria herdados da RegistroBase (T002.1)
+    # RN008: campos de auditoria herdados da RegistroBase
 
     def test_preenche_criado_em_e_atualizado_em(self):
         self.assertIsNotNone(self.ciclo.criado_em)
@@ -34,7 +34,7 @@ class CicloTests(TestCase):
         self.assertEqual(self.ciclo.criado_em, criado_em)
         self.assertEqual(self.ciclo.atualizado_em, depois)
 
-    # Restrições no banco (T002.2). O atomic() isola o erro para o teste continuar usando o banco.
+    # Restrições no banco. O atomic() isola o erro para o teste continuar usando o banco.
 
     def test_banco_recusa_fim_antes_do_inicio(self):
         with self.assertRaisesMessage(IntegrityError, "ciclo_fim_depois_inicio"), transaction.atomic():
@@ -69,7 +69,7 @@ class CicloTests(TestCase):
         with self.assertRaisesMessage(IntegrityError, "ciclo_sem_sobreposicao"), transaction.atomic():
             outro.save()
 
-    # Situação do ciclo (T002.7)
+    # Situação do ciclo
 
     def test_ciclo_nasce_aberto(self):
         self.assertEqual(self.ciclo.situacao, Ciclo.Situacao.ABERTO)

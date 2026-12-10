@@ -284,6 +284,15 @@ class TelaPerseverantesTests(ComoCoordenador, TestCase):
         self.assertFalse(participante.ativo)
         self.assertTrue(Perseverante.objects.filter(pk=participante.pk).exists())
 
+    def test_inativar_quem_ja_esta_inativo_avisa_e_volta_para_a_lista(self):
+        participante = Perseverante.objects.create(nome="Ana", ciclo=self.ciclo, ativo=False)
+        url = reverse("cadastros:inativar_perseverante", args=[participante.pk])
+
+        resposta = self.client.post(url, follow=True)
+
+        self.assertRedirects(resposta, f"{URL}?ciclo={self.ciclo.pk}")
+        self.assertContains(resposta, "já está inativo")
+
     def test_get_nao_inativa(self):
         participante = Perseverante.objects.create(nome="Ana", ciclo=self.ciclo)
         url = reverse("cadastros:inativar_perseverante", args=[participante.pk])

@@ -1,4 +1,4 @@
-"""US018: o formador consulta o cronograma, somente leitura."""
+"""O formador consulta o cronograma, somente leitura."""
 
 from datetime import date
 
@@ -66,7 +66,7 @@ class ServicoMeuCronogramaTests(ComFormadorLogado, TestCase):
 
 
 class TelaMeuCronogramaTests(ComFormadorLogado, TestCase):
-    """T018.1: visão somente leitura que destaca as datas do formador."""
+    """Visão somente leitura que destaca as datas do formador."""
 
     def setUp(self):
         super().setUp()
@@ -133,7 +133,7 @@ class TelaMeuCronogramaTests(ComFormadorLogado, TestCase):
 
 
 class PermissaoDoFormadorTests(ComFormadorLogado, TestCase):
-    """T018.2 (CA008): o formador não edita nada, nem digitando a URL direto."""
+    """O formador não edita nada, nem digitando a URL direto."""
 
     def setUp(self):
         super().setUp()

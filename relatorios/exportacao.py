@@ -10,12 +10,40 @@ from reportlab.lib.enums import TA_CENTER
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
-from reportlab.platypus import LongTable, Paragraph, SimpleDocTemplate, Spacer, TableStyle
+from reportlab.platypus import (
+    LongTable,
+    Paragraph,
+    SimpleDocTemplate,
+    Spacer,
+    TableStyle,
+)
 
 
 def nome_arquivo_relatorio(ciclo, extensao):
     nome = slugify(ciclo.nome) or "ciclo"
     return f"relatorio-fechamento-{nome}.{extensao}"
+
+
+def _linhas_formacoes(formacoes, formatar_data=lambda data: data):
+    return [
+        (formatar_data(formacao.data), formacao.titulo, formacao.formador.nome if formacao.formador else "A definir")
+        for formacao in formacoes
+    ]
+
+
+def _linhas_frequencia(relatorio):
+    """(linhas com a linha de total, mensagem quando não há perseverante)."""
+    linhas = [
+        (perseverante.nome, contagem["presente"], contagem["ausente"], contagem["justificado"])
+        for perseverante, contagem in relatorio["frequencias"]
+    ]
+    if not linhas:
+        return linhas, "Nenhum perseverante cadastrado neste ciclo."
+    totais = relatorio["totais_frequencia"]
+    if not any(totais.values()):
+        linhas.append(("Sem presença lançada", "", "", ""))
+    linhas.append(("Total", totais["presente"], totais["ausente"], totais["justificado"]))
+    return linhas, None
 
 
 def gerar_planilha(relatorio):
@@ -43,10 +71,7 @@ def gerar_planilha(relatorio):
         linha,
         "Formações realizadas",
         ("Data", "Formação", "Formador"),
-        [
-            (formacao.data, formacao.titulo, formacao.formador.nome if formacao.formador else "A definir")
-            for formacao in relatorio["realizadas"]
-        ],
+        _linhas_formacoes(relatorio["realizadas"]),
         "Nenhuma formação realizada neste ciclo.",
     )
     linha = _adicionar_secao(
@@ -54,10 +79,7 @@ def gerar_planilha(relatorio):
         linha,
         "Formações canceladas",
         ("Data", "Formação", "Formador"),
-        [
-            (formacao.data, formacao.titulo, formacao.formador.nome if formacao.formador else "A definir")
-            for formacao in relatorio["canceladas"]
-        ],
+        _linhas_formacoes(relatorio["canceladas"]),
         "Nenhuma formação cancelada neste ciclo.",
     )
 
@@ -96,25 +118,7 @@ def gerar_planilha(relatorio):
         [(relatorio["trocas"],)],
     )
 
-    linhas_frequencia = [
-        (
-            perseverante.nome,
-            contagem["presente"],
-            contagem["ausente"],
-            contagem["justificado"],
-        )
-        for perseverante, contagem in relatorio["frequencias"]
-    ]
-    if linhas_frequencia:
-        totais = relatorio["totais_frequencia"]
-        if not any(totais.values()):
-            linhas_frequencia.append(("Sem presença lançada", "", "", ""))
-        linhas_frequencia.append(
-            ("Total", totais["presente"], totais["ausente"], totais["justificado"])
-        )
-        vazio = None
-    else:
-        vazio = "Nenhum perseverante cadastrado neste ciclo."
+    linhas_frequencia, vazio = _linhas_frequencia(relatorio)
     _adicionar_secao(
         planilha,
         linha,
@@ -160,6 +164,10 @@ def _adicionar_secao(planilha, linha, titulo, cabecalhos, dados, sem_dados=None)
                 celula.number_format = "dd/mm/yyyy"
         linha += 1
     return linha + 1
+
+
+def _data_br(data):
+    return f"{data:%d/%m/%Y}"
 
 
 def gerar_pdf(relatorio):
@@ -217,14 +225,7 @@ def gerar_pdf(relatorio):
         estilos,
         "Formações realizadas",
         ("Data", "Formação", "Formador"),
-        [
-            (
-                f"{formacao.data:%d/%m/%Y}",
-                formacao.titulo,
-                formacao.formador.nome if formacao.formador else "A definir",
-            )
-            for formacao in relatorio["realizadas"]
-        ],
+        _linhas_formacoes(relatorio["realizadas"], _data_br),
         (largura * 0.15, largura * 0.55, largura * 0.30),
         "Nenhuma formação realizada neste ciclo.",
     )
@@ -233,14 +234,7 @@ def gerar_pdf(relatorio):
         estilos,
         "Formações canceladas",
         ("Data", "Formação", "Formador"),
-        [
-            (
-                f"{formacao.data:%d/%m/%Y}",
-                formacao.titulo,
-                formacao.formador.nome if formacao.formador else "A definir",
-            )
-            for formacao in relatorio["canceladas"]
-        ],
+        _linhas_formacoes(relatorio["canceladas"], _data_br),
         (largura * 0.15, largura * 0.55, largura * 0.30),
         "Nenhuma formação cancelada neste ciclo.",
     )
@@ -281,25 +275,7 @@ def gerar_pdf(relatorio):
             Spacer(1, 4 * mm),
         ]
     )
-    linhas_frequencia = [
-        (
-            perseverante.nome,
-            contagem["presente"],
-            contagem["ausente"],
-            contagem["justificado"],
-        )
-        for perseverante, contagem in relatorio["frequencias"]
-    ]
-    if linhas_frequencia:
-        totais = relatorio["totais_frequencia"]
-        if not any(totais.values()):
-            linhas_frequencia.append(("Sem presença lançada", "", "", ""))
-        linhas_frequencia.append(
-            ("Total", totais["presente"], totais["ausente"], totais["justificado"])
-        )
-        mensagem = None
-    else:
-        mensagem = "Nenhum perseverante cadastrado neste ciclo."
+    linhas_frequencia, mensagem = _linhas_frequencia(relatorio)
     _adicionar_tabela_pdf(
         conteudo,
         estilos,

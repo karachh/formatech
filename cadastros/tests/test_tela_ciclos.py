@@ -10,7 +10,7 @@ URL = reverse("cadastros:ciclos")
 
 
 class ComoCoordenador:
-    
+
     def setUp(self):
         super().setUp()
         coordenador = Usuario.objects.create_user(
@@ -19,14 +19,12 @@ class ComoCoordenador:
         self.client.force_login(coordenador)
 
 
-class TelaCiclosTests(ComoCoordenador, TestCase):  
+class TelaCiclosTests(ComoCoordenador, TestCase):
     def postar(self, nome="Perseverança 2027", inicio="2027-02-01", fim="2027-12-15"):
         return self.client.post(URL, {"nome": nome, "inicio": inicio, "fim": fim}, follow=True)
 
     def test_lista_vazia(self):
         self.assertContains(self.client.get(URL), "Nenhum ciclo cadastrado.")
-
-
 
     def test_cadastrar_mostra_o_ciclo_na_lista(self):
         resposta = self.postar()
@@ -34,8 +32,6 @@ class TelaCiclosTests(ComoCoordenador, TestCase):
         self.assertContains(resposta, "Ciclo “Perseverança 2027” cadastrado.")
         self.assertContains(resposta, "<td>Perseverança 2027</td><td>01/02/2027</td><td>15/12/2027</td>", html=True)
         self.assertContains(resposta, "<td>Aberto</td>", html=True)
-
-    
 
     def test_ciclo_sobreposto_mostra_erro_e_nao_salva(self):
         Ciclo.objects.create(nome="2027", inicio=date(2027, 1, 1), fim=date(2027, 12, 31))
@@ -54,13 +50,11 @@ class TelaCiclosTests(ComoCoordenador, TestCase):
         self.assertFalse(Ciclo.objects.exists())
 
 
-class TelaEncerrarCicloTests(ComoCoordenador, TestCase):  
+class TelaEncerrarCicloTests(ComoCoordenador, TestCase):
     def setUp(self):
-        super().setUp()  
+        super().setUp()
         self.ciclo = Ciclo.objects.create(nome="2027", inicio=date(2027, 2, 1), fim=date(2027, 12, 15))
         self.url = reverse("cadastros:encerrar_ciclo", args=[self.ciclo.pk])
-
-    
 
     def test_ciclo_aberto_tem_botao_encerrar(self):
         self.assertContains(self.client.get(URL), f'action="{self.url}"')
@@ -88,9 +82,9 @@ class TelaEncerrarCicloTests(ComoCoordenador, TestCase):
         self.assertEqual(self.client.post(url).status_code, 404)
 
 
-class TelaEditarCicloTests(ComoCoordenador, TestCase): 
+class TelaEditarCicloTests(ComoCoordenador, TestCase):
     def setUp(self):
-        super().setUp()  
+        super().setUp()
         self.ciclo = Ciclo.objects.create(nome="2027", inicio=date(2027, 2, 1), fim=date(2027, 12, 15))
         self.url = reverse("cadastros:editar_ciclo", args=[self.ciclo.pk])
 

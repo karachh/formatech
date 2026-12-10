@@ -28,13 +28,7 @@ def consolidar_relatorio(ciclo_id):
     cobertura = cronograma.classificar_cobertura(ciclo)
     formadores = cronograma.carga_por_formador(ciclo)
 
-    frequencias = []
-    totais_frequencia = {"presente": 0, "ausente": 0, "justificado": 0}
-    for perseverante in cadastros.listar_perseverantes(ciclo.pk):
-        contagem = presenca.frequencia_do_perseverante(perseverante)
-        frequencias.append((perseverante, contagem))
-        for situacao, total in contagem.items():
-            totais_frequencia[situacao] += total
+    frequencias, totais_frequencia = presenca.frequencia_da_turma(cadastros.listar_perseverantes(ciclo.pk))
 
     return {
         "ciclo": ciclo,
@@ -68,11 +62,8 @@ def painel_do_coordenador(hoje):
     realizadas = [f for f in formacoes if f.situacao == Formacao.Situacao.REALIZADA]
     proxima = previstas[0] if previstas else None
 
-    frequencia = {"presente": 0, "ausente": 0, "justificado": 0}
     perseverantes = cadastros.listar_perseverantes_ativos(ciclo.pk)
-    for perseverante in perseverantes:
-        for situacao, total in presenca.frequencia_do_perseverante(perseverante).items():
-            frequencia[situacao] += total
+    _, frequencia = presenca.frequencia_da_turma(perseverantes)
     lancadas = sum(frequencia.values())
 
     carga = cronograma.carga_por_formador(ciclo)

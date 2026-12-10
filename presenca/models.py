@@ -16,7 +16,7 @@ class Presenca(RegistroBase):
 
     # PROTECT impede apagar uma formação com presença lançada.
     formacao = models.ForeignKey(Formacao, on_delete=models.PROTECT)
-    # NFC002: a exclusão a pedido do perseverante apaga as presenças dele (decisão da US004).
+    # NFC002: a exclusão a pedido do perseverante apaga as presenças dele.
     perseverante = models.ForeignKey(Perseverante, on_delete=models.CASCADE)
     situacao = models.CharField("situação", max_length=11, choices=Situacao)
 

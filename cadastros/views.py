@@ -11,6 +11,11 @@ from . import services
 from .forms import CicloFiltroForm, CicloForm, FormadorForm, PerseveranteForm, TemaForm
 from .models import Ciclo, Formador, Perseverante, Tema
 
+
+def _url_perseverantes(ciclo_id):
+    return f"{reverse('cadastros:perseverantes')}?ciclo={ciclo_id}"
+
+
 @coordenador_required
 def ciclos(request):
     form = CicloForm(request.POST or None)
@@ -21,7 +26,6 @@ def ciclos(request):
             form.add_error(None, erro)
         else:
             messages.success(request, f"Ciclo “{ciclo}” cadastrado.")
-        
             return redirect("cadastros:ciclos")
     return render(request, "cadastros/ciclos.html", {"form": form, "ciclos": services.listar_ciclos()})
 
@@ -60,7 +64,6 @@ def encerrar_ciclo(request, ciclo_id):
     else:
         messages.success(request, f"Ciclo “{ciclo}” encerrado.")
     return redirect("cadastros:ciclos")
-
 
 
 @coordenador_required
@@ -183,7 +186,7 @@ def perseverantes(request):
             form.add_error(None, erro)
         else:
             messages.success(request, f"Perseverante “{participante}” cadastrado.")
-            return redirect(f"{reverse('cadastros:perseverantes')}?ciclo={participante.ciclo_id}")
+            return redirect(_url_perseverantes(participante.ciclo_id))
     return render(
         request,
         "cadastros/perseverantes.html",
@@ -216,7 +219,7 @@ def editar_perseverante(request, perseverante_id):
             form.add_error(None, erro)
         else:
             messages.success(request, f"Perseverante “{participante}” alterado.")
-            return redirect(f"{reverse('cadastros:perseverantes')}?ciclo={participante.ciclo_id}")
+            return redirect(_url_perseverantes(participante.ciclo_id))
     return render(
         request,
         "cadastros/editar_perseverante.html",
@@ -228,14 +231,16 @@ def editar_perseverante(request, perseverante_id):
 @require_POST
 def inativar_perseverante(request, perseverante_id):
     try:
-        participante = services.inativar_perseverante(perseverante_id)
+        participante = services.buscar_perseverante(perseverante_id)
     except Perseverante.DoesNotExist:
         raise Http404("Perseverante não encontrado.")
+    try:
+        services.inativar_perseverante(perseverante_id)
     except ValidationError as erro:
         messages.error(request, erro.message)
     else:
         messages.success(request, f"Perseverante “{participante}” inativado.")
-    return redirect(f"{reverse('cadastros:perseverantes')}?ciclo={participante.ciclo_id}")
+    return redirect(_url_perseverantes(participante.ciclo_id))
 
 
 @coordenador_required
@@ -246,4 +251,4 @@ def excluir_perseverante(request, perseverante_id):
     except Perseverante.DoesNotExist:
         raise Http404("Perseverante não encontrado.")
     messages.success(request, "Perseverante excluído a pedido.")
-    return redirect(f"{reverse('cadastros:perseverantes')}?ciclo={participante.ciclo_id}")
+    return redirect(_url_perseverantes(participante.ciclo_id))

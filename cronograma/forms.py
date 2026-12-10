@@ -2,31 +2,29 @@ from django import forms
 
 from cadastros.forms import CAMPO_DATA
 from cadastros.models import Tema
+from core.forms import opcoes
 
 from .models import Formacao
 
 
 def _opcoes_de_tema(temas):
-    """CA002: temas da apostila e opcionais separados, com a opção de deixar em branco."""
+    """Temas da apostila e opcionais separados, com a opção de deixar em branco."""
     apostila = [
         (str(tema.pk), f"{tema.nome} (Apostila {tema.rotulo})" if tema.rotulo else tema.nome)
         for tema in temas
         if tema.tipo == Tema.Tipo.APOSTILA
     ]
     opcionais = [(str(tema.pk), tema.nome) for tema in temas if tema.tipo == Tema.Tipo.OPCIONAL]
-    opcoes = [("", "Sem tema")]
+    resultado = [("", "Sem tema")]
     if apostila:
-        opcoes.append(("Temas da apostila", apostila))
+        resultado.append(("Temas da apostila", apostila))
     if opcionais:
-        opcoes.append(("Temas opcionais", opcionais))
-    return opcoes
+        resultado.append(("Temas opcionais", opcionais))
+    return resultado
 
 
 class FormacaoForm(forms.Form):
-    """Só converte o que veio da tela. Quem valida a regra é o services.
-
-    Não há campo de ciclo: o sistema o deriva da data (RN002, CA002).
-    """
+    """Não há campo de ciclo: o sistema o deriva da data (RN002)."""
 
     data = forms.DateField(widget=CAMPO_DATA)
     tema_id = forms.ChoiceField(label="Tema", required=False)
@@ -43,7 +41,7 @@ class FormacaoForm(forms.Form):
 
 
 class AgendamentoForm(FormacaoForm):
-    """Inclusão: acrescenta o formador. Na edição ele não aparece (troca é na US007)."""
+    """Inclusão: acrescenta o formador. Na edição ele não aparece (a troca tem tela própria)."""
 
     formador_id = forms.ChoiceField(label="Formador", required=False)
 
@@ -51,9 +49,7 @@ class AgendamentoForm(FormacaoForm):
 
     def __init__(self, *args, formadores=(), **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["formador_id"].choices = [("", "A escalar")] + [
-            (str(formador.pk), formador.nome) for formador in formadores
-        ]
+        self.fields["formador_id"].choices = opcoes("A escalar", formadores)
 
 
 class EscalacaoForm(forms.Form):
@@ -61,9 +57,7 @@ class EscalacaoForm(forms.Form):
 
     def __init__(self, *args, formadores=(), **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["formador_id"].choices = [
-            ("", "Selecione um formador")
-        ] + [(str(formador.pk), formador.nome) for formador in formadores]
+        self.fields["formador_id"].choices = opcoes("Selecione um formador", formadores)
 
 
 class SituacaoForm(forms.Form):
@@ -75,13 +69,11 @@ class HistoricoFormadorForm(forms.Form):
 
     def __init__(self, *args, formadores=(), **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["formador_id"].choices = [("", "Selecione um formador")] + [
-            (
-                str(formador.pk),
-                f"{formador.nome} (inativo)" if not formador.ativo else formador.nome,
-            )
-            for formador in formadores
-        ]
+        self.fields["formador_id"].choices = opcoes(
+            "Selecione um formador",
+            formadores,
+            lambda formador: formador.nome if formador.ativo else f"{formador.nome} (inativo)",
+        )
 
 
 class HistoricoTemaForm(forms.Form):
@@ -89,6 +81,4 @@ class HistoricoTemaForm(forms.Form):
 
     def __init__(self, *args, temas=(), **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["tema_id"].choices = [("", "Selecione um tema")] + [
-            (str(tema.pk), tema.nome) for tema in temas
-        ]
+        self.fields["tema_id"].choices = opcoes("Selecione um tema", temas)

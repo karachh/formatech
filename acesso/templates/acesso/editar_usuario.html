@@ -1,0 +1,37 @@
+{% extends "core/base.html" %}
+
+{% block titulo %}Editar usuário · FORMATECH{% endblock %}
+{% block voltar %}<a class="voltar" href="{% url 'acesso:usuarios' %}"><svg class="i" aria-hidden="true"><use href="#i-voltar"/></svg>Usuários</a>{% endblock %}
+{% block cabecalho %}Editar usuário{% endblock %}
+{% block sub %}<p class="sub">{{ usuario.username }}</p>{% endblock %}
+
+{% block conteudo %}
+<div class="grade">
+  <section class="lobo lilas col-7" aria-labelledby="t-dados">
+    <h2 id="t-dados"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-pessoa"/></svg></span>Perfil e acesso</h2>
+    {% if not usuario.is_active %}
+      <div class="aviso afastado" role="note">
+        <span class="seta" aria-hidden="true"><svg class="i"><use href="#i-placa"/></svg></span>
+        <p>Este login está inativo.<small>Ele não consegue entrar no sistema.</small></p>
+      </div>
+    {% endif %}
+    <form method="post" class="formulario">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <div class="acoes">
+        <button type="submit">Salvar</button>
+        <a class="capsula clara" href="{% url 'acesso:usuarios' %}">Cancelar</a>
+      </div>
+    </form>
+  </section>
+
+  <section class="lobo campo col-5" aria-labelledby="t-senha">
+    <h2 id="t-senha"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-chave"/></svg></span>Redefinir senha</h2>
+    <form method="post" action="{% url 'acesso:redefinir_senha' usuario.id %}" class="formulario">
+      {% csrf_token %}
+      {{ senha_form.as_p }}
+      <div class="acoes"><button type="submit">Redefinir senha</button></div>
+    </form>
+  </section>
+</div>
+{% endblock %}

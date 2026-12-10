@@ -1,4 +1,4 @@
-"""US008: avisos ao escalar um formador (RN001: aviso, nunca bloqueio)."""
+"""Avisos ao escalar um formador (RN001: aviso, nunca bloqueio)."""
 
 from datetime import date
 
@@ -47,10 +47,10 @@ class ListaDeAvisosTests(SimpleTestCase):
     """RN001: o conjunto de avisos possíveis pode ser listado exaustivamente."""
 
     def test_lista_todos_os_codigos(self):
-        self.assertEqual(avisos.codigos_de_aviso(), ["formador_ja_ministrou_tema"])
+        self.assertEqual([regra.codigo for regra in avisos.REGRAS], ["formador_ja_ministrou_tema"])
 
     def test_toda_regra_segue_a_interface_e_tem_codigo_proprio(self):
-        codigos = avisos.codigos_de_aviso()
+        codigos = [regra.codigo for regra in avisos.REGRAS]
         self.assertEqual(len(codigos), len(set(codigos)))
         for regra in avisos.REGRAS:
             self.assertIsInstance(regra, avisos.RegraDeAviso)

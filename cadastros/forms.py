@@ -1,13 +1,14 @@
 from django import forms
 
+from core.forms import opcoes
+
 from .models import Tema
+
 # type="date" mostra o calendário do navegador, que envia a data no formato AAAA-MM-DD.
 CAMPO_DATA = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
 
 
 class CicloForm(forms.Form):
-    """Só converte o que veio da tela. Quem valida a regra é o services."""
-
     nome = forms.CharField(max_length=100)
     inicio = forms.DateField(label="Início", widget=CAMPO_DATA)
     fim = forms.DateField(widget=CAMPO_DATA)
@@ -19,8 +20,6 @@ class CicloForm(forms.Form):
 
 
 class TemaForm(forms.Form):
-    """Só converte o que veio da tela. Quem valida a regra é o services."""
-
     nome = forms.CharField(max_length=150)
     tipo = forms.ChoiceField(choices=Tema.Tipo.choices)
     rotulo = forms.CharField(label="Rótulo na apostila", max_length=50, required=False)
@@ -30,14 +29,14 @@ class FormadorForm(forms.Form):
     nome = forms.CharField(max_length=150)
     inicio_servico = forms.DateField(label="Início de serviço", widget=CAMPO_DATA)
     capacitado = forms.BooleanField(label="Capacitado", required=False)
-    # US018: o login com que o formador consulta o próprio cronograma.
+    # O login com que o formador consulta o próprio cronograma.
     usuario_id = forms.ChoiceField(label="Usuário de acesso", required=False)
 
     def __init__(self, *args, usuarios=(), **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["usuario_id"].choices = [("", "Sem acesso ao sistema")] + [
-            (str(usuario.pk), usuario.username) for usuario in usuarios
-        ]
+        self.fields["usuario_id"].choices = opcoes(
+            "Sem acesso ao sistema", usuarios, lambda usuario: usuario.username
+        )
 
 
 class CicloFiltroForm(forms.Form):
@@ -45,9 +44,7 @@ class CicloFiltroForm(forms.Form):
 
     def __init__(self, *args, ciclos=(), **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["ciclo"].choices = [("", "Selecione um ciclo")] + [
-            (str(ciclo.pk), ciclo.nome) for ciclo in ciclos
-        ]
+        self.fields["ciclo"].choices = opcoes("Selecione um ciclo", ciclos)
 
 
 class PerseveranteForm(forms.Form):
@@ -56,6 +53,4 @@ class PerseveranteForm(forms.Form):
 
     def __init__(self, *args, ciclos=(), **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["ciclo_id"].choices = [("", "Selecione um ciclo")] + [
-            (str(ciclo.pk), ciclo.nome) for ciclo in ciclos
-        ]
+        self.fields["ciclo_id"].choices = opcoes("Selecione um ciclo", ciclos)

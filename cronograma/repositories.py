@@ -1,7 +1,9 @@
-from cadastros.models import Tema
-from .models import Formacao, TrocaFormador
 from django.db import transaction
 from django.db.models import Count
+
+from cadastros.models import Tema
+
+from .models import Formacao, TrocaFormador
 
 
 def listar_formacoes_do_ciclo(ciclo):
@@ -86,6 +88,7 @@ def listar_formacoes_do_mes(ano, mes):
         .order_by("data", "id")
     )
 
+
 def contar_formacoes_por_formador(ciclo):
     linhas = (
         Formacao.objects.filter(
@@ -97,7 +100,6 @@ def contar_formacoes_por_formador(ciclo):
         .annotate(total=Count("id"))
     )
     return {linha["formador_id"]: linha["total"] for linha in linhas}
-
 
 
 def trocar_formador_da_formacao(formacao, formador_novo, data):

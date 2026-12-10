@@ -1,5 +1,7 @@
-from django.db.models import Count
 from django.db import transaction
+from django.db.models import Count
+
+from cronograma.models import Formacao
 
 from .models import Presenca
 
@@ -15,12 +17,13 @@ def salvar_presencas(formacao_id, situacoes):
     # NFR001: se uma linha falhar, o atomic() desfaz todas as outras.
     with transaction.atomic():
         for perseverante_id, situacao in situacoes.items():
-            # Cria na primeira vez; na reabertura (T014.4), corrige a linha existente.
+            # Cria na primeira vez; na reabertura, corrige a linha existente.
             Presenca.objects.update_or_create(
                 formacao_id=formacao_id,
                 perseverante_id=perseverante_id,
                 defaults={"situacao": situacao},
             )
+
 
 def contar_presencas_por_situacao(perseverante, ciclo):
     linhas = (
@@ -28,14 +31,15 @@ def contar_presencas_por_situacao(perseverante, ciclo):
             perseverante=perseverante,
             formacao__data__range=(ciclo.inicio, ciclo.fim),
         )
-        .exclude(formacao__situacao="cancelada")
+        .exclude(formacao__situacao=Formacao.Situacao.CANCELADA)
         .values("situacao")
         .annotate(total=Count("id"))
     )
-    contagem = {"presente": 0, "ausente": 0, "justificado": 0}
+    contagem = dict.fromkeys(Presenca.Situacao.values, 0)
     for linha in linhas:
         contagem[linha["situacao"]] = linha["total"]
     return contagem
+
 
 def formacoes_com_presenca(formacao_ids):
     """Dos ids informados, os que já têm alguma presença lançada."""

@@ -165,7 +165,7 @@ class TelaPresencaTests(ComoCoordenador, ComTurma, TestCase):
 
 
 class PresencaEmEncontroSemTemaTests(ComoCoordenador, ComTurma, TestCase):
-    """US017 (T017.2): encontro sem tema da apostila também recebe presença."""
+    """Encontro sem tema da apostila também recebe presença."""
 
     def gravar(self):
         dados = {f"perseverante_{p.pk}": "presente" for p in (self.ana, self.bia, self.caio)}

@@ -71,3 +71,9 @@ class CargaTelaTests(TestCase):
         self.client.force_login(c)
         resposta = self.client.get(URL, {"ciclo": ciclo.pk})
         self.assertContains(resposta, "Ana")
+
+    def test_ciclo_invalido_na_url_da_404(self):
+        c = Usuario.objects.create_user(username="c", password="x", perfil=Usuario.Perfil.COORDENADOR)
+        self.client.force_login(c)
+        for valor in ("abc", "999999"):
+            self.assertEqual(self.client.get(URL, {"ciclo": valor}).status_code, 404)

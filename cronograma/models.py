@@ -18,9 +18,9 @@ class Formacao(RegistroBase):
         CANCELADA = "cancelada", "Cancelada"
 
     data = models.DateField()
-    # CA002: o tema pode ficar em branco. PROTECT impede apagar um tema já usado.
+    # O tema pode ficar em branco. PROTECT impede apagar um tema já usado.
     tema = models.ForeignKey(Tema, on_delete=models.PROTECT, null=True, blank=True)
-    # Opcional: a formação pode ser agendada e o formador escalado depois (US007).
+    # Opcional: a formação pode ser agendada e o formador escalado depois.
     formador = models.ForeignKey(Formador, on_delete=models.PROTECT, null=True, blank=True)
     situacao = models.CharField("situação", max_length=10, choices=Situacao, default=Situacao.PREVISTA)
     descricao = models.CharField("descrição", max_length=200, blank=True)
@@ -36,7 +36,7 @@ class Formacao(RegistroBase):
 
     @property
     def titulo(self):
-        """O que a tela mostra no lugar do tema (US017).
+        """O que a tela mostra no lugar do tema.
 
         Encontro sem tema da apostila (oração, dinâmica) é identificado pela
         descrição. Calculado, não armazenado (RN006).

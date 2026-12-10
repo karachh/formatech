@@ -61,7 +61,7 @@ class CoberturaServicoTests(TestCase):
         c = services.classificar_cobertura(self.ciclo)
         self.assertIn("A", self.nomes(c["nao_alocados"]))
 
-    # CA004: a soma das três listas é o total de temas da apostila
+    # A soma das três listas é o total de temas da apostila
 
     def test_soma_das_listas_e_o_total_de_temas(self):
         self.formacao(self.a, "prevista")
@@ -88,3 +88,8 @@ class CoberturaTelaTests(TestCase):
             resposta = self.client.get(URL, {"ciclo": self.ciclo.pk})
             self.assertContains(resposta, "Não alocados (1)")
             self.assertContains(resposta, "Kerigma")
+
+    def test_ciclo_invalido_na_url_da_404(self):
+        self.entrar(Usuario.Perfil.COORDENADOR)
+        for valor in ("abc", "999999"):
+            self.assertEqual(self.client.get(URL, {"ciclo": valor}).status_code, 404)

@@ -1,6 +1,6 @@
+import re
 from datetime import date
 from io import BytesIO
-import re
 from types import SimpleNamespace
 from unittest.mock import patch
 

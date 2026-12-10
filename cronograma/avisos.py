@@ -1,4 +1,4 @@
-"""Avisos de qualidade da escala (US008, RN001).
+"""Avisos de qualidade da escala (RN001).
 
 Padrão Strategy: cada regra é uma classe com o mesmo método `verificar`, e o
 serviço roda todas da lista REGRAS sem saber qual é qual. Para criar um aviso
@@ -47,11 +47,6 @@ class FormadorJaMinistrouTema(RegraDeAviso):
 
 
 REGRAS = [FormadorJaMinistrouTema()]
-
-
-def codigos_de_aviso():
-    """Lista exaustiva dos avisos possíveis (RN001)."""
-    return [regra.codigo for regra in REGRAS]
 
 
 def verificar_avisos(formacao, formador, historico):
