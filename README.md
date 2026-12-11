@@ -41,6 +41,23 @@ python manage.py runserver        # http://127.0.0.1:8000/
 
 Só o primeiro usuário sai do `createsuperuser`. Os outros são criados pelo coordenador em **Cadastros → Usuários**, e o login de cada formador é ligado ao cadastro dele em **Formadores**.
 
+### Dados de demonstração
+
+Para explorar o sistema sem dados reais, o comando `popular_demo` preenche um banco **vazio** com uma turma fictícia: formadores, perseverantes, formações aos sábados (passadas e futuras), presenças lançadas e nomes para GP. As datas são relativas ao dia em que ele roda.
+
+```bash
+# Um banco separado, só para a demonstração:
+docker compose exec db createdb -U formatech formatech_demo
+# Windows (PowerShell): $env:DB_NAME="formatech_demo"
+export DB_NAME=formatech_demo
+python manage.py migrate
+python manage.py popular_demo          # mostra no fim a senha do login formador.demo
+python manage.py createsuperuser       # seu coordenador nesse banco
+python manage.py runserver
+```
+
+Para voltar ao banco normal, abra um terminal novo (ou apague a variável `DB_NAME`). O comando recusa banco que já tenha turmas, formadores ou nomes para GP, e recusa rodar com `DEBUG=False` sem `--permitir-producao`.
+
 Testes: `python manage.py test`. Para desligar o banco: `docker compose down` (os dados ficam no volume).
 
 ## Publicar na internet (Vercel + Neon, plano gratuito)

@@ -7,3 +7,4 @@ backups/
 *.sql
 *.dump
 staticfiles/
+demo-acesso.txt
