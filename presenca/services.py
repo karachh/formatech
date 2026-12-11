@@ -68,3 +68,95 @@ def formacoes_sem_presenca(formacoes):
     """Das formações informadas, as que ainda não têm presença lançada."""
     lancadas = repositories.formacoes_com_presenca([formacao.pk for formacao in formacoes])
     return [formacao for formacao in formacoes if formacao.pk not in lancadas]
+
+
+# ---------- Resumo da presença (tela de lançar e mensagem depois de gravar) ----------
+
+ROTULOS_DO_RESUMO = {
+    Presenca.Situacao.PRESENTE: ("presente", "presentes"),
+    Presenca.Situacao.AUSENTE: ("ausente", "ausentes"),
+    Presenca.Situacao.JUSTIFICADO: ("justificado", "justificados"),
+}
+
+
+def contar_situacoes(situacoes):
+    """{situacao: total} a partir de uma lista de situações. Sem banco (NFM001)."""
+    contagem = dict.fromkeys(Presenca.Situacao.values, 0)
+    for situacao in situacoes:
+        if situacao in contagem:
+            contagem[situacao] += 1
+    return contagem
+
+
+def resumo_da_presenca(situacoes):
+    """'18 presentes · 2 ausentes · 1 justificado': o mesmo texto que o JS da tela monta."""
+    contagem = contar_situacoes(situacoes)
+    partes = []
+    for situacao, (singular, plural) in ROTULOS_DO_RESUMO.items():
+        total = contagem[situacao]
+        partes.append(f"{total} {singular if total == 1 else plural}")
+    return " · ".join(partes)
+
+
+# ---------- Regras das listas (relatorios/listas): sem banco, recebem listas simples ----------
+
+MINIMO_DE_FALTAS_SEGUIDAS = 2
+FREQUENCIA_MINIMA = 75
+
+
+def faltas_seguidas(situacoes):
+    """Quantas faltas não justificadas seguidas fecham a lista de situações.
+
+    situacoes: da formação mais antiga para a mais recente. A contagem anda de trás
+    para frente e para na primeira que não é "ausente": presença ou falta
+    justificada interrompem a sequência.
+    """
+    total = 0
+    for situacao in reversed(situacoes):
+        if situacao != Presenca.Situacao.AUSENTE:
+            break
+        total += 1
+    return total
+
+
+def com_faltas_seguidas(linhas, minimo=MINIMO_DE_FALTAS_SEGUIDAS):
+    """[(pessoa, faltas)] de quem está com `minimo` ou mais faltas seguidas, mais faltas primeiro.
+
+    linhas: [(pessoa, [situacoes da mais antiga para a mais recente])].
+    """
+    resultado = [(pessoa, faltas_seguidas(situacoes)) for pessoa, situacoes in linhas]
+    resultado = [(pessoa, faltas) for pessoa, faltas in resultado if faltas >= minimo]
+    return sorted(resultado, key=lambda par: -par[1])
+
+
+def percentual_de_presenca(contagem):
+    """Presenças sobre tudo o que foi lançado, em % inteiro; None sem nada lançado (RN006)."""
+    lancadas = sum(contagem.values())
+    if not lancadas:
+        return None
+    return round(100 * contagem[Presenca.Situacao.PRESENTE] / lancadas)
+
+
+def abaixo_da_frequencia(linhas, minimo=FREQUENCIA_MINIMA):
+    """[(pessoa, percentual)] de quem tem presença lançada e está abaixo do mínimo, menor primeiro.
+
+    linhas: [(pessoa, {situacao: total})], o formato de frequencia_da_turma.
+    """
+    resultado = [(pessoa, percentual_de_presenca(contagem)) for pessoa, contagem in linhas]
+    resultado = [(pessoa, pct) for pessoa, pct in resultado if pct is not None and pct < minimo]
+    return sorted(resultado, key=lambda par: par[1])
+
+
+def faltas_seguidas_da_turma(perseverantes, formacoes):
+    """[(perseverante, faltas)] com 2 ou mais faltas seguidas nas formações informadas.
+
+    formacoes: as realizadas do ciclo, em ordem de data. Só entram as formações em que
+    a pessoa tem presença lançada (formação sem lançamento não conta nem quebra a sequência).
+    """
+    ordem = [formacao.pk for formacao in formacoes]
+    lancadas = repositories.situacoes_das_formacoes(ordem)
+    linhas = [
+        (perseverante, [lancadas[(perseverante.pk, f)] for f in ordem if (perseverante.pk, f) in lancadas])
+        for perseverante in perseverantes
+    ]
+    return com_faltas_seguidas(linhas)

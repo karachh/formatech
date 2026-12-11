@@ -26,15 +26,26 @@ def lancar_presenca(request, formacao_id):
 
     form = PresencaForm(request.POST or None, grade=grade)
     if request.method == "POST" and grade and form.is_valid():
+        situacoes = form.situacoes()
         try:
-            services.lancar_presencas(formacao_id, form.situacoes())
+            services.lancar_presencas(formacao_id, situacoes)
         except ValidationError as erro:
             form.add_error(None, erro)
         else:
-            messages.success(request, f"Presença da formação de {formacao.data:%d/%m/%Y} gravada.")
+            resumo = services.resumo_da_presenca(situacoes.values())
+            messages.success(request, f"Presença da formação de {formacao.data:%d/%m/%Y} gravada: {resumo}.")
             # Volta para a própria tela: reabrir mostra o que foi salvo.
             return redirect("presenca:lancar_presenca", formacao_id=formacao.pk)
-    return render(request, "presenca/lancar_presenca.html", {"form": form, "formacao": formacao})
+    return render(
+        request,
+        "presenca/lancar_presenca.html",
+        {
+            "form": form,
+            "formacao": formacao,
+            # Texto sem JS: o que a tela abre marcado. O presenca.js atualiza a cada clique.
+            "resumo": services.resumo_da_presenca(situacao for _, situacao in grade),
+        },
+    )
 
 
 def frequencia(request):

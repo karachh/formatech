@@ -57,3 +57,32 @@ class FrequenciaTests(TestCase):
 
     def test_anonimo_vai_para_o_login(self):
         self.assertEqual(self.client.get(URL).status_code, 302)
+
+    def test_coordenador_ve_a_acao_da_linha(self):
+        c = Usuario.objects.create_user(username="c", password="x", perfil=Usuario.Perfil.COORDENADOR)
+        self.client.force_login(c)
+        resposta = self.client.get(URL, {"ciclo": self.ciclo.pk})
+        self.assertContains(resposta, 'class="acoes-linha"')
+        self.assertContains(resposta, reverse("cadastros:editar_perseverante", args=[self.p.pk]))
+
+    def test_formador_nao_ve_a_acao_de_editar(self):
+        f = Usuario.objects.create_user(username="f", password="x", perfil=Usuario.Perfil.FORMADOR)
+        self.client.force_login(f)
+        resposta = self.client.get(URL, {"ciclo": self.ciclo.pk})
+        self.assertContains(resposta, "Davi")
+        self.assertNotContains(resposta, reverse("cadastros:editar_perseverante", args=[self.p.pk]))
+
+    def test_turma_sem_perseverante_mostra_a_tela_vazia(self):
+        self.p.delete()
+        c = Usuario.objects.create_user(username="c", password="x", perfil=Usuario.Perfil.COORDENADOR)
+        self.client.force_login(c)
+        resposta = self.client.get(URL, {"ciclo": self.ciclo.pk})
+        self.assertContains(resposta, "Nenhum perseverante nesta turma")
+        self.assertContains(resposta, "vazio-tela")
+
+    def test_sem_turma_mostra_a_tela_vazia(self):
+        self.p.delete()
+        self.ciclo.delete()
+        c = Usuario.objects.create_user(username="c", password="x", perfil=Usuario.Perfil.COORDENADOR)
+        self.client.force_login(c)
+        self.assertContains(self.client.get(URL), "Nenhuma turma cadastrada")

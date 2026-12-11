@@ -1,4 +1,5 @@
 {% extends "core/base.html" %}
+{% load static %}
 
 {% block titulo %}Presença · FORMATECH{% endblock %}
 {% block voltar %}<a class="voltar" href="{% url 'cronograma:cronograma' %}"><svg class="i" aria-hidden="true"><use href="#i-voltar"/></svg>Voltar ao cronograma</a>{% endblock %}
@@ -9,9 +10,13 @@
 <section class="lobo lago costa-c" aria-labelledby="t-turma">
   <h2 id="t-turma"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-lancar"/></svg></span>Lista da turma</h2>
   {% if form.fields %}
-    <form method="post">
+    <form method="post" data-presenca>
       {% csrf_token %}
       {{ form.non_field_errors }}
+      <div class="presenca-topo" role="group" aria-label="Marcar a turma inteira">
+        <button type="button" class="clara pequeno" data-presenca-todos hidden>Marcar todos presentes</button>
+        <button type="reset" class="clara pequeno" title="Volta às marcações com que a tela abriu">Limpar marcações</button>
+      </div>
       <div class="tabela-rolo" tabindex="0" role="region" aria-labelledby="t-turma">
         <table class="grade-presenca">
           <thead><tr><th scope="col">Perseverante</th><th scope="col">Situação</th></tr></thead>
@@ -26,12 +31,15 @@
         </table>
       </div>
       <div class="barra-gravar">
+        <p class="presenca-resumo"><strong data-presenca-resumo aria-live="polite">{{ resumo }}</strong></p>
         <small>Quem ainda não tem presença lançada aparece como presente: marque só as exceções.</small>
         <button type="submit">Gravar presença</button>
       </div>
     </form>
+    <script src="{% static 'presenca/presenca.js' %}" defer></script>
   {% else %}
-    <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhum perseverante ativo na turma desta formação.</p>
+    {% url 'cadastros:perseverantes' as url_perseverantes %}
+    {% include "core/vazio.html" with titulo="Ninguém para marcar nesta formação" texto="A turma desta formação não tem perseverante ativo. Cadastre os perseverantes da turma para lançar a presença." acao_rotulo="Ir para perseverantes" acao_url=url_perseverantes icone="turma" %}
   {% endif %}
 </section>
 {% endblock %}

@@ -418,7 +418,8 @@ class RelatorioSemDadosTests(TestCase):
             {"ciclo": ciclo.pk},
         )
 
-        self.assertContains(resposta, "Nenhuma formação realizada nesta turma.")
-        self.assertContains(resposta, "Nenhuma formação cancelada nesta turma.")
-        self.assertContains(resposta, "Nenhum formador ativo cadastrado.")
-        self.assertContains(resposta, "Nenhum perseverante cadastrado nesta turma.")
+        self.assertContains(resposta, "Nenhuma formação realizada nesta turma")
+        self.assertContains(resposta, "Nenhuma formação cancelada nesta turma")
+        self.assertContains(resposta, "Nenhum formador ativo cadastrado")
+        self.assertContains(resposta, "Nenhum perseverante cadastrado nesta turma")
+        self.assertContains(resposta, "vazio-tela")

@@ -48,3 +48,13 @@ def formacoes_com_presenca(formacao_ids):
         .values_list("formacao_id", flat=True)
         .distinct()
     )
+
+
+def situacoes_das_formacoes(formacao_ids):
+    """{(perseverante_id, formacao_id): situacao} de tudo o que foi lançado nessas formações."""
+    return {
+        (perseverante_id, formacao_id): situacao
+        for perseverante_id, formacao_id, situacao in Presenca.objects.filter(
+            formacao_id__in=formacao_ids
+        ).values_list("perseverante_id", "formacao_id", "situacao")
+    }
