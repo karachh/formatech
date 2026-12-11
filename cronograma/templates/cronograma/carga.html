@@ -9,7 +9,7 @@
 {% include "cronograma/_filtro_ciclo.html" with selecionado=ciclo.id %}
 
 {% if not ciclo %}
-  <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-filtro"/></svg>Não há turma para exibir. Escolha uma turma.</p>
+  {% include "core/vazio.html" with tipo="filtro" titulo="Escolha uma turma" texto="Não há turma em andamento hoje. Escolha uma no filtro acima." %}
 {% else %}
   <section class="lobo lilas" aria-labelledby="t-carga">
     <h2 id="t-carga"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-carga"/></svg></span>{{ ciclo.nome }}</h2>
@@ -25,7 +25,8 @@
         </table>
       </div>
     {% else %}
-      <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhum formador ativo cadastrado.</p>
+      {% url 'cadastros:formadores' as url_formadores %}
+      {% include "core/vazio.html" with titulo="Nenhum formador ativo cadastrado" texto="A carga conta as formações realizadas por cada formador ativo." acao_rotulo="Cadastrar formador" acao_url=url_formadores icone="pessoa" %}
     {% endif %}
   </section>
 {% endif %}

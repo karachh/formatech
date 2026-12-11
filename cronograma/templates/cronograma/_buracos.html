@@ -1,0 +1,32 @@
+{% comment %}
+O que falta na escala da turma (services.buracos_da_turma). RN001: é aviso, não impede nada.
+Recebe buracos, ciclo e aqui (a URL atual, para voltar depois de editar). Com JS, "Agendar"
+abre o diálogo do cronograma com o tema já escolhido; sem JS, vai para o cronograma com ?tema=.
+{% endcomment %}
+{% if buracos %}
+  <section class="buracos" aria-labelledby="t-buracos">
+    <p id="t-buracos" class="buracos-titulo">
+      <span class="seta" aria-hidden="true"><svg class="i"><use href="#i-placa"/></svg></span>
+      <span><strong>A escala{% if ciclo %} de {{ ciclo.nome }}{% endif %} tem {{ buracos|length }} buraco{{ buracos|length|pluralize }}.</strong>
+      <small>É só um aviso: dá para publicar assim mesmo.</small></span>
+    </p>
+    <ul class="buracos-lista">
+      {% for buraco in buracos %}
+        <li class="{{ buraco.codigo }}">
+          <span>{{ buraco.mensagem }}</span>
+          {% if buraco.codigo == "sem_formador" %}
+            <a href="{% url 'cronograma:escalar_formador' buraco.formacao.id %}">Escalar formador</a>
+          {% elif buraco.codigo == "tema_sem_data" %}
+            <a href="{% url 'cronograma:cronograma' %}?ciclo={{ ciclo.id }}&amp;tema={{ buraco.tema.pk }}" data-agendar-tema="{{ buraco.tema.pk }}">Agendar</a>
+          {% elif buraco.codigo == "tema_repetido" %}
+            <a href="{% url 'cronograma:editar_formacao' buraco.formacao.id %}?next={{ aqui|urlencode }}">Trocar o tema</a>
+          {% elif buraco.codigo == "formador_seguido" %}
+            <a href="{% url 'cronograma:trocar_formador' buraco.formacao.id %}">Trocar formador</a>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+{% elif ciclo %}
+  <p class="escala-completa"><svg class="i" aria-hidden="true"><use href="#i-ok"/></svg>Escala completa{% if ciclo %} em {{ ciclo.nome }}{% endif %}: todas as formações têm formador e nenhum tema da apostila ficou sem data.</p>
+{% endif %}

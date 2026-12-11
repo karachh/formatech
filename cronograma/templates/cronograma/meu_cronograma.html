@@ -7,9 +7,7 @@
 
 {% block conteudo %}
 {% if not formador %}
-  <section class="lobo placa">
-    <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-pessoa"/></svg>Seu usuário ainda não está vinculado a um formador. Peça à coordenação para fazer o vínculo no cadastro de formadores.</p>
-  </section>
+  {% include "core/vazio.html" with titulo="Seu usuário ainda não está vinculado a um formador" texto="Peça à coordenação para fazer o vínculo no cadastro de formadores." icone="pessoa" %}
 {% else %}
   <form method="get" class="filtro">
     {{ filtro.as_p }}
@@ -27,7 +25,7 @@
             {% endfor %}
           </ul>
         {% else %}
-          <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Você não está escalado em nenhuma formação desta turma.</p>
+          {% include "core/vazio.html" with titulo="Você não está escalado nesta turma" texto="Quando a coordenação escalar você, suas datas aparecem aqui." %}
         {% endif %}
       </section>
 
@@ -51,12 +49,12 @@
             </table>
           </div>
         {% else %}
-          <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhuma formação agendada nesta turma.</p>
+          {% include "core/vazio.html" with titulo="Nenhuma formação agendada nesta turma" texto="O cronograma aparece aqui assim que a coordenação agendar as datas." %}
         {% endif %}
       </section>
     </div>
   {% else %}
-    <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-filtro"/></svg>Selecione uma turma para ver o cronograma.</p>
+    {% include "core/vazio.html" with tipo="filtro" titulo="Escolha uma turma" texto="Não há turma em andamento hoje. Escolha uma no filtro acima." %}
   {% endif %}
 {% endif %}
 {% endblock %}

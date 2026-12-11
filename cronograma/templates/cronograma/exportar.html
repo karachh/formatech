@@ -14,17 +14,26 @@
     <button type="submit" class="clara">Ver</button>
   </form>
 
-  <h2 id="t-texto" class="so-leitor">Texto do cronograma</h2>
-  <label for="texto" class="so-leitor">Texto para copiar</label>
-  <textarea id="texto" class="texto-exportado" rows="15" readonly>{{ texto }}</textarea>
-  <div class="acoes depois">
-    <button type="button" id="copiar"><svg class="i" aria-hidden="true"><use href="#i-copiar"/></svg>Copiar</button>
-    <span id="aviso-copia" class="copiado" role="status"></span>
-  </div>
+  {# RN001: os buracos avisam antes de mandar para o grupo, mas não impedem copiar. #}
+  {% include "cronograma/_buracos.html" with aqui=request.get_full_path %}
+
+  {% if tem_formacoes %}
+    <h2 id="t-texto" class="so-leitor">Texto do cronograma</h2>
+    <label for="texto" class="so-leitor">Texto para copiar</label>
+    <textarea id="texto" class="texto-exportado" rows="15" readonly>{{ texto }}</textarea>
+    <div class="acoes depois">
+      <button type="button" id="copiar"><svg class="i" aria-hidden="true"><use href="#i-copiar"/></svg>Copiar</button>
+      <span id="aviso-copia" class="copiado" role="status"></span>
+    </div>
+  {% else %}
+    <h2 id="t-texto" class="so-leitor">Texto do cronograma</h2>
+    {% url 'cronograma:cronograma' as url_cronograma %}
+    {% include "core/vazio.html" with tipo="filtro" titulo="Nenhuma formação em "|add:nome_do_mes texto="Escolha outro mês acima ou agende as formações no cronograma." acao_rotulo="Abrir o cronograma" acao_url=url_cronograma %}
+  {% endif %}
 </section>
 
 <script>
-  document.getElementById("copiar").addEventListener("click", function () {
+  if (document.getElementById("copiar")) document.getElementById("copiar").addEventListener("click", function () {
     var campo = document.getElementById("texto");
     campo.select();
     navigator.clipboard.writeText(campo.value).then(function () {

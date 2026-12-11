@@ -113,14 +113,14 @@ class TelaMeuCronogramaTests(ComFormadorLogado, TestCase):
         self.minha.formador = None
         self.minha.save()
 
-        self.assertContains(self.abrir(), "Você não está escalado em nenhuma formação desta turma.")
+        self.assertContains(self.abrir(), "Você não está escalado nesta turma")
 
     def test_login_sem_vinculo_mostra_orientacao(self):
         self.client.force_login(
             Usuario.objects.create_user(username="carla", password="x", perfil=Usuario.Perfil.FORMADOR)
         )
 
-        self.assertContains(self.abrir(), "Seu usuário ainda não está vinculado a um formador.")
+        self.assertContains(self.abrir(), "Seu usuário ainda não está vinculado a um formador")
 
     def test_home_do_formador_leva_ao_meu_cronograma(self):
         self.assertContains(self.client.get(reverse("acesso:home")), URL)

@@ -212,7 +212,7 @@ class HistoricoTelaTests(TestCase):
 
     def test_formador_sem_vinculo_recebe_orientacao(self):
         self.client.force_login(self.usuario_formador)
-        self.assertContains(self.client.get(URL), "ainda não está ligado a um cadastro de formador")
+        self.assertContains(self.client.get(URL), "ainda não está ligado a um formador")
 
     def test_menu_dos_dois_perfis_aponta_para_o_historico(self):
         home = reverse("acesso:home")

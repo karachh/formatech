@@ -1,0 +1,27 @@
+{# Cartões (popover) das formações do calendário. Ficam fora das regiões para abrir por cima da tela.
+   Recebe cal. Usado junto com cronograma/_calendario.html. #}
+{% for formacao in cal.formacoes %}
+  <div popover id="formacao-{{ formacao.pk }}" class="cartao-formacao {{ formacao.situacao }}" aria-labelledby="formacao-{{ formacao.pk }}-t">
+    <div class="cartao-topo">
+      <p class="cartao-quando">{{ formacao.data|date:"l, d"|capfirst }} de {{ formacao.data|date:"F"|lower }}</p>
+      <button type="button" class="cartao-fechar" popovertarget="formacao-{{ formacao.pk }}" popovertargetaction="hide"><svg class="i" aria-hidden="true"><use href="#i-fechar"/></svg><span class="so-leitor">Fechar</span></button>
+    </div>
+    <h3 id="formacao-{{ formacao.pk }}-t">{{ formacao.titulo }}</h3>
+    <dl class="fatos">
+      <div><dt>Formador</dt><dd>{% if formacao.formador %}{{ formacao.formador.nome }}{% else %}<span class="vazio">A escalar</span>{% endif %}</dd></div>
+      {% if formacao.tema %}<div><dt>Apostila</dt><dd>{% if formacao.tema.tipo == 'opcional' %}Tema opcional{% else %}{{ formacao.tema.rotulo|default:"Apostila" }}{% endif %}</dd></div>{% endif %}
+      <div><dt>Situação</dt><dd><span class="etq {{ formacao.situacao }}">{{ formacao.get_situacao_display }}</span></dd></div>
+    </dl>
+    {% if formacao.tema and formacao.descricao %}<p class="cartao-desc">{{ formacao.descricao }}</p>{% endif %}
+    {% if user.perfil == "coordenador" %}
+      <div class="acoes">
+        {% if formacao.situacao == "prevista" and not formacao.formador %}
+          <a class="capsula tenda-btn pequeno" href="{% url 'cronograma:escalar_formador' formacao.id %}">Escalar formador <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-escalar"/></svg></span></a>
+        {% elif formacao.situacao == "realizada" %}
+          <a class="capsula tenda-btn pequeno" href="{% url 'presenca:lancar_presenca' formacao.id %}">Presença <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-lancar"/></svg></span></a>
+        {% endif %}
+        <a class="capsula clara pequeno" href="{% url 'cronograma:editar_formacao' formacao.id %}">Editar formação <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-seta"/></svg></span></a>
+      </div>
+    {% endif %}
+  </div>
+{% endfor %}

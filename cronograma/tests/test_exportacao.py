@@ -80,6 +80,7 @@ class TelaExportacaoTests(TestCase):
     def test_coordenador_ve_o_texto_e_o_botao_copiar(self):
         coord = Usuario.objects.create_user(username="c", password="x", perfil=Usuario.Perfil.COORDENADOR)
         self.client.force_login(coord)
+        Formacao.objects.create(data=date(2027, 3, 6), tema=Tema.objects.create(nome="Kerigma", tipo="apostila", rotulo="1"))
         resposta = self.client.get(URL, {"mes": "2027-03"})
         self.assertContains(resposta, "Cronograma de março de 2027")
         self.assertContains(resposta, "Copiar")
