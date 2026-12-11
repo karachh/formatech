@@ -73,7 +73,10 @@ class IndicadoForm(forms.Form):
 
 
 class IndicadoFiltroForm(forms.Form):
-    busca = forms.CharField(label="Buscar pelo nome", required=False)
+    # data-atalho="busca": a tecla "/" foca este campo (core/static/core/atalhos.js).
+    busca = forms.CharField(
+        label="Buscar pelo nome", required=False, widget=forms.TextInput(attrs={"data-atalho": "busca", "type": "search"})
+    )
     encontro = forms.ChoiceField(label="Encontro", required=False)
 
     def __init__(self, *args, **kwargs):

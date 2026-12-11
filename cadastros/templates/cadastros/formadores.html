@@ -10,39 +10,67 @@
   <section class="lobo lago costa-c" aria-labelledby="t-lista">
     <div class="cabeca">
       <h2 id="t-lista"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-pessoa"/></svg></span>Formadores cadastrados</h2>
-      <button type="button" class="botao-novo" commandfor="dlg-cad" command="show-modal"><span class="chip"><svg class="i" aria-hidden="true"><use href="#i-mais"/></svg></span>Cadastrar formador</button>
+      <button type="button" class="botao-novo" data-atalho="novo" aria-keyshortcuts="N" commandfor="dlg-cad" command="show-modal"><span class="chip"><svg class="i" aria-hidden="true"><use href="#i-mais"/></svg></span>Cadastrar formador<span class="dica-tecla" aria-hidden="true"><kbd>N</kbd></span></button>
     </div>
     {% if formadores %}
-      <div class="tabela-rolo" tabindex="0" role="region" aria-labelledby="t-lista">
-        <table>
-          <thead><tr>{% coluna "nome" "Nome" classe="c-nome" %}{% coluna "inicio_servico" "Início de serviço" %}{% coluna "ff1" "Formação para formadores 1" %}{% coluna "ff2" "Formação para formadores 2" %}{% coluna "situacao" "Situação" %}{% coluna "usuario" "Usuário de acesso" %}<th scope="col"><span class="so-leitor">Ações</span></th></tr></thead>
-          <tbody>
-            {% for formador in formadores %}
-              <tr>
-                <td>{{ formador.nome }}</td>
-                <td>{{ formador.inicio_servico|date:"d/m/Y" }}</td>
-                <td>{% if formador.ff1 %}Sim{% else %}Não{% endif %}</td>
-                <td>{% if formador.ff2 %}Sim{% else %}Não{% endif %}</td>
-                <td>{% if formador.ativo %}<span class="etq ativo">Ativo</span>{% else %}<span class="etq inativo">Inativo</span>{% endif %}</td>
-                <td>{{ formador.usuario.username|default:"—" }}</td>
-                <td>
-                  <div class="acoes-linha">
-                    <a href="{% url 'cadastros:editar_formador' formador.id %}">Editar</a>
-                    {% if formador.ativo %}
-                      <form method="post" action="{% url 'cadastros:inativar_formador' formador.id %}">
-                        {% csrf_token %}
-                        <button type="submit" class="clara pequeno">Inativar</button>
-                      </form>
-                    {% endif %}
-                  </div>
-                </td>
-              </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
+      <form method="post" data-lote>
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <div class="tabela-rolo" tabindex="0" role="region" aria-labelledby="t-lista">
+          <table>
+            <thead><tr><th scope="col" class="c-sel"><input type="checkbox" data-lote-todos aria-label="Selecionar todos"></th>{% coluna "nome" "Nome" classe="c-nome" %}{% coluna "inicio_servico" "Início de serviço" %}{% coluna "ff1" "Formação para formadores 1" %}{% coluna "ff2" "Formação para formadores 2" %}{% coluna "situacao" "Situação" %}{% coluna "usuario" "Usuário de acesso" %}<th scope="col"><span class="so-leitor">Ações</span></th></tr></thead>
+            <tbody>
+              {% for formador in formadores %}
+                <tr data-linha>
+                  <td class="c-sel"><input type="checkbox" name="ids" value="{{ formador.id }}" aria-label="Selecionar {{ formador.nome }}"></td>
+                  <td>{{ formador.nome }}</td>
+                  <td>{{ formador.inicio_servico|date:"d/m/Y" }}</td>
+                  <td>{% if formador.ff1 %}Sim{% else %}Não{% endif %}</td>
+                  <td>{% if formador.ff2 %}Sim{% else %}Não{% endif %}</td>
+                  <td>{% if formador.ativo %}<span class="etq ativo">Ativo</span>{% else %}<span class="etq inativo">Inativo</span>{% endif %}</td>
+                  <td>{{ formador.usuario.username|default:"—" }}</td>
+                  <td>
+                    <div class="acoes-linha">
+                      <a href="{% url 'cadastros:editar_formador' formador.id %}" data-linha-editar>Editar<span class="so-leitor"> {{ formador.nome }}</span></a>
+                      {% if formador.ativo %}<button type="submit" class="clara pequeno" formaction="{% url 'cadastros:inativar_formador' formador.id %}">Inativar<span class="so-leitor"> {{ formador.nome }}</span></button>{% endif %}
+                    </div>
+                  </td>
+                </tr>
+                {# Edição na linha: os campos apontam para o form f-formador-N, que fica fora da tabela (não há form dentro de form). #}
+                <tr data-linha-form hidden>
+                  <td colspan="8">
+                    <div class="form-linha">
+                      <label>Nome <input form="f-formador-{{ formador.id }}" name="nome" value="{{ formador.nome }}" maxlength="150" required></label>
+                      <label class="caixa-linha"><input type="checkbox" form="f-formador-{{ formador.id }}" name="ff1"{% if formador.ff1 %} checked{% endif %}> Formação para formadores 1</label>
+                      <label class="caixa-linha"><input type="checkbox" form="f-formador-{{ formador.id }}" name="ff2"{% if formador.ff2 %} checked{% endif %}> Formação para formadores 2</label>
+                      <div class="acoes">
+                        <button type="button" class="clara pequeno" data-linha-cancelar>Cancelar</button>
+                        <button type="submit" class="pequeno" form="f-formador-{{ formador.id }}">Salvar</button>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <div class="barra-lote" role="region" aria-label="Ações para os selecionados">
+          <span data-lote-contagem aria-live="polite">Ações para os selecionados</span>
+          <button type="submit" formaction="{% url 'cadastros:inativar_formadores' %}" class="perigo" data-confirmar="Inativar os formadores selecionados ({n})? Eles deixam de aparecer para novas escalações." data-confirmar-rotulo="Inativar">Inativar selecionados</button>
+          <button type="button" data-lote-limpar>Limpar seleção</button>
+        </div>
+      </form>
+      {% for formador in formadores %}
+        {# Início de serviço e usuário não mudam na linha: vão como estão, porque o serviço de edição recebe tudo. #}
+        <form id="f-formador-{{ formador.id }}" method="post" action="{% url 'cadastros:editar_formador' formador.id %}" hidden>
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <input type="hidden" name="inicio_servico" value="{{ formador.inicio_servico|date:'Y-m-d' }}">
+          <input type="hidden" name="usuario_id" value="{{ formador.usuario_id|default_if_none:'' }}">
+        </form>
+      {% endfor %}
     {% else %}
-      <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhum formador cadastrado.</p>
+      {% include "core/vazio.html" with titulo="Nenhum formador cadastrado" texto="Cadastre o primeiro formador para poder montar a escala." acao_rotulo="Cadastrar formador" acao_dialogo="dlg-cad" icone="pessoa" %}
     {% endif %}
   </section>
 </div>

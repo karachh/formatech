@@ -1,8 +1,13 @@
+from datetime import date
+
 from django.contrib import messages
 from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_GET, require_POST
 
 from acesso.decorators import coordenador_required, formador_required
@@ -18,6 +23,7 @@ from .forms import (
     HistoricoFormadorForm,
     HistoricoTemaForm,
     SituacaoForm,
+    grupos_de_tema,
 )
 from .models import Formacao
 
@@ -34,16 +40,58 @@ def _ciclo_da_consulta(request):
         raise Http404("Turma não encontrada.")
 
 
+def _destino(request, padrao=None):
+    """O ?next= (do POST ou da URL) se for deste site; senão, o padrão (o cronograma)."""
+    destino = request.POST.get("next") or request.GET.get("next")
+    if destino and url_has_allowed_host_and_scheme(
+        destino, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
+        return destino
+    return padrao or reverse("cronograma:cronograma")
+
+
+def _consulta(request, **trocas):
+    """A consulta atual com alguns parâmetros trocados (None tira o parâmetro)."""
+    consulta = request.GET.copy()
+    for chave, valor in trocas.items():
+        consulta.pop(chave, None)
+        if valor is not None:
+            consulta[chave] = valor
+    return f"?{consulta.urlencode()}" if consulta else "?"
+
+
+# As visões do cronograma: os mesmos dados, de jeitos diferentes (?visao=).
+# Uma terceira, "grade" (formadores × datas, IDEIAS.md), entra aqui quando existir.
+VISOES = [("lista", "Lista"), ("calendario", "Calendário")]
+
+
+def _data_da_consulta(valor):
+    try:
+        return date.fromisoformat(valor) if valor else None
+    except ValueError:
+        return None
+
+
 @coordenador_required
 def cronograma(request):
     ciclos = services.listar_ciclos()
     filtro = CicloFiltroForm(request.GET or None, ciclos=ciclos)
     ciclo_id = filtro.cleaned_data["ciclo"] if filtro.is_valid() else None
     ciclo = services.ciclo_do_cronograma(ciclo_id)
+    temas = services.listar_temas()
 
+    # ?data= (o "+" do calendário) e ?tema= (o link de um buraco) já abrem o diálogo preenchido.
+    inicial = {}
+    if data := _data_da_consulta(request.GET.get("data")):
+        inicial["data"] = data
+        if not ciclo_id:  # Vindo do calendário do início: mostra a turma daquela data.
+            ciclo = services.ciclo_da_data(data) or ciclo
+    if request.GET.get("tema", "").isdigit():
+        inicial["tema_id"] = request.GET["tema"]
     form = AgendamentoForm(
         request.POST or None,
-        temas=services.listar_temas(),
+        initial=inicial,
+        temas=temas,
         formadores=services.listar_formadores_ativos(),
     )
     if request.method == "POST" and form.is_valid():
@@ -54,20 +102,38 @@ def cronograma(request):
         else:
             messages.success(request, f"Formação de {formacao.data:%d/%m/%Y} agendada.")
             return redirect(_url_do_cronograma(services.ciclo_da_formacao(formacao)))
-    return render(
-        request,
-        "cronograma/cronograma.html",
-        {
-            "form": form,
-            "filtro": filtro,
-            "ciclo": ciclo,
-            **dict(zip(
-                ("formacoes", "ordem_aplicada"),
-                ordenar(services.listar_formacoes_do_ciclo(ciclo) if ciclo else [], request.GET.get("ordem"), COLUNAS_CRONOGRAMA),
-            )),
-            "situacoes": Formacao.Situacao.choices,
-        },
+
+    visao = request.GET.get("visao")
+    if visao not in dict(VISOES):
+        visao = VISOES[0][0]
+    formacoes, ordem = ordenar(
+        services.listar_formacoes_do_ciclo(ciclo) if ciclo else [], request.GET.get("ordem"), COLUNAS_CRONOGRAMA
     )
+    contexto = {
+        "form": form,
+        "abrir_agendar": bool(form.errors or inicial),
+        "filtro": filtro,
+        "ciclo": ciclo,
+        "ha_ciclos": bool(ciclos),
+        "formacoes": formacoes,
+        "ordem_aplicada": ordem,
+        "buracos": services.buracos_da_turma(ciclo),
+        "visao": visao,
+        "visoes": [
+            {"chave": chave, "rotulo": rotulo, "url": _consulta(request, visao=chave, data=None, tema=None), "atual": chave == visao}
+            for chave, rotulo in VISOES
+        ],
+        "grupos_de_tema": grupos_de_tema(temas),
+        "aqui": request.get_full_path(),
+    }
+    if visao == "calendario" and ciclo:
+        hoje = timezone.localdate()
+        cal = services.calendario_do_mes(request.GET.get("mes") or services.mes_do_calendario(ciclo, hoje), hoje)
+        cal["url_anterior"] = _consulta(request, mes=cal["anterior"]["valor"], data=None, tema=None)
+        cal["url_proximo"] = _consulta(request, mes=cal["proximo"]["valor"], data=None, tema=None)
+        cal["url_hoje"] = _consulta(request, mes=None, data=None, tema=None)
+        contexto["calendario"] = cal
+    return render(request, "cronograma/cronograma.html", contexto)
 
 
 @coordenador_required
@@ -88,8 +154,13 @@ def editar_formacao(request, formacao_id):
             form.add_error(None, erro)
         else:
             messages.success(request, f"Formação de {formacao.data:%d/%m/%Y} alterada.")
-            return redirect(_url_do_cronograma(services.ciclo_da_formacao(formacao)))
-    return render(request, "cronograma/editar_formacao.html", {"form": form, "formacao": formacao})
+            # Da edição na linha, volta para a mesma tela (com turma, visão e ordem).
+            return redirect(_destino(request, _url_do_cronograma(services.ciclo_da_formacao(formacao))))
+    return render(
+        request,
+        "cronograma/editar_formacao.html",
+        {"form": form, "formacao": formacao, "voltar": _destino(request)},
+    )
 
 
 @coordenador_required
@@ -147,6 +218,55 @@ def alterar_situacao(request, formacao_id):
 
     messages.success(request, f"Situação alterada para {formacao.get_situacao_display()}.")
     return redirect(_url_do_cronograma(services.ciclo_da_formacao(formacao)))
+
+
+def _ids_do_post(request):
+    """Os ids marcados, como inteiros e sem repetição; o que não é número é ignorado."""
+    return list(dict.fromkeys(int(valor) for valor in request.POST.getlist("ids") if valor.isdigit()))
+
+
+def _formacoes(n):
+    return "1 formação" if n == 1 else f"{n} formações"
+
+
+@coordenador_required
+@require_POST
+def alterar_situacao_em_lote(request):
+    destino = _destino(request)
+    ids = _ids_do_post(request)
+    if not ids:
+        messages.warning(request, "Nenhum item selecionado.")
+        return redirect(destino)
+    form = SituacaoForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, "Selecione uma situação válida.")
+        return redirect(destino)
+
+    situacao = form.cleaned_data["situacao"]
+    alteradas = nao_encontradas = 0
+    try:
+        with transaction.atomic():  # NFR001: ou todas mudam, ou nenhuma.
+            for formacao_id in ids:
+                try:
+                    services.alterar_situacao(formacao_id, situacao)
+                except Formacao.DoesNotExist:
+                    nao_encontradas += 1
+                else:
+                    alteradas += 1
+    except ValidationError as erro:
+        messages.error(request, " ".join(erro.messages))
+        return redirect(destino)
+
+    if alteradas:
+        rotulo = Formacao.Situacao(situacao).label.lower()
+        marcadas = "marcada" if alteradas == 1 else "marcadas"
+        messages.success(request, f"{_formacoes(alteradas)} {marcadas} como {rotulo}{'' if alteradas == 1 else 's'}.")
+    if nao_encontradas:
+        messages.warning(
+            request,
+            f"{_formacoes(nao_encontradas)} não {'foi encontrada' if nao_encontradas == 1 else 'foram encontradas'}.",
+        )
+    return redirect(destino)
 
 
 def cobertura(request):
@@ -240,8 +360,20 @@ def _historico_do_formador(request):
 @coordenador_required
 def exportar(request):
     ano, mes = services.mes_da_exportacao(request.GET.get("mes"))
-    texto = services.exportar_cronograma_do_mes(ano, mes)
-    return render(request, "cronograma/exportar.html", {"mes": f"{ano:04d}-{mes:02d}", "texto": texto})
+    ciclo = services.ciclo_do_mes(ano, mes)
+    return render(
+        request,
+        "cronograma/exportar.html",
+        {
+            "mes": f"{ano:04d}-{mes:02d}",
+            "nome_do_mes": f"{services.MESES[mes - 1]} de {ano}",
+            "texto": services.exportar_cronograma_do_mes(ano, mes),
+            "tem_formacoes": services.ha_formacoes_no_mes(ano, mes),
+            "ciclo": ciclo,
+            # RN001: os buracos avisam antes de mandar para o grupo, mas não impedem copiar.
+            "buracos": services.buracos_da_turma(ciclo),
+        },
+    )
 
 
 @coordenador_required

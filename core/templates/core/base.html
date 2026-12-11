@@ -13,10 +13,15 @@
   <link rel="stylesheet" href="{% static 'core/formatech.css' %}">
   <script src="{% static 'core/tema.js' %}" defer></script>
   <script src="{% static 'core/dialogo.js' %}" defer></script>
+  <script src="{% static 'core/atalhos.js' %}" defer></script>
+  <script src="{% static 'core/lote.js' %}" defer></script>
+  <script src="{% static 'core/linha.js' %}" defer></script>
 </head>
 <body>
 {% include "core/icones.html" %}
 {% block corpo %}
+{% if menu %}{% include "core/atalhos.html" %}{% endif %}
+{% include "core/confirmar.html" %}
 <a class="pular" href="#conteudo">Pular para o conteúdo</a>
 
 <header class="barra-movel">
@@ -30,7 +35,7 @@
           {% for grupo in menu %}
             {% if grupo.titulo %}<p class="menu-titulo">{{ grupo.titulo }}</p>{% endif %}
             {% for item in grupo.itens %}
-              <a href="{{ item.url }}"{% if item.ativo %} aria-current="page"{% endif %}>{{ item.rotulo }}</a>
+              <a href="{{ item.url }}"{% if item.ativo %} aria-current="page"{% endif %}{% if item.atalho %} data-atalho-ir="{{ item.atalho }}" aria-keyshortcuts="G {{ item.atalho|upper }}"{% endif %}>{{ item.rotulo }}</a>
             {% endfor %}
           {% endfor %}
           <form class="form-sair" method="post" action="{% url 'acesso:logout' %}">
@@ -50,7 +55,7 @@
       <div class="menu-grupo">
         {% if grupo.titulo %}<p class="menu-titulo">{{ grupo.titulo }}</p>{% endif %}
         {% for item in grupo.itens %}
-          <a href="{{ item.url }}"{% if item.ativo %} aria-current="page"{% endif %}>{{ item.rotulo }}</a>
+          <a href="{{ item.url }}"{% if item.ativo %} aria-current="page"{% endif %}{% if item.atalho %} data-atalho-ir="{{ item.atalho }}" aria-keyshortcuts="G {{ item.atalho|upper }}"{% endif %}>{{ item.rotulo }}</a>
         {% endfor %}
       </div>
     {% endfor %}

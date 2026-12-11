@@ -256,7 +256,7 @@ class TelaCronogramaTests(ComoCoordenador, ComDados, TestCase):
         self.assertContains(resposta, "<td>06/03/2027</td>", html=True)
         self.assertContains(resposta, "<td>Sagrada Tradição</td>", html=True)
         self.assertContains(resposta, "<td>Ana</td>", html=True)
-        self.assertContains(resposta, "<td>Prevista</td>", html=True)
+        self.assertContains(resposta, '<span class="etq prevista">Prevista</span>', html=True)
 
     def test_cronograma_em_ordem_cronologica(self):
         depois = self.formacao(date(2027, 9, 4))
@@ -398,7 +398,7 @@ class AlterarSituacaoCronogramaTests(ComoCoordenador, ComDados, TestCase):
 
         self.assertRedirects(resposta, f"{URL}?ciclo={self.ciclo.pk}")
         self.assertContains(resposta, "Situação alterada para Realizada.")
-        self.assertContains(resposta, "<td>Realizada</td>", html=True)
+        self.assertContains(resposta, '<span class="etq realizada">Realizada</span>', html=True)
         self.encontro.refresh_from_db()
         self.assertEqual(self.encontro.situacao, Formacao.Situacao.REALIZADA)
 

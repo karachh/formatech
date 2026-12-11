@@ -90,6 +90,10 @@ else:
 # Em serverless cada instância pode congelar a qualquer momento: não segurar conexão aberta.
 DATABASES['default']['CONN_MAX_AGE'] = 0 if NA_VERCEL else 60
 DATABASES['default']['CONN_HEALTH_CHECKS'] = True
+# Sessões de trabalho em paralelo (uma worktree cada) usam o mesmo Postgres: cada uma dá
+# um nome próprio ao banco de teste, senão um `manage.py test` apaga o banco do outro.
+if env('DB_TEST_NAME', default=''):
+    DATABASES['default']['TEST'] = {'NAME': env('DB_TEST_NAME')}
 
 AUTH_PASSWORD_VALIDATORS = [
     {
@@ -118,7 +122,13 @@ STATIC_URL = 'static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 STORAGES = {
     'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
-    'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage'},
+    # Nome com hash e compressão só em produção, onde o collectstatic roda a cada deploy.
+    # No computador (DEBUG=True, inclusive nos testes), o manifesto procuraria em staticfiles/
+    # todo arquivo novo e derrubaria a página até alguém rodar o collectstatic de novo.
+    'staticfiles': {
+        'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage' if DEBUG
+        else 'whitenoise.storage.CompressedManifestStaticFilesStorage',
+    },
 }
 # Arquivo que ainda não passou pelo collectstatic (testes, desenvolvimento) é servido pelo nome
 # normal, em vez de derrubar a página com "Missing staticfiles manifest entry".

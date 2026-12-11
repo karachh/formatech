@@ -1,4 +1,5 @@
 import calendar
+from datetime import date
 
 from django.core.exceptions import ValidationError
 from django.utils import timezone
@@ -42,6 +43,11 @@ def ciclo_do_cronograma(ciclo_id=None):
     if ciclo_id:
         return cadastros.buscar_ciclo(ciclo_id)
     return cadastros.buscar_ciclo_da_data(timezone.localdate())
+
+
+def ciclo_da_data(data):
+    """RN002: a turma que contém a data, ou None."""
+    return cadastros.buscar_ciclo_da_data(data)
 
 
 def ciclo_da_formacao(formacao):
@@ -209,6 +215,41 @@ def classificar_cobertura(ciclo):
         else:
             cobertura["nao_alocados"].append(tema)
     return cobertura
+
+
+def buracos_da_turma(ciclo):
+    """O que falta na escala antes de publicar (RN001: aviso, nunca bloqueio).
+
+    Formação prevista sem formador, tema da apostila sem data, tema repetido na
+    turma e formador com duas formações seguidas. Calculado na hora (RN005).
+    """
+    if ciclo is None:
+        return []
+    return avisos.encontrar_buracos(
+        listar_formacoes_do_ciclo(ciclo),
+        classificar_cobertura(ciclo)["nao_alocados"],
+    )
+
+
+def ciclo_do_mes(ano, mes):
+    """A turma que cobre o mês exportado: a que tem algum dia dentro dele (ou None)."""
+    primeiro = date(ano, mes, 1)
+    ultimo = date(ano, mes, calendar.monthrange(ano, mes)[1])
+    for ciclo in listar_ciclos():
+        if ciclo.inicio <= ultimo and ciclo.fim >= primeiro:
+            return ciclo
+    return None
+
+
+def ha_formacoes_no_mes(ano, mes):
+    return bool(repositories.listar_formacoes_do_mes(ano, mes))
+
+
+def mes_do_calendario(ciclo, hoje):
+    """Mês que o calendário do cronograma abre: o de hoje se a turma está em andamento, senão o primeiro dela."""
+    if ciclo is None or ciclo.inicio <= hoje <= ciclo.fim:
+        return f"{hoje.year:04d}-{hoje.month:02d}"
+    return f"{ciclo.inicio.year:04d}-{ciclo.inicio.month:02d}"
 
 
 def trilha_da_apostila(ciclo):

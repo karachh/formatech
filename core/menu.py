@@ -24,6 +24,7 @@ COORDENADOR = [
         ("Usuários", "acesso:usuarios", "chave", ("acesso:editar_usuario", "acesso:redefinir_senha")),
     ]),
     ("Consultas e saídas", [
+        ("Listas", "relatorios:listas", "atencao", ()),
         ("Histórico de temas", "cronograma:historico", "historico", ()),
         ("Carga por formador", "cronograma:carga", "carga", ()),
         ("Relatório de fechamento", "relatorios:fechamento", "relatorio", ()),
@@ -45,6 +46,17 @@ FORMADOR = [
 ]
 
 
+# Atalho "g" + tecla que leva a cada tela (core/static/core/atalhos.js). O formador
+# só recebe os atalhos das telas que estão no menu dele.
+ATALHOS_IR = {
+    "acesso:home": "i",
+    "cronograma:cronograma": "c",
+    "cronograma:meu_cronograma": "c",
+    "cadastros:perseverantes": "p",
+    "presenca:frequencia": "f",
+}
+
+
 def menu(request):
     usuario = getattr(request, "user", None)
     if usuario is None or not usuario.is_authenticated:
@@ -55,10 +67,17 @@ def menu(request):
         {
             "titulo": titulo,
             "itens": [
-                {"rotulo": rotulo, "url": reverse(rota), "icone": icone, "ativo": atual == rota or atual in extras}
+                {
+                    "rotulo": rotulo,
+                    "url": reverse(rota),
+                    "icone": icone,
+                    "ativo": atual == rota or atual in extras,
+                    "atalho": ATALHOS_IR.get(rota, ""),
+                }
                 for rotulo, rota, icone, extras in itens
             ],
         }
         for titulo, itens in estrutura
     ]
-    return {"menu": grupos}
+    atalhos_ir = [(item["atalho"], item["rotulo"]) for grupo in grupos for item in grupo["itens"] if item["atalho"]]
+    return {"menu": grupos, "atalhos_ir": atalhos_ir}

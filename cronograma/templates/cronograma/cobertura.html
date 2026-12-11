@@ -8,7 +8,10 @@
 {% include "cronograma/_filtro_ciclo.html" with selecionado=ciclo.id %}
 
 {% if not ciclo %}
-  <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-filtro"/></svg>Não há turma para exibir. Escolha uma turma.</p>
+  {% include "core/vazio.html" with tipo="filtro" titulo="Escolha uma turma" texto="Não há turma em andamento hoje. Escolha uma no filtro acima." %}
+{% elif not cobertura.nao_alocados and not cobertura.agendados and not cobertura.realizados %}
+  {% url 'cadastros:temas' as url_temas %}
+  {% include "core/vazio.html" with titulo="Nenhum tema da apostila cadastrado" texto="A cobertura compara os temas da apostila com as formações da turma." acao_rotulo="Cadastrar temas" acao_url=url_temas icone="livro" %}
 {% else %}
   <div class="grade">
     <section class="lobo placa col-4" aria-labelledby="t-nao">

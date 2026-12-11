@@ -10,7 +10,7 @@
 <section class="lobo lilas" aria-labelledby="t-meus">
   <h2 id="t-meus"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-historico"/></svg></span>Seu histórico</h2>
   {% if not formador %}
-    <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-pessoa"/></svg>Seu login ainda não está ligado a um cadastro de formador. Peça à coordenação para fazer o vínculo.</p>
+    {% include "core/vazio.html" with titulo="Seu login ainda não está ligado a um formador" texto="Peça à coordenação para fazer o vínculo no cadastro de formadores." icone="pessoa" %}
   {% elif historico_temas %}
     <div class="tabela-rolo" tabindex="0" role="region" aria-labelledby="t-meus">
       <table>
@@ -23,7 +23,7 @@
       </table>
     </div>
   {% else %}
-    <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Você ainda não ministrou temas em formações realizadas.</p>
+    {% include "core/vazio.html" with titulo="Você ainda não ministrou temas em formações realizadas" texto="Os temas aparecem aqui depois que a formação é marcada como realizada." %}
   {% endif %}
 </section>
 {% else %}
@@ -35,7 +35,9 @@
       <button type="submit" class="clara">Buscar temas</button>
     </form>
 
-    {% if formador %}
+    {% if not formador %}
+      {% include "core/vazio.html" with tipo="filtro" titulo="Escolha um formador" texto="Para ver os temas que ele já ministrou." icone="pessoa" %}
+    {% else %}
       <h3>Temas ministrados por {{ formador.nome }}</h3>
       {% if historico_temas %}
         <div class="tabela-rolo" tabindex="0" role="region" aria-label="Temas ministrados por {{ formador.nome }}">
@@ -52,7 +54,7 @@
           </table>
         </div>
       {% else %}
-        <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>{{ formador.nome }} ainda não ministrou temas em formações realizadas.</p>
+        {% include "core/vazio.html" with tipo="filtro" titulo=formador.nome|add:" ainda não ministrou temas em formações realizadas." texto="Escolha outro formador acima." %}
       {% endif %}
     {% endif %}
   </section>
@@ -64,7 +66,9 @@
       <button type="submit" class="clara">Buscar formadores</button>
     </form>
 
-    {% if tema %}
+    {% if not tema %}
+      {% include "core/vazio.html" with tipo="filtro" titulo="Escolha um tema" texto="Para ver quem já o ministrou." icone="livro" %}
+    {% else %}
       <h3>Formadores que ministraram {{ tema.nome }}</h3>
       {% if historico_formadores %}
         <div class="tabela-rolo" tabindex="0" role="region" aria-label="Formadores que ministraram {{ tema.nome }}">
@@ -81,7 +85,7 @@
           </table>
         </div>
       {% else %}
-        <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhum formador ministrou este tema em formações realizadas.</p>
+        {% include "core/vazio.html" with tipo="filtro" titulo="Nenhum formador ministrou este tema em formações realizadas." texto="Escolha outro tema acima." %}
       {% endif %}
     {% endif %}
   </section>

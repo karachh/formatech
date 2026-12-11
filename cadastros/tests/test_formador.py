@@ -125,7 +125,7 @@ class TelaFormadoresTests(ComoCoordenador, TestCase):
         )
 
     def test_lista_vazia(self):
-        self.assertContains(self.client.get(URL), "Nenhum formador cadastrado.")
+        self.assertContains(self.client.get(URL), "Nenhum formador cadastrado")
 
     def test_cadastrar_mostra_formador_ativo_na_lista(self):
         resposta = self.postar()

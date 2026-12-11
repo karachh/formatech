@@ -76,8 +76,16 @@
 
     <section class="lobo placa pendencias costa-b" aria-labelledby="pend-t">
       <h2 id="pend-t"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-placa"/></svg></span>Pendências</h2>
-      {% if painel.sem_presenca or painel.sem_formador %}
+      {% if painel.listas_com_itens or painel.sem_presenca or painel.sem_formador %}
         <ul class="pend">
+          {% for lista in painel.listas_com_itens %}
+            <li>
+              <span class="marco" aria-hidden="true"><svg class="i"><use href="#i-atencao"/></svg></span>
+              <span class="tipo">Precisa de atenção</span>
+              <span class="oque"><span class="pend-conta">{{ lista.itens|length }}</span> {{ lista.titulo|lower }}</span>
+              <a class="capsula" href="{% url 'relatorios:listas' %}?ciclo={{ painel.ciclo.id }}#{{ lista.chave }}">Ver a lista de {{ lista.titulo|lower }} <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-seta"/></svg></span></a>
+            </li>
+          {% endfor %}
           {% for formacao in painel.sem_presenca %}
             <li>
               <span class="marco" aria-hidden="true"><svg class="i"><use href="#i-lancar"/></svg></span>
@@ -96,12 +104,13 @@
           {% endfor %}
         </ul>
       {% else %}
-        <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-ok"/></svg>Nada pendente: toda formação prevista tem formador e toda realizada tem presença.</p>
+        {% include "core/vazio.html" with titulo="Nada pendente" texto="Toda formação prevista tem formador, toda realizada tem presença e nenhuma lista pede atenção." icone="ok" %}
       {% endif %}
       <div class="rapidas">
         <h3>Também à mão</h3>
         <div class="acoes">
           <a class="capsula clara" href="{% url 'cronograma:exportar' %}">Exportação do mês <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-exportar"/></svg></span></a>
+          <a class="capsula clara" href="{% url 'relatorios:listas' %}">Todas as listas <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-atencao"/></svg></span></a>
           <a class="capsula clara" href="{% url 'relatorios:fechamento' %}">Relatório de fechamento <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-relatorio"/></svg></span></a>
         </div>
       </div>
@@ -120,7 +129,8 @@
         </ol>
         <div class="legenda" aria-hidden="true"><span><i class="realizados"></i>Realizado</span><span><i></i>Agendado</span><span><i class="nao_alocados"></i>Sem data</span></div>
       {% else %}
-        <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhum tema da apostila cadastrado.</p>
+        {% url 'cadastros:temas' as url_temas %}
+        {% include "core/vazio.html" with titulo="Nenhum tema da apostila cadastrado" texto="Cadastre os temas para acompanhar a cobertura." acao_rotulo="Cadastrar temas" acao_url=url_temas icone="livro" %}
       {% endif %}
     </section>
 
@@ -135,7 +145,7 @@
         <p class="contagem"><span><i class="b-pres"></i>{{ f.presente }} presenças</span><span><i class="b-aus"></i>{{ f.ausente }} ausências</span><span><i class="b-just"></i>{{ f.justificado }} justificadas</span></p>
         <p class="media">Média da turma: <strong>{{ painel.presenca_media }}%</strong></p>
       {% else %}
-        <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhuma presença lançada ainda.</p>
+        {% include "core/vazio.html" with titulo="Nenhuma presença lançada ainda" texto="Depois de cada formação, lance a presença pelo cronograma." %}
       {% endif %}
       {% endwith %}
       <p class="nota"><a href="{% url 'presenca:frequencia' %}">Ver por perseverante</a></p>
@@ -151,7 +161,8 @@
         </ol>
         <p class="nota">Formações realizadas na turma, por formador ativo.</p>
       {% else %}
-        <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhum formador ativo.</p>
+        {% url 'cadastros:formadores' as url_formadores %}
+        {% include "core/vazio.html" with titulo="Nenhum formador ativo" acao_rotulo="Cadastrar formador" acao_url=url_formadores icone="pessoa" %}
       {% endif %}
     </section>
   </div>
@@ -178,7 +189,26 @@
           <p class="resumo depois">Depois dessa, mais {{ painel.minhas|length|add:"-1" }} data{{ painel.minhas|length|add:"-1"|pluralize }} na turma.</p>
         {% endif %}
       </section>
+
+      <section class="lobo placa pendencias costa-b" aria-labelledby="trocas-t">
+        <h2 id="trocas-t"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-pessoa"/></svg></span>Trocas com você</h2>
+        {% if painel.minhas_trocas %}
+          <ul class="pend">
+            {% for formacao, troca, entrou in painel.minhas_trocas %}
+              <li>
+                <span class="marco" aria-hidden="true"><svg class="i"><use href="#i-{% if entrou %}escalar{% else %}pessoa{% endif %}"/></svg></span>
+                <span class="tipo">{% if entrou %}Você assumiu{% else %}Você saiu{% endif %} · troca de {{ troca.data|date:"d/m" }}</span>
+                <span class="oque">{{ formacao.data|date:"d/m" }} · {{ formacao.titulo }}{% if entrou %}, no lugar de {{ troca.formador_anterior.nome }}{% else %}: agora com {{ troca.formador_novo.nome }}{% endif %}</span>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          {% include "core/vazio.html" with titulo="Nenhuma troca com você" texto="Quando a coordenação trocar o formador de uma data sua, ou passar uma data para você, ela aparece aqui." icone="ok" %}
+        {% endif %}
+      </section>
     </div>
+  {% else %}
+    {% include "core/vazio.html" with titulo="Nenhuma turma em andamento hoje" texto="Suas datas aparecem aqui quando a coordenação abrir a turma do ano." icone="ciclo" %}
   {% endif %}
   {% include "acesso/_agenda.html" %}
   <div class="acoes depois">

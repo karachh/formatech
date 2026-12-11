@@ -10,7 +10,7 @@
   <section class="lobo lago costa-c" aria-labelledby="t-lista">
     <div class="cabeca">
       <h2 id="t-lista"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-livro"/></svg></span>Temas cadastrados</h2>
-      <button type="button" class="botao-novo" commandfor="dlg-cad" command="show-modal"><span class="chip"><svg class="i" aria-hidden="true"><use href="#i-mais"/></svg></span>Cadastrar tema</button>
+      <button type="button" class="botao-novo" data-atalho="novo" aria-keyshortcuts="N" commandfor="dlg-cad" command="show-modal"><span class="chip"><svg class="i" aria-hidden="true"><use href="#i-mais"/></svg></span>Cadastrar tema<span class="dica-tecla" aria-hidden="true"><kbd>N</kbd></span></button>
     </div>
     {% if temas %}
       <div class="tabela-rolo" tabindex="0" role="region" aria-labelledby="t-lista">
@@ -18,18 +18,37 @@
           <thead><tr>{% coluna "nome" "Nome" classe="c-nome" %}{% coluna "tipo" "Tipo" %}{% coluna "rotulo" "Rótulo" %}<th scope="col"><span class="so-leitor">Ações</span></th></tr></thead>
           <tbody>
             {% for tema in temas %}
-              <tr>
+              <tr data-linha>
                 <td>{{ tema.nome }}</td>
                 <td>{{ tema.get_tipo_display }}</td>
                 <td>{{ tema.rotulo }}</td>
-                <td><div class="acoes-linha"><a href="{% url 'cadastros:editar_tema' tema.id %}">Editar</a></div></td>
+                <td><div class="acoes-linha"><a href="{% url 'cadastros:editar_tema' tema.id %}" data-linha-editar>Editar<span class="so-leitor"> {{ tema.nome }}</span></a></div></td>
+              </tr>
+              <tr data-linha-form hidden>
+                <td colspan="4">
+                  <form method="post" action="{% url 'cadastros:editar_tema' tema.id %}" class="form-linha">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <label>Nome <input name="nome" value="{{ tema.nome }}" maxlength="150" required></label>
+                    <label>Tipo
+                      <select name="tipo">
+                        {% for valor, rotulo in tipos %}<option value="{{ valor }}"{% if valor == tema.tipo %} selected{% endif %}>{{ rotulo }}</option>{% endfor %}
+                      </select>
+                    </label>
+                    <label>Rótulo na apostila <input name="rotulo" value="{{ tema.rotulo }}" maxlength="50"></label>
+                    <div class="acoes">
+                      <button type="button" class="clara pequeno" data-linha-cancelar>Cancelar</button>
+                      <button type="submit" class="pequeno">Salvar</button>
+                    </div>
+                  </form>
+                </td>
               </tr>
             {% endfor %}
           </tbody>
         </table>
       </div>
     {% else %}
-      <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhum tema cadastrado.</p>
+      {% include "core/vazio.html" with titulo="Nenhum tema cadastrado" texto="Cadastre o primeiro tema para poder agendar formações." acao_rotulo="Cadastrar tema" acao_dialogo="dlg-cad" icone="livro" %}
     {% endif %}
   </section>
 </div>

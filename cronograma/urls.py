@@ -9,6 +9,7 @@ urlpatterns = [
     path("cronograma/<int:formacao_id>/editar/", views.editar_formacao, name="editar_formacao"),
     path("cronograma/<int:formacao_id>/escalar/", views.escalar_formador, name="escalar_formador"),
     path("cronograma/<int:formacao_id>/situacao/", views.alterar_situacao, name="alterar_situacao"),
+    path("cronograma/situacao/", views.alterar_situacao_em_lote, name="alterar_situacao_em_lote"),
     path("cobertura/", views.cobertura, name="cobertura"),
     path("historico/", views.historico, name="historico"),
     path("exportar/", views.exportar, name="exportar"),

@@ -11,7 +11,10 @@
 </form>
 
 {% if not ciclos %}
-  <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhuma turma encerrada disponível.</p>
+  {% url 'cadastros:ciclos' as url_ciclos %}
+  {% include "core/vazio.html" with titulo="Nenhuma turma encerrada" texto="O relatório de fechamento sai de uma turma encerrada. Encerre a turma na tela de turmas quando o ano terminar." acao_rotulo="Ir para turmas" acao_url=url_ciclos icone="relatorio" %}
+{% elif not relatorio %}
+  {% include "core/vazio.html" with titulo="Escolha uma turma encerrada" texto="Selecione a turma acima e gere o relatório para ver o balanço e exportar em Excel ou PDF." icone="relatorio" %}
 {% endif %}
 
 {% if relatorio %}
@@ -53,7 +56,7 @@
           </table>
         </div>
       {% else %}
-        <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhuma formação realizada nesta turma.</p>
+        {% include "core/vazio.html" with titulo="Nenhuma formação realizada nesta turma" %}
       {% endif %}
     </section>
 
@@ -75,7 +78,7 @@
           </table>
         </div>
       {% else %}
-        <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhuma formação cancelada nesta turma.</p>
+        {% include "core/vazio.html" with titulo="Nenhuma formação cancelada nesta turma" %}
       {% endif %}
     </section>
 
@@ -86,19 +89,19 @@
       {% if relatorio.cobertura.realizados %}
         <ul class="lista-temas realizados">{% for tema in relatorio.cobertura.realizados %}<li>{{ tema.nome }}</li>{% endfor %}</ul>
       {% else %}
-        <p class="clareira">Nenhum tema da apostila realizado.</p>
+        {% include "core/vazio.html" with titulo="Nenhum tema da apostila realizado" %}
       {% endif %}
       <h3>Agendados ({{ relatorio.cobertura.agendados|length }})</h3>
       {% if relatorio.cobertura.agendados %}
         <ul class="lista-temas">{% for tema in relatorio.cobertura.agendados %}<li>{{ tema.nome }}</li>{% endfor %}</ul>
       {% else %}
-        <p class="clareira">Nenhum tema agendado.</p>
+        {% include "core/vazio.html" with titulo="Nenhum tema agendado" %}
       {% endif %}
       <h3>Não alocados ({{ relatorio.cobertura.nao_alocados|length }})</h3>
       {% if relatorio.cobertura.nao_alocados %}
         <ul class="lista-temas nao-alocados">{% for tema in relatorio.cobertura.nao_alocados %}<li>{{ tema.nome }}</li>{% endfor %}</ul>
       {% else %}
-        <p class="clareira">Nenhum tema não alocado.</p>
+        {% include "core/vazio.html" with titulo="Nenhum tema não alocado" %}
       {% endif %}
     </section>
 
@@ -116,7 +119,7 @@
           </table>
         </div>
       {% else %}
-        <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhum formador ativo cadastrado.</p>
+        {% include "core/vazio.html" with titulo="Nenhum formador ativo cadastrado" %}
       {% endif %}
       <h3>Número de trocas de formador</h3>
       <p class="numero-grande">{{ relatorio.trocas }}</p>
@@ -150,7 +153,7 @@
           <p class="clareira depois">Não há presenças lançadas para esta turma.</p>
         {% endif %}
       {% else %}
-        <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhum perseverante cadastrado nesta turma.</p>
+        {% include "core/vazio.html" with titulo="Nenhum perseverante cadastrado nesta turma" %}
       {% endif %}
     </section>
   </div>

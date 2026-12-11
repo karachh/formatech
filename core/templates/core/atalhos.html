@@ -1,0 +1,22 @@
+{# Ajuda dos atalhos de teclado: abre com "?" (core/static/core/atalhos.js). #}
+<dialog class="dialogo" id="dlg-atalhos" aria-labelledby="t-atalhos">
+  <div class="dialogo-topo">
+    <h2 id="t-atalhos">Atalhos de teclado</h2>
+    <button type="button" class="cartao-fechar" commandfor="dlg-atalhos" command="close"><svg class="i" aria-hidden="true"><use href="#i-fechar"/></svg><span class="so-leitor">Fechar</span></button>
+  </div>
+  <dl class="lista-atalhos">
+    <div><dt><kbd>N</kbd></dt><dd>Cadastrar ou agendar (o botão principal da tela)</dd></div>
+    <div><dt><kbd>/</kbd></dt><dd>Ir para a busca ou o filtro da tela</dd></div>
+    <div><dt><kbd>Esc</kbd></dt><dd>Fechar a janela, cancelar a edição ou limpar a seleção</dd></div>
+    <div><dt><kbd>?</kbd></dt><dd>Mostrar esta lista</dd></div>
+  </dl>
+  {% if atalhos_ir %}
+    <h3 class="atalhos-sub">Ir para</h3>
+    <dl class="lista-atalhos">
+      {% for tecla, rotulo in atalhos_ir %}
+        <div><dt><kbd>G</kbd> <kbd>{{ tecla|upper }}</kbd></dt><dd>{{ rotulo }}</dd></div>
+      {% endfor %}
+    </dl>
+  {% endif %}
+  <p class="atalhos-nota">Os atalhos não funcionam enquanto você digita num campo.</p>
+</dialog>

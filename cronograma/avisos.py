@@ -52,3 +52,68 @@ REGRAS = [FormadorJaMinistrouTema()]
 def verificar_avisos(formacao, formador, historico):
     avisos = (regra.verificar(formacao, formador, historico) for regra in REGRAS)
     return [aviso for aviso in avisos if aviso is not None]
+
+
+# ---------- Buracos da escala (antes de publicar) ----------
+#
+# Também são avisos (RN001): mostram o que falta na escala da turma, mas não
+# impedem agendar, salvar nem exportar. Funções puras: recebem as formações e
+# os temas já buscados pelo serviço e não consultam o banco (NFM001).
+
+SEM_FORMADOR = "sem_formador"
+TEMA_SEM_DATA = "tema_sem_data"
+TEMA_REPETIDO = "tema_repetido"
+FORMADOR_SEGUIDO = "formador_seguido"
+
+
+@dataclass(frozen=True)
+class Buraco(Aviso):
+    """Um Aviso que aponta o que resolver: a formação ou o tema envolvido."""
+
+    formacao: object = None
+    tema: object = None
+
+
+def _quando(formacao):
+    return f"{formacao.data:%d/%m}"
+
+
+def encontrar_buracos(formacoes, temas_sem_data):
+    """formacoes: as da turma, em ordem de data. temas_sem_data: os "não alocados" da cobertura.
+
+    Formações canceladas não contam: não acontecem, então não têm buraco.
+    """
+    ativas = [f for f in formacoes if f.situacao != "cancelada"]
+    buracos = []
+
+    for formacao in ativas:
+        if formacao.situacao == "prevista" and formacao.formador_id is None:
+            buracos.append(Buraco(
+                SEM_FORMADOR, f"{_quando(formacao)} · {formacao.titulo}: sem formador.", formacao=formacao,
+            ))
+
+    for tema in temas_sem_data:
+        buracos.append(Buraco(TEMA_SEM_DATA, f"“{tema.nome}” (apostila) ainda não tem data.", tema=tema))
+
+    vistas = {}
+    for formacao in ativas:
+        tema = formacao.tema
+        if tema is None or tema.tipo != "apostila":
+            continue
+        if tema.pk in vistas:
+            buracos.append(Buraco(
+                TEMA_REPETIDO,
+                f"“{tema.nome}” aparece de novo em {_quando(formacao)} (já está em {_quando(vistas[tema.pk])}).",
+                formacao=formacao, tema=tema,
+            ))
+        else:
+            vistas[tema.pk] = formacao
+
+    for anterior, formacao in zip(ativas, ativas[1:]):
+        if formacao.formador_id is not None and formacao.formador_id == anterior.formador_id:
+            buracos.append(Buraco(
+                FORMADOR_SEGUIDO,
+                f"{formacao.formador.nome} dá duas formações seguidas ({_quando(anterior)} e {_quando(formacao)}).",
+                formacao=formacao,
+            ))
+    return buracos

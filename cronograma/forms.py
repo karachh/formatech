@@ -7,20 +7,20 @@ from core.forms import opcoes
 from .models import Formacao
 
 
-def _opcoes_de_tema(temas):
-    """Temas da apostila e opcionais separados, com a opção de deixar em branco."""
+def grupos_de_tema(temas):
+    """[(rótulo do grupo, [(id, nome)])]: apostila e opcionais, sem os grupos vazios."""
     apostila = [
         (str(tema.pk), f"{tema.nome} (Apostila {tema.rotulo})" if tema.rotulo else tema.nome)
         for tema in temas
         if tema.tipo == Tema.Tipo.APOSTILA
     ]
     opcionais = [(str(tema.pk), tema.nome) for tema in temas if tema.tipo == Tema.Tipo.OPCIONAL]
-    resultado = [("", "Sem tema")]
-    if apostila:
-        resultado.append(("Temas da apostila", apostila))
-    if opcionais:
-        resultado.append(("Temas opcionais", opcionais))
-    return resultado
+    return [(rotulo, itens) for rotulo, itens in (("Temas da apostila", apostila), ("Temas opcionais", opcionais)) if itens]
+
+
+def _opcoes_de_tema(temas):
+    """Temas da apostila e opcionais separados, com a opção de deixar em branco."""
+    return [("", "Sem tema"), *grupos_de_tema(temas)]
 
 
 class FormacaoForm(forms.Form):
@@ -62,6 +62,7 @@ class EscalacaoForm(forms.Form):
 
 class SituacaoForm(forms.Form):
     situacao = forms.ChoiceField(label="Situação", choices=Formacao.Situacao.choices)
+
 
 
 class HistoricoFormadorForm(forms.Form):

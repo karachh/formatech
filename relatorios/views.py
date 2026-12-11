@@ -1,8 +1,10 @@
 from django.core.exceptions import ValidationError
-from django.http import HttpResponse, HttpResponseBadRequest
+from django.http import Http404, HttpResponse, HttpResponseBadRequest
 from django.shortcuts import render
+from django.utils import timezone
 
 from acesso.decorators import coordenador_required
+from cadastros.models import Ciclo
 
 from . import services
 from .exportacao import gerar_pdf, gerar_planilha, nome_arquivo_relatorio
@@ -60,3 +62,21 @@ def excel(request):
 @coordenador_required
 def pdf(request):
     return _baixar(request, gerar_pdf, "application/pdf", "pdf")
+
+
+@coordenador_required
+def listas(request):
+    """Listas por regra da turma escolhida (padrão: a turma de hoje)."""
+    try:
+        ciclo = services.ciclo_das_listas(request.GET.get("ciclo"), timezone.localdate())
+    except (Ciclo.DoesNotExist, ValueError):
+        raise Http404("Turma inválida.")
+    return render(
+        request,
+        "relatorios/listas.html",
+        {
+            "ciclos": services.listar_ciclos(),
+            "ciclo": ciclo,
+            "listas": services.listas_da_turma(ciclo) if ciclo else [],
+        },
+    )

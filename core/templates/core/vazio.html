@@ -1,0 +1,25 @@
+{% comment %}
+Tela vazia: diz o que falta e oferece o próximo passo. Uso em core/README-componentes.md.
+
+  titulo         obrigatório: "Nenhum formador cadastrado"
+  texto          opcional: uma frase sobre o que fazer ou por que está vazio
+  icone          opcional: id do ícone sem "i-" (padrão: clareira; filtro sem resultado: filtro)
+  tipo           "primeiro-uso" (padrão) ou "filtro" (o filtro não achou nada)
+  acao_rotulo    opcional: texto do botão
+  acao_url       o botão é um link para esta URL, ou...
+  acao_dialogo   ...o botão abre o <dialog> com este id (o mesmo do botão de cadastrar)
+{% endcomment %}
+<div class="vazio-tela{% if tipo == 'filtro' %} filtro{% endif %}">
+  <span class="vazio-ico" aria-hidden="true"><svg class="i"><use href="#i-{% if icone %}{{ icone }}{% elif tipo == 'filtro' %}filtro{% else %}clareira{% endif %}"/></svg></span>
+  <div class="vazio-texto">
+    <p class="vazio-titulo">{{ titulo }}</p>
+    {% if texto %}<p>{{ texto }}</p>{% endif %}
+  </div>
+  {% if acao_rotulo %}
+    {% if acao_dialogo %}
+      <button type="button" class="{% if tipo == 'filtro' %}clara pequeno{% else %}pequeno{% endif %}" commandfor="{{ acao_dialogo }}" command="show-modal">{{ acao_rotulo }}</button>
+    {% elif acao_url %}
+      <a class="capsula pequeno{% if tipo == 'filtro' %} clara{% endif %}" href="{{ acao_url }}">{{ acao_rotulo }}</a>
+    {% endif %}
+  {% endif %}
+</div>

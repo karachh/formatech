@@ -130,7 +130,7 @@ class TelaPresencaTests(ComoCoordenador, ComTurma, TestCase):
 
     def test_confirmar_grava_o_encontro_inteiro(self):
         resposta = self.postar(**{f"perseverante_{self.bia.pk}": "ausente"})
-        self.assertContains(resposta, "Presença da formação de 06/03/2027 gravada.")
+        self.assertContains(resposta, "Presença da formação de 06/03/2027 gravada: 2 presentes · 1 ausente · 0 justificados.")
         self.assertEqual(self.salvas(), {self.ana.pk: "presente", self.bia.pk: "ausente", self.caio.pk: "presente"})
 
     def test_reabrir_mostra_o_salvo_e_permite_corrigir(self):
@@ -187,3 +187,36 @@ class PresencaEmEncontroSemTemaTests(ComoCoordenador, ComTurma, TestCase):
         self.assertContains(self.client.get(self.url), "06/03/2027 · Retiro de Carnaval")
         self.gravar()
         self.assertEqual(Presenca.objects.count(), 3)
+
+
+class ResumoNaTelaTests(ComoCoordenador, ComTurma, TestCase):
+    def test_tela_abre_com_o_resumo_e_os_botoes_da_turma(self):
+        resposta = self.client.get(self.url)
+        self.assertEqual(resposta.context["resumo"], "3 presentes · 0 ausentes · 0 justificados")
+        self.assertContains(resposta, "3 presentes · 0 ausentes · 0 justificados")
+        # Sem JS, "Marcar todos presentes" fica escondido e "Limpar" é um reset nativo.
+        self.assertContains(resposta, '<button type="button" class="clara pequeno" data-presenca-todos hidden>')
+        self.assertContains(resposta, '<button type="reset"')
+        self.assertContains(resposta, "presenca/presenca.js")
+
+    def test_resumo_da_reabertura_reflete_o_que_foi_salvo(self):
+        Presenca.objects.create(formacao=self.formacao, perseverante=self.bia, situacao="ausente")
+        resposta = self.client.get(self.url)
+        self.assertEqual(resposta.context["resumo"], "2 presentes · 1 ausente · 0 justificados")
+
+    def test_mensagem_depois_de_gravar_traz_o_resumo(self):
+        dados = {
+            f"perseverante_{self.ana.pk}": "presente",
+            f"perseverante_{self.bia.pk}": "ausente",
+            f"perseverante_{self.caio.pk}": "justificado",
+        }
+        resposta = self.client.post(self.url, dados, follow=True)
+        self.assertContains(
+            resposta, "Presença da formação de 06/03/2027 gravada: 1 presente · 1 ausente · 1 justificado."
+        )
+
+    def test_turma_sem_perseverante_ativo_mostra_a_tela_vazia(self):
+        Perseverante.objects.filter(ciclo=self.ciclo).update(ativo=False)
+        resposta = self.client.get(self.url)
+        self.assertContains(resposta, "Ninguém para marcar nesta formação")
+        self.assertContains(resposta, "vazio-tela")

@@ -11,7 +11,7 @@
   <section class="lobo lago costa-c" aria-labelledby="t-lista">
     <div class="cabeca">
       <h2 id="t-lista"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-ciclo"/></svg></span>Turmas cadastradas</h2>
-      {% if pode_editar %}<button type="button" class="botao-novo" commandfor="dlg-cad" command="show-modal"><span class="chip"><svg class="i" aria-hidden="true"><use href="#i-mais"/></svg></span>Abrir turma</button>{% endif %}
+      {% if pode_editar %}<button type="button" class="botao-novo" data-atalho="novo" aria-keyshortcuts="N" commandfor="dlg-cad" command="show-modal"><span class="chip"><svg class="i" aria-hidden="true"><use href="#i-mais"/></svg></span>Abrir turma<span class="dica-tecla" aria-hidden="true"><kbd>N</kbd></span></button>{% endif %}
     </div>
     {% if ciclos %}
       <div class="tabela-rolo" tabindex="0" role="region" aria-labelledby="t-lista">
@@ -25,16 +25,16 @@
                 {% if pode_editar %}
                 <td>
                   <div class="acoes-linha">
-                    <a href="{% url 'cadastros:editar_ciclo' ciclo.id %}">Editar</a>
+                    <a href="{% url 'cadastros:editar_ciclo' ciclo.id %}">Editar<span class="so-leitor"> {{ ciclo.nome }}</span></a>
                     {% if ciclo.situacao == "aberto" %}
                       <form method="post" action="{% url 'cadastros:encerrar_ciclo' ciclo.id %}">
                         {% csrf_token %}
-                        <button type="submit" class="clara pequeno">Encerrar</button>
+                        <button type="submit" class="clara pequeno">Encerrar<span class="so-leitor"> {{ ciclo.nome }}</span></button>
                       </form>
                     {% endif %}
                     <form method="post" action="{% url 'cadastros:excluir_ciclo' ciclo.id %}">
                       {% csrf_token %}
-                      <button type="submit" class="perigo pequeno">Excluir</button>
+                      <button type="submit" class="perigo pequeno" data-confirmar="Excluir a turma “{{ ciclo.nome }}”? Não pode ser desfeito." data-confirmar-rotulo="Excluir">Excluir<span class="so-leitor"> {{ ciclo.nome }}</span></button>
                     </form>
                   </div>
                 </td>
@@ -45,7 +45,11 @@
         </table>
       </div>
     {% else %}
-      <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhuma turma cadastrada.</p>
+      {% if pode_editar %}
+        {% include "core/vazio.html" with titulo="Nenhuma turma cadastrada" texto="Abra a primeira turma para cadastrar perseverantes e agendar formações." acao_rotulo="Abrir turma" acao_dialogo="dlg-cad" icone="ciclo" %}
+      {% else %}
+        {% include "core/vazio.html" with titulo="Nenhuma turma cadastrada" texto="O coordenador ainda não abriu nenhuma turma." icone="ciclo" %}
+      {% endif %}
     {% endif %}
   </section>
 </div>
