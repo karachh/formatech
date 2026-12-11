@@ -1,3 +1,5 @@
+from django.db.models import ProtectedError
+
 from core.repositories import salvar
 
 from .models import Ciclo, Formador, Indicado, Perseverante, Tema
@@ -9,6 +11,10 @@ class PeriodoOcupado(Exception):
 
 class NomeDeTemaEmUso(Exception):
     """O banco recusou o tema pela UNIQUE tema_nome_unico."""
+
+
+class TurmaComVinculos(Exception):
+    """O banco recusou apagar a turma: um perseverante ainda aponta para ela (PROTECT)."""
 
 
 class UsuarioJaVinculado(Exception):
@@ -34,7 +40,11 @@ def salvar_ciclo(ciclo):
 
 
 def excluir_ciclo(ciclo):
-    ciclo.delete()
+    # A contagem do serviço vem antes; se um perseverante entrar no meio, o PROTECT recusa.
+    try:
+        ciclo.delete()
+    except ProtectedError as erro:
+        raise TurmaComVinculos from erro
 
 
 def contar_perseverantes(ciclo_id):

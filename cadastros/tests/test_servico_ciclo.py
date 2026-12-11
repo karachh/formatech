@@ -158,6 +158,14 @@ class ExcluirCicloTests(SimpleTestCase):
             services.excluir_ciclo(1)
         self.assertIn("tem 1 formação.", erro.exception.messages[0])
 
+    def test_perseverante_que_entra_no_meio_vira_mensagem(self, buscar, excluir, perseverantes, formacoes):
+        from cadastros import repositories
+        buscar.return_value = Ciclo(pk=1, nome="2026", inicio=INICIO, fim=FIM)
+        excluir.side_effect = repositories.TurmaComVinculos
+        with self.assertRaises(ValidationError) as erro:
+            services.excluir_ciclo(1)
+        self.assertIn("não foi excluída", erro.exception.messages[0])
+
     def test_ciclo_inexistente_propaga_does_not_exist(self, buscar, excluir, perseverantes, formacoes):
         buscar.side_effect = Ciclo.DoesNotExist
         with self.assertRaises(Ciclo.DoesNotExist):

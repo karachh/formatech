@@ -70,7 +70,10 @@ def excluir_ciclo(ciclo_id):
             f"A turma “{ciclo}” não pode ser excluída: tem {' e '.join(vinculos)}. "
             "Exclua ou mude esses registros de turma antes."
         )
-    repositories.excluir_ciclo(ciclo)
+    try:
+        repositories.excluir_ciclo(ciclo)
+    except repositories.TurmaComVinculos:
+        raise ValidationError(f"A turma “{ciclo}” ganhou um perseverante agora há pouco e não foi excluída.")
     return ciclo
 
 
