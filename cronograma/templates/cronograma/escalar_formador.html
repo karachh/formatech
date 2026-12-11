@@ -19,7 +19,7 @@
     <section class="lobo tenda col-7 costa-b" aria-labelledby="t-info">
       <h2 id="t-info"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-placa"/></svg></span>Informações da escalação</h2>
       <dl class="fatos">
-        <div><dt>Temas já ministrados</dt><dd>{% if dados.temas_ministrados %}{{ dados.temas_ministrados|join:", " }}{% else %}Nenhum tema registrado.{% endif %}</dd></div>
+        <div><dt>Temas já ministrados</dt><dd>{% if dados.temas_ministrados %}<ul class="lista-empilhada">{% for tema in dados.temas_ministrados %}<li>{{ tema }}</li>{% endfor %}</ul>{% else %}Nenhum tema registrado.{% endif %}</dd></div>
       </dl>
       <p class="resumo depois">Carga na turma: {{ dados.carga_formacoes }} formação{{ dados.carga_formacoes|pluralize }}.</p>
 

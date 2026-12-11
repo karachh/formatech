@@ -116,24 +116,6 @@
       </div>
     </section>
 
-    <section class="lobo campo cobertura costa-b" aria-labelledby="cob-t">
-      <div class="cabeca">
-        <h2 id="cob-t"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-livro"/></svg></span>Cobertura da apostila</h2>
-        <a class="ver" href="{% url 'cronograma:cobertura' %}">Detalhar</a>
-      </div>
-      {% if painel.trilha %}
-        <ol class="caps">
-          {% for tema, situacao in painel.trilha %}
-            <li class="{{ situacao }}"><span class="n">{{ forloop.counter }}</span><span>{{ tema.nome }}<small>{% if situacao == 'realizados' %}Realizado{% elif situacao == 'agendados' %}Agendado{% else %}Sem data{% endif %}</small></span></li>
-          {% endfor %}
-        </ol>
-        <div class="legenda" aria-hidden="true"><span><i class="realizados"></i>Realizado</span><span><i></i>Agendado</span><span><i class="nao_alocados"></i>Sem data</span></div>
-      {% else %}
-        {% url 'cadastros:temas' as url_temas %}
-        {% include "core/vazio.html" with titulo="Nenhum tema da apostila cadastrado" texto="Cadastre os temas para acompanhar a cobertura." acao_rotulo="Cadastrar temas" acao_url=url_temas icone="livro" %}
-      {% endif %}
-    </section>
-
     <section class="lobo lago frequencia costa-c" aria-labelledby="freq-t">
       <h2 id="freq-t"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-turma"/></svg></span>Frequência</h2>
       {% with f=painel.frequencia %}
