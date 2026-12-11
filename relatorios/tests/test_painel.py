@@ -16,7 +16,7 @@ HOJE = date(2027, 4, 15)
 class PainelTests(TestCase):
     def setUp(self):
         self.ciclo = Ciclo.objects.create(nome="Perseverança 2027", inicio=date(2027, 2, 1), fim=date(2027, 11, 30))
-        self.ana = Formador.objects.create(nome="Ana", inicio_servico=date(2020, 1, 1), capacitado=True)
+        self.ana = Formador.objects.create(nome="Ana", inicio_servico=date(2020, 1, 1), ff1=True)
         self.kerigma = Tema.objects.create(nome="Kerigma", rotulo="1")
         self.oracao = Tema.objects.create(nome="Oração", rotulo="2")
         self.igreja = Tema.objects.create(nome="Igreja", rotulo="3")
@@ -84,4 +84,4 @@ class TelaInicialTests(TestCase):
         coordenador = Usuario.objects.create_user(username="coord", password="x", perfil=Usuario.Perfil.COORDENADOR)
         self.client.force_login(coordenador)
         resposta = self.client.get(reverse("cadastros:ciclos"))
-        self.assertContains(resposta, f'<a href="{reverse("cadastros:ciclos")}" aria-current="page">Ciclos</a>', html=True)
+        self.assertContains(resposta, f'<a href="{reverse("cadastros:ciclos")}" aria-current="page">Turmas</a>', html=True)

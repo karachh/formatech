@@ -1,8 +1,8 @@
 {% extends "core/base.html" %}
 
-{% block titulo %}Fechamento do ciclo · FORMATECH{% endblock %}
-{% block cabecalho %}Relatório de fechamento do ciclo{% endblock %}
-{% block sub %}<p class="sub">O balanço de um ciclo encerrado: formações, cobertura da apostila, carga, trocas e frequência.</p>{% endblock %}
+{% block titulo %}Fechamento da turma · FORMATECH{% endblock %}
+{% block cabecalho %}Relatório de fechamento da turma{% endblock %}
+{% block sub %}<p class="sub">O balanço de uma turma encerrada: formações, cobertura da apostila, carga, trocas e frequência.</p>{% endblock %}
 
 {% block conteudo %}
 <form method="get" class="filtro">
@@ -11,7 +11,7 @@
 </form>
 
 {% if not ciclos %}
-  <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhum ciclo encerrado disponível.</p>
+  <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhuma turma encerrada disponível.</p>
 {% endif %}
 
 {% if relatorio %}
@@ -53,7 +53,7 @@
           </table>
         </div>
       {% else %}
-        <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhuma formação realizada neste ciclo.</p>
+        <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhuma formação realizada nesta turma.</p>
       {% endif %}
     </section>
 
@@ -75,7 +75,7 @@
           </table>
         </div>
       {% else %}
-        <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhuma formação cancelada neste ciclo.</p>
+        <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhuma formação cancelada nesta turma.</p>
       {% endif %}
     </section>
 
@@ -147,10 +147,10 @@
           </table>
         </div>
         {% if not relatorio.totais_frequencia.presente and not relatorio.totais_frequencia.ausente and not relatorio.totais_frequencia.justificado %}
-          <p class="clareira depois">Não há presenças lançadas para este ciclo.</p>
+          <p class="clareira depois">Não há presenças lançadas para esta turma.</p>
         {% endif %}
       {% else %}
-        <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhum perseverante cadastrado neste ciclo.</p>
+        <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhum perseverante cadastrado nesta turma.</p>
       {% endif %}
     </section>
   </div>

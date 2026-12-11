@@ -2,7 +2,7 @@ from django import forms
 
 from core.forms import opcoes
 
-from .models import Tema
+from .models import ENCONTROS, Tema
 
 # type="date" mostra o calendário do navegador, que envia a data no formato AAAA-MM-DD.
 CAMPO_DATA = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
@@ -28,7 +28,8 @@ class TemaForm(forms.Form):
 class FormadorForm(forms.Form):
     nome = forms.CharField(max_length=150)
     inicio_servico = forms.DateField(label="Início de serviço", widget=CAMPO_DATA)
-    capacitado = forms.BooleanField(label="Capacitado", required=False)
+    ff1 = forms.BooleanField(label="Formação para formadores 1", required=False)
+    ff2 = forms.BooleanField(label="Formação para formadores 2", required=False)
     # O login com que o formador consulta o próprio cronograma.
     usuario_id = forms.ChoiceField(label="Usuário de acesso", required=False)
 
@@ -40,17 +41,45 @@ class FormadorForm(forms.Form):
 
 
 class CicloFiltroForm(forms.Form):
-    ciclo = forms.ChoiceField(label="Ciclo", required=False)
+    ciclo = forms.ChoiceField(label="Turma", required=False)
 
     def __init__(self, *args, ciclos=(), **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["ciclo"].choices = opcoes("Selecione um ciclo", ciclos)
+        self.fields["ciclo"].choices = opcoes("Selecione uma turma", ciclos)
 
 
 class PerseveranteForm(forms.Form):
     nome = forms.CharField(max_length=150)
-    ciclo_id = forms.ChoiceField(label="Ciclo")
+    ciclo_id = forms.ChoiceField(label="Turma")
 
     def __init__(self, *args, ciclos=(), **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["ciclo_id"].choices = opcoes("Selecione um ciclo", ciclos)
+        self.fields["ciclo_id"].choices = opcoes("Selecione uma turma", ciclos)
+
+
+class IndicadoForm(forms.Form):
+    nome = forms.CharField(max_length=150)
+    ignis = forms.BooleanField(label="IGNIS", required=False)
+    ruah = forms.BooleanField(label="RUAH", required=False)
+    flamma = forms.BooleanField(label="FLAMMA", required=False)
+    solis = forms.BooleanField(label="SOLIS", required=False)
+    observacoes = forms.CharField(
+        label="Observações", required=False, widget=forms.Textarea(attrs={"rows": 1, "placeholder": "Ex.: amiga da Bia, faz faculdade à noite"})
+    )
+
+    def encontros(self):
+        """Os campos de encontro, na ordem de ENCONTROS, para o template montar as pílulas."""
+        return [self[campo] for campo, _ in ENCONTROS]
+
+
+class IndicadoFiltroForm(forms.Form):
+    busca = forms.CharField(label="Buscar pelo nome", required=False)
+    encontro = forms.ChoiceField(label="Encontro", required=False)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["encontro"].choices = [("", "Todos")] + [
+            opcao
+            for campo, rotulo in ENCONTROS
+            for opcao in ((campo, f"Fez o {rotulo}"), (f"-{campo}", f"Não fez o {rotulo}"))
+        ]

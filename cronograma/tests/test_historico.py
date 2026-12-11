@@ -14,13 +14,13 @@ URL = reverse("cronograma:historico")
 class HistoricoConsultasTests(TestCase):
     def setUp(self):
         self.formador = Formador.objects.create(
-            nome="Ana", inicio_servico=date(2020, 1, 1), capacitado=True
+            nome="Ana", inicio_servico=date(2020, 1, 1), ff1=True
         )
         self.formador_inativo = Formador.objects.create(
-            nome="Bruna", inicio_servico=date(2021, 1, 1), capacitado=True, ativo=False
+            nome="Bruna", inicio_servico=date(2021, 1, 1), ff1=True, ativo=False
         )
         self.formador_sem_historico = Formador.objects.create(
-            nome="Carla", inicio_servico=date(2022, 1, 1), capacitado=True
+            nome="Carla", inicio_servico=date(2022, 1, 1), ff1=True
         )
         self.tema = Tema.objects.create(nome="Kerigma", tipo=Tema.Tipo.APOSTILA)
         self.outro_tema = Tema.objects.create(nome="Oração", tipo=Tema.Tipo.APOSTILA)
@@ -109,10 +109,10 @@ class HistoricoConsultasTests(TestCase):
 class HistoricoTelaTests(TestCase):
     def setUp(self):
         self.formador = Formador.objects.create(
-            nome="Ana", inicio_servico=date(2020, 1, 1), capacitado=True
+            nome="Ana", inicio_servico=date(2020, 1, 1), ff1=True
         )
         self.formador_inativo = Formador.objects.create(
-            nome="Bruna", inicio_servico=date(2021, 1, 1), capacitado=True, ativo=False
+            nome="Bruna", inicio_servico=date(2021, 1, 1), ff1=True, ativo=False
         )
         self.tema = Tema.objects.create(nome="Kerigma", tipo=Tema.Tipo.APOSTILA)
         self.outro_tema = Tema.objects.create(nome="Oração", tipo=Tema.Tipo.APOSTILA)
@@ -161,7 +161,8 @@ class HistoricoTelaTests(TestCase):
             date(2026, 4, 12), formador=self.formador_inativo, tema=self.tema,
             situacao=Formacao.Situacao.REALIZADA,
         )
-        self.client.force_login(self.usuario_formador)
+        # A busca por tema (que mostra outros formadores) é do coordenador.
+        self.client.force_login(self.coordenador)
 
         resposta = self.client.get(URL, {"tema_id": self.tema.pk})
 
@@ -192,6 +193,26 @@ class HistoricoTelaTests(TestCase):
         for usuario in (self.coordenador, self.usuario_formador):
             self.client.force_login(usuario)
             self.assertEqual(self.client.get(URL).status_code, 200)
+
+    def test_formador_ve_so_o_proprio_historico(self):
+        self.formador.usuario = self.usuario_formador
+        self.formador.save()
+        self.criar_formacao(date(2025, 3, 1), tema=self.tema, formador=self.formador, situacao=Formacao.Situacao.REALIZADA)
+        outro = Formador.objects.create(nome="Carlos", inicio_servico=date(2020, 1, 1))
+        self.criar_formacao(date(2025, 4, 1), tema=self.outro_tema, formador=outro, situacao=Formacao.Situacao.REALIZADA)
+        self.client.force_login(self.usuario_formador)
+
+        # Mesmo pedindo outro formador ou um tema pela URL, só vem o dele.
+        resposta = self.client.get(URL, {"formador_id": outro.pk, "tema_id": self.outro_tema.pk})
+        self.assertContains(resposta, "Temas que já ministrei")
+        self.assertContains(resposta, "Kerigma")
+        self.assertNotContains(resposta, "Oração")
+        self.assertNotContains(resposta, "Carlos")
+        self.assertNotContains(resposta, "Formadores que ministraram um tema")
+
+    def test_formador_sem_vinculo_recebe_orientacao(self):
+        self.client.force_login(self.usuario_formador)
+        self.assertContains(self.client.get(URL), "ainda não está ligado a um cadastro de formador")
 
     def test_menu_dos_dois_perfis_aponta_para_o_historico(self):
         home = reverse("acesso:home")

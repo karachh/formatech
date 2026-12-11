@@ -6,8 +6,10 @@ from . import repositories
 from .models import (
     MENSAGEM_SOBREPOSICAO,
     MENSAGEM_TEMA_REPETIDO,
+    ENCONTROS,
     Ciclo,
     Formador,
+    Indicado,
     Perseverante,
     Tema,
 )
@@ -37,7 +39,7 @@ def editar_ciclo(ciclo_id, nome, inicio, fim):
     """Altera nome e datas (RF002). Ciclo encerrado só aceita mudança no nome."""
     ciclo = repositories.buscar_ciclo(ciclo_id)
     if not ciclo.datas_editaveis and (inicio, fim) != (ciclo.inicio, ciclo.fim):
-        raise ValidationError("Ciclo encerrado: as datas não podem ser alteradas.")
+        raise ValidationError("Turma encerrada: as datas não podem ser alteradas.")
     ciclo.nome, ciclo.inicio, ciclo.fim = (nome or "").strip(), inicio, fim
     return _validar_e_salvar(ciclo)
 
@@ -46,9 +48,39 @@ def encerrar_ciclo(ciclo_id):
     """Encerra um ciclo aberto (RF002)."""
     ciclo = repositories.buscar_ciclo(ciclo_id)
     if ciclo.situacao == Ciclo.Situacao.ENCERRADO:
-        raise ValidationError(f"O ciclo “{ciclo}” já está encerrado.")
+        raise ValidationError(f"A turma “{ciclo}” já está encerrada.")
     ciclo.situacao = Ciclo.Situacao.ENCERRADO
     return repositories.salvar_ciclo(ciclo)
+
+
+def excluir_ciclo(ciclo_id):
+    """Apaga uma turma vazia. Com perseverantes ou formações, recusa e diz o que está vinculado."""
+    # Import local: o cronograma já importa este módulo no topo.
+    from cronograma import services as cronograma
+
+    ciclo = repositories.buscar_ciclo(ciclo_id)
+    vinculos = [
+        _plural(repositories.contar_perseverantes(ciclo.pk), "perseverante", "perseverantes"),
+        # RN002: a formação não guarda a turma; pertence a ela pela data.
+        _plural(cronograma.numero_de_formacoes_do_ciclo(ciclo), "formação", "formações"),
+    ]
+    vinculos = [texto for texto in vinculos if texto]
+    if vinculos:
+        raise ValidationError(
+            f"A turma “{ciclo}” não pode ser excluída: tem {' e '.join(vinculos)}. "
+            "Exclua ou mude esses registros de turma antes."
+        )
+    try:
+        repositories.excluir_ciclo(ciclo)
+    except repositories.TurmaComVinculos:
+        raise ValidationError(f"A turma “{ciclo}” ganhou um perseverante agora há pouco e não foi excluída.")
+    return ciclo
+
+
+def _plural(quantidade, singular, plural):
+    if not quantidade:
+        return ""
+    return f"{quantidade} {singular if quantidade == 1 else plural}"
 
 
 def _validar_e_salvar(ciclo):
@@ -113,21 +145,23 @@ def buscar_formador(formador_id):
     return repositories.buscar_formador(formador_id)
 
 
-def cadastrar_formador(nome, inicio_servico, capacitado, usuario_id=None):
+def cadastrar_formador(nome, inicio_servico, ff1=False, ff2=False, usuario_id=None):
     formador = Formador(
         nome=(nome or "").strip(),
         inicio_servico=inicio_servico,
-        capacitado=capacitado,
+        ff1=ff1,
+        ff2=ff2,
         usuario_id=usuario_id or None,
     )
     return _validar_e_salvar_formador(formador)
 
 
-def editar_formador(formador_id, nome, inicio_servico, capacitado, usuario_id=None):
+def editar_formador(formador_id, nome, inicio_servico, ff1=False, ff2=False, usuario_id=None):
     formador = repositories.buscar_formador(formador_id)
     formador.nome = (nome or "").strip()
     formador.inicio_servico = inicio_servico
-    formador.capacitado = capacitado
+    formador.ff1 = ff1
+    formador.ff2 = ff2
     formador.usuario_id = usuario_id or None
     return _validar_e_salvar_formador(formador)
 
@@ -212,3 +246,50 @@ def _buscar_ciclo_perseverante(ciclo_id):
         return repositories.buscar_ciclo(ciclo_id)
     except (Ciclo.DoesNotExist, TypeError, ValueError):
         raise ValidationError({"ciclo_id": "Selecione um ciclo válido."})
+
+
+# ---------- Nomes para GP ----------
+
+CAMPOS_ENCONTRO = [campo for campo, _ in ENCONTROS]
+
+
+def filtro_de_encontro(valor):
+    """Converte o filtro da tela ("ruah" = fez, "-ruah" = não fez) em (campo, fez). Inválido: sem filtro."""
+    valor = valor or ""
+    campo = valor.lstrip("-")
+    if campo not in CAMPOS_ENCONTRO:
+        return "", True
+    return campo, not valor.startswith("-")
+
+
+def listar_indicados(busca="", encontro=""):
+    campo, fez = filtro_de_encontro(encontro)
+    return repositories.listar_indicados(busca=(busca or "").strip(), encontro=campo, fez=fez)
+
+
+def buscar_indicado(indicado_id):
+    return repositories.buscar_indicado(indicado_id)
+
+
+def cadastrar_indicado(nome, observacoes="", **encontros):
+    indicado = Indicado(nome=(nome or "").strip(), observacoes=(observacoes or "").strip())
+    return _preencher_e_salvar_indicado(indicado, encontros)
+
+
+def editar_indicado(indicado_id, nome, observacoes="", **encontros):
+    indicado = repositories.buscar_indicado(indicado_id)
+    indicado.nome, indicado.observacoes = (nome or "").strip(), (observacoes or "").strip()
+    return _preencher_e_salvar_indicado(indicado, encontros)
+
+
+def _preencher_e_salvar_indicado(indicado, encontros):
+    for campo in CAMPOS_ENCONTRO:
+        setattr(indicado, campo, bool(encontros.get(campo)))
+    indicado.clean_fields()
+    return repositories.salvar_indicado(indicado)
+
+
+def excluir_indicado(indicado_id):
+    indicado = repositories.buscar_indicado(indicado_id)
+    repositories.excluir_indicado(indicado)
+    return indicado

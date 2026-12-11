@@ -41,7 +41,7 @@ def _baixar(request, gerar, tipo, extensao):
         if form.cleaned_data["ciclo"]:
             relatorio = _relatorio_do_formulario(form)
         else:
-            form.add_error("ciclo", "Selecione um ciclo encerrado.")
+            form.add_error("ciclo", "Selecione uma turma encerrada.")
     if relatorio is None:
         return HttpResponseBadRequest("; ".join(form.errors.get("ciclo", [])))
 

@@ -41,7 +41,46 @@ python manage.py runserver        # http://127.0.0.1:8000/
 
 Só o primeiro usuário sai do `createsuperuser`. Os outros são criados pelo coordenador em **Cadastros → Usuários**, e o login de cada formador é ligado ao cadastro dele em **Formadores**.
 
+### Dados de demonstração
+
+Para explorar o sistema sem dados reais, o comando `popular_demo` preenche um banco **vazio** com uma turma fictícia: formadores, perseverantes, formações aos sábados (passadas e futuras), presenças lançadas e nomes para GP. As datas são relativas ao dia em que ele roda.
+
+```bash
+# Um banco separado, só para a demonstração:
+docker compose exec db createdb -U formatech formatech_demo
+# Windows (PowerShell): $env:DB_NAME="formatech_demo"
+export DB_NAME=formatech_demo
+python manage.py migrate
+python manage.py popular_demo          # mostra no fim a senha do login formador.demo
+python manage.py createsuperuser       # seu coordenador nesse banco
+python manage.py runserver
+```
+
+Para voltar ao banco normal, abra um terminal novo (ou apague a variável `DB_NAME`). O comando recusa banco que já tenha turmas, formadores ou nomes para GP, e recusa rodar com `DEBUG=False` sem `--permitir-producao`.
+
 Testes: `python manage.py test`. Para desligar o banco: `docker compose down` (os dados ficam no volume).
+
+## Publicar na internet (Vercel + Neon, plano gratuito)
+
+O site roda na **Vercel** e os dados ficam num PostgreSQL do **Neon**. A Vercel não guarda dados: tudo o que for cadastrado vai para o Neon, e quem abrir o endereço (no computador ou no celular) vê a mesma base.
+
+1. **Projeto:** com o código no GitHub, em vercel.com faça **Add New → Project** e importe o repositório. A Vercel reconhece o Django pelo `manage.py`, usa o Python do `.python-version` e roda o `collectstatic` sozinha.
+2. **Banco:** no projeto, **Storage → Create Database → Neon** (região perto do projeto, ex.: Washington, D.C.). A integração cria a variável `DATABASE_URL` (conexão *pooled*, com `-pooler` no endereço) e também a `DATABASE_URL_UNPOOLED`.
+3. **Variáveis:** em **Settings → Environment Variables**, adicione `SECRET_KEY` (um texto longo e aleatório, ex.: `python -c "import secrets; print(secrets.token_urlsafe(50))"`). Não defina `DEBUG`: sem ela o site roda em modo produção. Depois faça **Redeploy**.
+4. **Migrações e temas:** a Vercel **não** roda `migrate`. Do seu computador, usando a conexão direta (`DATABASE_URL_UNPOOLED`, copiada do painel):
+
+   ```bash
+   # Windows (PowerShell): $env:DATABASE_URL="postgresql://..."
+   export DATABASE_URL="postgresql://..."
+   python manage.py migrate
+   python manage.py carregar_temas
+   python manage.py createsuperuser   # só na primeira vez; perfil: coordenador
+   ```
+
+   **Sempre que uma mudança de modelo for publicada, rode o `migrate` de novo** dessa forma, antes ou logo depois do deploy.
+5. Os formadores são criados pelo coordenador em **Cadastros → Usuários**. Mande para eles o endereço `https://<projeto>.vercel.app`.
+
+Domínio próprio: adicione-o na Vercel e inclua nas variáveis `ALLOWED_HOSTS` (ex.: `formatech.com.br`) e `CSRF_TRUSTED_ORIGINS` (ex.: `https://formatech.com.br`).
 
 ---
 

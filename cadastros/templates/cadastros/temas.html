@@ -1,26 +1,21 @@
 {% extends "core/base.html" %}
+{% load ordenacao %}
 
 {% block titulo %}Temas · FORMATECH{% endblock %}
-{% block cabecalho %}Temas da apostila{% endblock %}
-{% block sub %}<p class="sub">Os temas da apostila contam para a cobertura do ciclo; os opcionais entram no cronograma sem contar.</p>{% endblock %}
+{% block cabecalho %}Temas{% endblock %}
+{% block sub %}<p class="sub">Da apostila e extras.</p>{% endblock %}
 
 {% block conteudo %}
 <div class="grade">
-  <section class="lobo campo col-4" aria-labelledby="t-cad">
-    <h2 id="t-cad"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-mais"/></svg></span>Cadastrar tema</h2>
-    <form method="post" class="formulario">
-      {% csrf_token %}
-      {{ form.as_p }}
-      <div class="acoes"><button type="submit">Salvar</button></div>
-    </form>
-  </section>
-
-  <section class="lobo lago col-8 costa-c" aria-labelledby="t-lista">
-    <h2 id="t-lista"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-livro"/></svg></span>Temas cadastrados</h2>
+  <section class="lobo lago costa-c" aria-labelledby="t-lista">
+    <div class="cabeca">
+      <h2 id="t-lista"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-livro"/></svg></span>Temas cadastrados</h2>
+      <button type="button" class="botao-novo" commandfor="dlg-cad" command="show-modal"><span class="chip"><svg class="i" aria-hidden="true"><use href="#i-mais"/></svg></span>Cadastrar tema</button>
+    </div>
     {% if temas %}
       <div class="tabela-rolo" tabindex="0" role="region" aria-labelledby="t-lista">
         <table>
-          <thead><tr><th scope="col">Nome</th><th scope="col">Tipo</th><th scope="col">Rótulo</th><th scope="col"><span class="so-leitor">Ações</span></th></tr></thead>
+          <thead><tr>{% coluna "nome" "Nome" classe="c-nome" %}{% coluna "tipo" "Tipo" %}{% coluna "rotulo" "Rótulo" %}<th scope="col"><span class="so-leitor">Ações</span></th></tr></thead>
           <tbody>
             {% for tema in temas %}
               <tr>
@@ -38,4 +33,16 @@
     {% endif %}
   </section>
 </div>
+
+<dialog class="dialogo campo" id="dlg-cad" aria-labelledby="t-cad"{% if form.errors %} data-aberto{% endif %}>
+  <div class="dialogo-topo">
+    <h2 id="t-cad"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-mais"/></svg></span>Cadastrar tema</h2>
+    <button type="button" class="cartao-fechar" commandfor="dlg-cad" command="close"><svg class="i" aria-hidden="true"><use href="#i-fechar"/></svg><span class="so-leitor">Fechar</span></button>
+  </div>
+  <form method="post" class="formulario">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <div class="acoes"><button type="submit">Salvar</button></div>
+  </form>
+</dialog>
 {% endblock %}

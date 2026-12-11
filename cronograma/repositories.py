@@ -123,5 +123,26 @@ def listar_trocas_da_formacao(formacao_id):
     )
 
 
+def contar_formacoes_do_ciclo(ciclo):
+    return Formacao.objects.filter(data__range=(ciclo.inicio, ciclo.fim)).count()
+
+
 def contar_trocas_do_ciclo(ciclo):
     return TrocaFormador.objects.filter(formacao__data__range=(ciclo.inicio, ciclo.fim)).count()
+
+
+def listar_formacoes_entre(inicio, fim):
+    """Todas as formações no intervalo, inclusive as canceladas (o calendário mostra todas)."""
+    return list(
+        Formacao.objects.filter(data__range=(inicio, fim))
+        .select_related("tema", "formador")
+        .order_by("data", "id")
+    )
+
+
+def listar_proximas_previstas(hoje, limite):
+    return list(
+        Formacao.objects.filter(data__gte=hoje, situacao=Formacao.Situacao.PREVISTA)
+        .select_related("tema", "formador")
+        .order_by("data", "id")[:limite]
+    )

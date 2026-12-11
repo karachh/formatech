@@ -21,7 +21,7 @@
       <dl class="fatos">
         <div><dt>Temas já ministrados</dt><dd>{% if dados.temas_ministrados %}{{ dados.temas_ministrados|join:", " }}{% else %}Nenhum tema registrado.{% endif %}</dd></div>
       </dl>
-      <p class="resumo depois">Carga no ciclo: {{ dados.carga_formacoes }} formação{{ dados.carga_formacoes|pluralize }}.</p>
+      <p class="resumo depois">Carga na turma: {{ dados.carga_formacoes }} formação{{ dados.carga_formacoes|pluralize }}.</p>
 
       {% if dados.avisos %}
         <div class="avisos">

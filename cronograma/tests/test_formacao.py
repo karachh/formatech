@@ -25,7 +25,7 @@ class ComDados:
         )
         self.tema = Tema.objects.create(nome="Sagrada Tradição", tipo=Tema.Tipo.APOSTILA, rotulo="1")
         self.formador = Formador.objects.create(
-            nome="Ana", inicio_servico=date(2020, 1, 10), capacitado=True
+            nome="Ana", inicio_servico=date(2020, 1, 10), ff1=True
         )
 
     def formacao(self, data, **campos):
@@ -94,7 +94,7 @@ class RepositorioFormacaoTests(ComDados, TestCase):
 
 CICLO = Ciclo(pk=1, nome="2027", inicio=date(2027, 2, 1), fim=date(2027, 12, 15))
 TEMA = Tema(pk=2, nome="Sagrada Tradição", tipo=Tema.Tipo.APOSTILA, rotulo="1")
-FORMADOR = Formador(pk=3, nome="Ana", inicio_servico=date(2020, 1, 10), capacitado=True, ativo=True)
+FORMADOR = Formador(pk=3, nome="Ana", inicio_servico=date(2020, 1, 10), ff1=True, ativo=True)
 
 
 class ServicoFormacaoTests(SimpleTestCase):
@@ -147,7 +147,7 @@ class ServicoFormacaoTests(SimpleTestCase):
 
     def test_formador_inativo_e_recusado(self):
         self.buscar_formador.return_value = Formador(
-            pk=4, nome="Bruno", inicio_servico=date(2020, 1, 10), capacitado=True, ativo=False
+            pk=4, nome="Bruno", inicio_servico=date(2020, 1, 10), ff1=True, ativo=False
         )
 
         with self.assertRaises(ValidationError) as erro:
@@ -204,7 +204,7 @@ class ServicoEscalacaoTests(ComDados, TestCase):
 
     def test_nao_escala_formador_inativo(self):
         inativo = Formador.objects.create(
-            nome="Bruno", inicio_servico=date(2020, 1, 10), capacitado=True, ativo=False
+            nome="Bruno", inicio_servico=date(2020, 1, 10), ff1=True, ativo=False
         )
         formacao = self.formacao(date(2027, 3, 6))
 
@@ -291,7 +291,7 @@ class TelaCronogramaTests(ComoCoordenador, ComDados, TestCase):
 
     def test_formador_inativo_nao_aparece_na_escolha(self):
         Formador.objects.create(
-            nome="Bruno", inicio_servico=date(2020, 1, 10), capacitado=False, ativo=False
+            nome="Bruno", inicio_servico=date(2020, 1, 10), ff1=False, ativo=False
         )
 
         self.assertNotContains(self.client.get(URL), "Bruno")
@@ -316,7 +316,7 @@ class TelaCronogramaTests(ComoCoordenador, ComDados, TestCase):
         self.assertContains(resposta, "Retiro de Carnaval")
 
     def test_edicao_altera_data_tema_e_descricao_mas_nao_o_formador(self):
-        outro = Formador.objects.create(nome="Carla", inicio_servico=date(2021, 3, 1), capacitado=True)
+        outro = Formador.objects.create(nome="Carla", inicio_servico=date(2021, 3, 1), ff1=True)
         formacao = self.formacao(date(2027, 3, 6), tema=self.tema, formador=self.formador)
         url = reverse("cronograma:editar_formacao", args=[formacao.pk])
 
@@ -352,7 +352,7 @@ class TelaCronogramaTests(ComoCoordenador, ComDados, TestCase):
         resposta = self.client.get(url, {"formador_id": self.formador.pk})
 
         self.assertContains(resposta, "Sagrada Tradição")
-        self.assertContains(resposta, "Carga no ciclo: 1 formação.")
+        self.assertContains(resposta, "Carga na turma: 1 formação.")
         self.assertContains(resposta, "Escalar formador")
 
     def test_escalacao_pelo_fluxo_atualiza_cronograma(self):

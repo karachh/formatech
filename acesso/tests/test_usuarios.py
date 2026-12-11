@@ -38,7 +38,7 @@ class UsuariosTests(TestCase):
         self.assertEqual(self.client.post(senha(self.ana)).status_code, 403)
 
     def test_lista_mostra_perfil_e_formador_ligado(self):
-        Formador.objects.create(nome="Ana Souza", inicio_servico=date(2025, 1, 1), capacitado=True, usuario=self.ana)
+        Formador.objects.create(nome="Ana Souza", inicio_servico=date(2025, 1, 1), ff1=True, usuario=self.ana)
         resposta = self.client.get(URL)
         self.assertContains(resposta, "<td>Ana Souza</td>", html=True)
         self.assertContains(resposta, "<td>Coordenador</td>", html=True)

@@ -16,8 +16,9 @@ COORDENADOR = [
         ("Frequência", "presenca:frequencia", "turma", ()),
     ]),
     ("Cadastros", [
-        ("Ciclos", "cadastros:ciclos", "ciclo", ("cadastros:editar_ciclo",)),
+        ("Turmas", "cadastros:ciclos", "ciclo", ("cadastros:editar_ciclo",)),
         ("Perseverantes", "cadastros:perseverantes", "turma", ("cadastros:editar_perseverante",)),
+        ("Nomes para GP", "cadastros:indicados", "convite", ()),
         ("Formadores", "cadastros:formadores", "pessoa", ("cadastros:editar_formador",)),
         ("Temas", "cadastros:temas", "livro", ("cadastros:editar_tema",)),
         ("Usuários", "acesso:usuarios", "chave", ("acesso:editar_usuario", "acesso:redefinir_senha")),
@@ -34,6 +35,11 @@ FORMADOR = [
     (None, [
         ("Início", "acesso:home", "bussola", ()),
         ("Cronograma", "cronograma:meu_cronograma", "mural", ()),
+        ("Frequência", "presenca:frequencia", "turma", ()),
+    ]),
+    ("Consultas", [
+        ("Turmas", "cadastros:ciclos", "ciclo", ()),
+        ("Perseverantes", "cadastros:perseverantes", "turma", ()),
         ("Temas que já ministrei", "cronograma:historico", "historico", ()),
     ]),
 ]

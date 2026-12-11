@@ -8,6 +8,7 @@ from django.views.decorators.http import require_GET, require_POST
 from acesso.decorators import coordenador_required, formador_required
 from cadastros.forms import CicloFiltroForm
 from cadastros.models import Ciclo, Formador, Tema
+from core.ordenacao import ordenar
 
 from . import services
 from .forms import (
@@ -30,7 +31,7 @@ def _ciclo_da_consulta(request):
     try:
         return services.ciclo_do_cronograma(request.GET.get("ciclo") or None)
     except (Ciclo.DoesNotExist, ValueError):
-        raise Http404("Ciclo não encontrado.")
+        raise Http404("Turma não encontrada.")
 
 
 @coordenador_required
@@ -60,7 +61,10 @@ def cronograma(request):
             "form": form,
             "filtro": filtro,
             "ciclo": ciclo,
-            "formacoes": services.listar_formacoes_do_ciclo(ciclo) if ciclo else [],
+            **dict(zip(
+                ("formacoes", "ordem_aplicada"),
+                ordenar(services.listar_formacoes_do_ciclo(ciclo) if ciclo else [], request.GET.get("ordem"), COLUNAS_CRONOGRAMA),
+            )),
             "situacoes": Formacao.Situacao.choices,
         },
     )
@@ -153,8 +157,27 @@ def cobertura(request):
     return render(request, "cronograma/cobertura.html", contexto)
 
 
+COLUNAS_HISTORICO_TEMAS = {"data": lambda formacao: formacao.data, "tema": lambda formacao: formacao.tema.nome}
+COLUNAS_HISTORICO_FORMADORES = {"data": lambda formacao: formacao.data, "formador": lambda formacao: formacao.formador.nome}
+COLUNAS_MEU_CRONOGRAMA = {
+    "data": lambda formacao: formacao.data,
+    "tema": lambda formacao: formacao.titulo,
+    "apostila": lambda formacao: formacao.tema.rotulo if formacao.tema else None,
+    "formador": lambda formacao: formacao.formador.nome if formacao.formador else None,
+    "situacao": lambda formacao: formacao.get_situacao_display(),
+}
+COLUNAS_CRONOGRAMA = {
+    "data": lambda formacao: formacao.data,
+    "tema": lambda formacao: formacao.titulo,
+    "formador": lambda formacao: formacao.formador.nome if formacao.formador else None,
+    "situacao": lambda formacao: formacao.get_situacao_display(),
+}
+
+
 @require_GET
 def historico(request):
+    if not request.user.is_coordenador:
+        return _historico_do_formador(request)
     formadores = services.listar_formadores()
     temas = services.listar_temas()
     formador_form = HistoricoFormadorForm(request.GET or None, formadores=formadores)
@@ -163,20 +186,25 @@ def historico(request):
     tema = None
     historico_temas = None
     historico_formadores = None
+    ordem_temas = ordem_formadores = ""
 
     if formador_form.is_valid() and formador_form.cleaned_data["formador_id"]:
         try:
             formador = services.buscar_formador(formador_form.cleaned_data["formador_id"])
         except Formador.DoesNotExist:
             raise Http404("Formador não encontrado.")
-        historico_temas = services.historico_temas_por_formador(formador.pk)
+        historico_temas, ordem_temas = ordenar(
+            services.historico_temas_por_formador(formador.pk), request.GET.get("ordem"), COLUNAS_HISTORICO_TEMAS
+        )
 
     if tema_form.is_valid() and tema_form.cleaned_data["tema_id"]:
         try:
             tema = services.buscar_tema(tema_form.cleaned_data["tema_id"])
         except Tema.DoesNotExist:
             raise Http404("Tema não encontrado.")
-        historico_formadores = services.historico_formadores_por_tema(tema.pk)
+        historico_formadores, ordem_formadores = ordenar(
+            services.historico_formadores_por_tema(tema.pk), request.GET.get("ordem2"), COLUNAS_HISTORICO_FORMADORES
+        )
 
     return render(
         request,
@@ -188,7 +216,24 @@ def historico(request):
             "tema": tema,
             "historico_temas": historico_temas,
             "historico_formadores": historico_formadores,
+            "ordem_aplicada": ordem_temas,
+            "ordem2_aplicada": ordem_formadores,
         },
+    )
+
+
+def _historico_do_formador(request):
+    """O formador vê só os temas que ele mesmo já ministrou."""
+    formador = services.formador_do_usuario(request.user.pk)
+    historico_temas, ordem = ordenar(
+        services.historico_temas_por_formador(formador.pk) if formador else [],
+        request.GET.get("ordem"),
+        COLUNAS_HISTORICO_TEMAS,
+    )
+    return render(
+        request,
+        "cronograma/historico.html",
+        {"so_o_proprio": True, "formador": formador, "historico_temas": historico_temas, "ordem_aplicada": ordem},
     )
 
 
@@ -204,7 +249,13 @@ def carga(request):
     ciclo = _ciclo_da_consulta(request)
     contexto = {"ciclos": services.listar_ciclos(), "ciclo": ciclo, "carga": None}
     if ciclo is not None:
-        contexto["carga"] = services.carga_por_formador(ciclo)
+        contexto["carga"], contexto["ordem_aplicada"] = ordenar(
+            services.carga_por_formador(ciclo),
+            request.GET.get("ordem"),
+            {"formador": lambda par: par[0].nome, "total": lambda par: par[1]},
+        )
+        # A barra é proporcional ao maior total, qualquer que seja a ordem da tabela.
+        contexto["maior_carga"] = max((total for _, total in contexto["carga"]), default=0)
     return render(request, "cronograma/carga.html", contexto)
 
 
@@ -218,6 +269,8 @@ def meu_cronograma(request):
     ciclo = services.ciclo_do_cronograma(ciclo_id)
     formador = services.formador_do_usuario(request.user.pk)
     formacoes = services.listar_formacoes_do_ciclo(ciclo) if ciclo else []
+    minhas = services.datas_do_formador(formador, formacoes) if formador else []
+    formacoes, ordem = ordenar(formacoes, request.GET.get("ordem"), COLUNAS_MEU_CRONOGRAMA)
     return render(
         request,
         "cronograma/meu_cronograma.html",
@@ -226,7 +279,8 @@ def meu_cronograma(request):
             "ciclo": ciclo,
             "formador": formador,
             "formacoes": formacoes,
-            "minhas": services.datas_do_formador(formador, formacoes) if formador else [],
+            "minhas": minhas,
+            "ordem_aplicada": ordem,
         },
     )
 

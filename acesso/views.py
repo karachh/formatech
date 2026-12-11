@@ -8,6 +8,7 @@ from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from core.ordenacao import ordenar
 from relatorios import services as relatorios
 
 from . import services
@@ -42,7 +43,8 @@ def home(request):
         painel = relatorios.painel_do_coordenador(hoje)
     else:
         painel = relatorios.painel_do_formador(request.user.pk, hoje)
-    return render(request, "acesso/home.html", {"painel": painel, "hoje": hoje})
+    agenda = relatorios.agenda_do_inicio(hoje, request.GET.get("mes"))
+    return render(request, "acesso/home.html", {"painel": painel, "hoje": hoje, "agenda": agenda})
 
 
 @coordenador_required
@@ -56,7 +58,16 @@ def usuarios(request):
         else:
             messages.success(request, f"Usuário “{usuario}” criado.")
             return redirect("acesso:usuarios")
-    return render(request, "acesso/usuarios.html", {"form": form, "usuarios": services.listar_usuarios()})
+    lista, ordem = ordenar(services.listar_usuarios(), request.GET.get("ordem"), COLUNAS_USUARIOS)
+    return render(request, "acesso/usuarios.html", {"form": form, "usuarios": lista, "ordem_aplicada": ordem})
+
+
+COLUNAS_USUARIOS = {
+    "login": lambda usuario: usuario.username,
+    "perfil": lambda usuario: usuario.get_perfil_display(),
+    "situacao": lambda usuario: usuario.is_active,
+    "formador": lambda usuario: next((formador.nome for formador in usuario.formador_set.all()), None),
+}
 
 
 def _buscar_usuario(usuario_id):

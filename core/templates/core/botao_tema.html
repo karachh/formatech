@@ -1,4 +1,4 @@
-<button type="button" class="botao-mata alternar-tema" data-alternar-tema aria-pressed="false" title="Alternar entre tema claro e escuro">
+<button type="button" class="{% if so_icone %}alternar-tema so-icone{% else %}botao-mata alternar-tema{% endif %}" data-alternar-tema aria-pressed="false" title="Alternar entre tema claro e escuro">
   <span class="chip" aria-hidden="true"><svg class="i lua"><use href="#i-lua"/></svg><svg class="i sol"><use href="#i-sol"/></svg></span>
-  <span class="rotulo">Tema escuro</span>
+  {% if not so_icone %}<span class="rotulo">Tema escuro</span>{% endif %}
 </button>

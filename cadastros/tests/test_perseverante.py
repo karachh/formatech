@@ -257,6 +257,31 @@ class TelaPerseverantesTests(ComoCoordenador, TestCase):
         self.assertContains(resposta, "Inativo")
         self.assertNotContains(resposta, outro.nome)
 
+    def test_sem_escolha_abre_na_turma_em_andamento(self):
+        Perseverante.objects.create(nome="Ana", ciclo=self.ciclo)
+        Perseverante.objects.create(nome="Clara", ciclo=self.outro_ciclo)
+
+        with mock.patch("cadastros.views.timezone.localdate", return_value=date(2025, 6, 1)):
+            resposta = self.client.get(URL)
+
+        self.assertEqual(resposta.context["ciclo"], self.ciclo)
+        self.assertEqual(resposta.context["form"]["ciclo_id"].value(), self.ciclo.pk)
+        self.assertContains(resposta, "Ana")
+        self.assertNotContains(resposta, "Clara")
+
+    def test_escolher_outra_turma_prevalece_sobre_a_em_andamento(self):
+        with mock.patch("cadastros.views.timezone.localdate", return_value=date(2025, 6, 1)):
+            resposta = self.client.get(URL, {"ciclo": self.outro_ciclo.pk})
+
+        self.assertEqual(resposta.context["ciclo"], self.outro_ciclo)
+        self.assertEqual(resposta.context["form"]["ciclo_id"].value(), self.outro_ciclo.pk)
+
+    def test_sem_turma_em_andamento_abre_sem_filtro(self):
+        with mock.patch("cadastros.views.timezone.localdate", return_value=date(2030, 1, 1)):
+            resposta = self.client.get(URL)
+
+        self.assertIsNone(resposta.context["ciclo"])
+
     def test_edicao_altera_nome_e_ciclo(self):
         participante = Perseverante.objects.create(nome="Ana", ciclo=self.ciclo)
         url = reverse("cadastros:editar_perseverante", args=[participante.pk])
@@ -332,7 +357,11 @@ class TelaPerseverantesTests(ComoCoordenador, TestCase):
         self.client.force_login(usuario)
         participante = Perseverante.objects.create(nome="Ana", ciclo=self.ciclo)
 
-        self.assertEqual(self.client.get(URL).status_code, 403)
+        # Consulta liberada, só leitura: sem cadastro e sem botões de ação.
+        consulta = self.client.get(URL, {"ciclo": self.ciclo.pk})
+        self.assertContains(consulta, "Ana")
+        self.assertNotContains(consulta, "Cadastrar perseverante")
+        self.assertNotContains(consulta, "Excluir a pedido")
         self.assertEqual(self.postar().status_code, 403)
         self.assertEqual(
             self.client.get(reverse("cadastros:editar_perseverante", args=[participante.pk])).status_code,

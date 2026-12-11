@@ -60,7 +60,7 @@ class AutenticacaoTests(TestCase):
     def test_menu_completo_para_coordenador(self):
         self.client.force_login(self.coordenador)
         resposta = self.client.get(reverse("acesso:home"))
-        for item in ("Cronograma", "Ciclos", "Perseverantes", "Formadores", "Exportação"):
+        for item in ("Cronograma", "Turmas", "Perseverantes", "Formadores", "Exportação"):
             self.assertContains(resposta, item)
 
     def test_menu_reduzido_para_formador(self):
@@ -68,12 +68,18 @@ class AutenticacaoTests(TestCase):
         resposta = self.client.get(reverse("acesso:home"))
         self.assertContains(resposta, "Cronograma")
         self.assertContains(resposta, "Temas que já ministrei")
-        for item in ("Ciclos", "Perseverantes", "Formadores", "Exportação"):
+        for item in ("Turmas", "Perseverantes", "Frequência"):
+            self.assertContains(resposta, item)
+        for item in ("Formadores", "Exportação", "Nomes para GP"):
             self.assertNotContains(resposta, item)
 
-    def test_formador_recebe_403_em_ciclos(self):
+    def test_formador_consulta_turmas_mas_nao_abre_nem_encerra(self):
         self.client.force_login(self.formador)
         resposta = self.client.get(reverse("cadastros:ciclos"))
+        self.assertEqual(resposta.status_code, 200)
+        self.assertNotContains(resposta, "Abrir uma turma")
+        self.assertNotContains(resposta, "Encerrar")
+        resposta = self.client.post(reverse("cadastros:ciclos"), {"nome": "X", "inicio": "2030-01-01", "fim": "2030-12-01"})
         self.assertEqual(resposta.status_code, 403)
 
     def test_coordenador_abre_ciclos(self):

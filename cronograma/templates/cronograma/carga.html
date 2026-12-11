@@ -1,24 +1,25 @@
 {% extends "core/base.html" %}
+{% load ordenacao %}
 
 {% block titulo %}Carga por formador · FORMATECH{% endblock %}
 {% block cabecalho %}Carga de formações por formador{% endblock %}
-{% block sub %}<p class="sub">Quantas formações cada formador ativo já ministrou no ciclo, para distribuir a escala.</p>{% endblock %}
+{% block sub %}<p class="sub">Quantas formações cada formador aplicou na turma.</p>{% endblock %}
 
 {% block conteudo %}
 {% include "cronograma/_filtro_ciclo.html" with selecionado=ciclo.id %}
 
 {% if not ciclo %}
-  <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-filtro"/></svg>Não há ciclo para exibir. Escolha um ciclo.</p>
+  <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-filtro"/></svg>Não há turma para exibir. Escolha uma turma.</p>
 {% else %}
   <section class="lobo lilas" aria-labelledby="t-carga">
     <h2 id="t-carga"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-carga"/></svg></span>{{ ciclo.nome }}</h2>
     {% if carga %}
       <div class="tabela-rolo" tabindex="0" role="region" aria-labelledby="t-carga">
         <table class="tabela-carga">
-          <thead><tr><th scope="col">Formador</th><th scope="col" class="num">Formações ministradas</th><th scope="col"><span class="so-leitor">Proporção</span></th></tr></thead>
+          <thead><tr>{% coluna "formador" "Formador" %}{% coluna "total" "Formações ministradas" classe="num" %}<th scope="col"><span class="so-leitor">Proporção</span></th></tr></thead>
           <tbody>
             {% for formador, total in carga %}
-              <tr><td>{{ formador.nome }}</td><td>{{ total }}</td><td aria-hidden="true"><span class="trilho"><span style="width:{% widthratio total carga.0.1|default:1 100 %}%"></span></span></td></tr>
+              <tr><td>{{ formador.nome }}</td><td>{{ total }}</td><td aria-hidden="true"><span class="trilho"><span style="width:{% widthratio total maior_carga|default:1 100 %}%"></span></span></td></tr>
             {% endfor %}
           </tbody>
         </table>

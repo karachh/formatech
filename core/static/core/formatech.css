@@ -149,8 +149,8 @@ strong, b { font-weight: 700; }
 
 .mata {
   position: sticky; top: 0; height: 100vh; overflow: auto;
-  display: flex; flex-direction: column; gap: 20px;
-  padding: 26px 18px 24px 20px;
+  display: flex; flex-direction: column; gap: 12px;
+  padding: 18px 18px 16px 20px;
   background: var(--mata); color: var(--mata-texto);
   -webkit-mask: var(--costa-b) 0 0 / 100% 100% no-repeat;
   mask: var(--costa-b) 0 0 / 100% 100% no-repeat;
@@ -163,17 +163,17 @@ strong, b { font-weight: 700; }
 }
 .marca svg { width: 30px; height: 30px; stroke-width: 1.7; }
 .menu-grupo { display: flex; flex-direction: column; gap: 2px; }
-.menu-grupo + .menu-grupo { padding-top: 14px; border-top: 1px solid var(--mata-veu); }
-.menu-titulo { font-size: 13px; color: var(--mata-suave); padding: 0 12px 6px; }
+.menu-grupo + .menu-grupo { padding-top: 8px; border-top: 1px solid var(--mata-veu); }
+.menu-titulo { font-size: 13px; color: var(--mata-suave); padding: 0 12px 3px; }
 .menu a {
   display: flex; align-items: center; gap: 10px;
-  padding: 8px 12px; border-radius: 999px;
+  padding: 6px 12px; border-radius: 999px;
   text-decoration: none; font-size: 15px;
   transition: background-color .18s ease;
 }
 .menu a:hover { background: var(--mata-veu); }
 .menu a[aria-current="page"] { background: var(--mata-texto); color: var(--mata); font-weight: 700; }
-.menu-pe { margin-top: auto; display: flex; flex-direction: column; gap: 12px; padding-top: 14px; border-top: 1px solid var(--mata-veu); }
+.menu-pe { margin-top: auto; display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--mata-veu); }
 .quem { display: flex; align-items: center; gap: 10px; padding: 0 6px; font-size: 14.5px; }
 .quem .av {
   width: 34px; height: 34px; border-radius: 50%; flex: none;
@@ -188,7 +188,7 @@ strong, b { font-weight: 700; }
 /* Botão sol/lua e o "Sair": cápsulas claras sobre a mata */
 .botao-mata {
   display: inline-flex; align-items: center; gap: 8px;
-  min-height: 40px; padding: 6px 14px 6px 8px; border-radius: 999px;
+  min-height: 34px; padding: 4px 14px 4px 8px; border-radius: 999px;
   background: var(--mata-veu); color: var(--mata-texto);
   border: 0; font: 600 14px/1 var(--fonte-texto); cursor: pointer;
   transition: background-color .18s ease;
@@ -199,17 +199,35 @@ strong, b { font-weight: 700; }
   background: var(--mata-texto); color: var(--mata);
 }
 .botao-mata .chip svg { width: 16px; height: 16px; }
-.alternar-tema .lua, :root[data-tema="escuro"] .alternar-tema .sol { display: block; }
-.alternar-tema .sol, :root[data-tema="escuro"] .alternar-tema .lua { display: none; }
-.alternar-tema .chip svg { transition: transform .4s var(--curva); }
-.alternar-tema:hover .chip svg { transform: rotate(-20deg); }
+/* Lua e sol ficam empilhados: na troca, um gira e some enquanto o outro gira e nasce. */
+.alternar-tema .chip { display: grid; place-items: center; transition: transform .4s var(--curva); }
+.alternar-tema .chip svg {
+  grid-area: 1 / 1;
+  transition: transform .6s var(--curva), opacity .35s ease;
+}
+.alternar-tema .lua, :root[data-tema="escuro"] .alternar-tema .sol { opacity: 1; transform: rotate(0) scale(1); }
+.alternar-tema .sol { opacity: 0; transform: rotate(-120deg) scale(.3); }
+:root[data-tema="escuro"] .alternar-tema .lua { opacity: 0; transform: rotate(120deg) scale(.3); }
+.alternar-tema:hover .chip { transform: rotate(-20deg); }
+
+/* Variante só com o ícone (tela de login): sem cápsula, sem texto. */
+.alternar-tema.so-icone {
+  width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%;
+  display: grid; place-items: center;
+  background: none; color: var(--mata-texto); cursor: pointer;
+}
+.alternar-tema.so-icone:focus-visible { outline-color: var(--mata-texto); border-radius: 50%; }
+.alternar-tema.so-icone .chip { width: auto; height: auto; background: none; }
+.alternar-tema.so-icone .chip svg { width: 26px; height: 26px; }
 .form-sair { margin: 0; }
 
 /* Barra do celular */
 .barra-movel { display: none; }
 
 main { padding: 28px clamp(16px, 3vw, 40px) 32px; min-width: 0; }
-.conteudo { max-width: 1320px; }
+/* Coluna que ocupa a altura da tela: o rodapé fica sempre no pé, mesmo com pouco conteúdo. */
+.conteudo { max-width: 1320px; min-height: calc(100vh - 60px); display: flex; flex-direction: column; }
+.conteudo > .rodape { margin-top: auto; padding-top: 28px; }
 
 .topo {
   display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
@@ -245,11 +263,18 @@ main { padding: 28px clamp(16px, 3vw, 40px) 32px; min-width: 0; }
   padding: clamp(24px, 2.6vw, 36px) clamp(20px, 2.6vw, 36px);
   border-radius: var(--raio);
   background: var(--superficie);
-  -webkit-mask: var(--costa-a) 0 0 / 100% 100% no-repeat;
-  mask: var(--costa-a) 0 0 / 100% 100% no-repeat;
+  /* A margem ondulada é desenhada só no topo e no pé, com altura fixa, e o miolo é reto.
+     Esticada no bloco inteiro, a onda crescia com a altura e cortava o título dos blocos longos. */
+  --costa: var(--costa-a);
+  --mascara:
+    var(--costa) top / 100% min(100%, 360px) no-repeat,
+    var(--costa) bottom / 100% min(100%, 360px) no-repeat,
+    linear-gradient(#000 0 0) center / 98.4% max(0px, calc(100% - 240px)) no-repeat;
+  -webkit-mask: var(--mascara);
+  mask: var(--mascara);
 }
-.lobo.costa-b { -webkit-mask-image: var(--costa-b); mask-image: var(--costa-b); }
-.lobo.costa-c { -webkit-mask-image: var(--costa-c); mask-image: var(--costa-c); }
+.lobo.costa-b { --costa: var(--costa-b); }
+.lobo.costa-c { --costa: var(--costa-c); }
 .lobo + .lobo { margin-top: 12px; }
 .grade > .lobo + .lobo { margin-top: 0; }
 .tenda { background: var(--tenda); }
@@ -572,6 +597,7 @@ h2.tema { display: block; font-size: clamp(36px, 4.2vw, 60px); line-height: .98;
 .login h1 { font-size: 34px; line-height: 1.05; letter-spacing: -.02em; margin-bottom: 6px; }
 .login .sub { color: var(--tinta-2); margin-bottom: 22px; }
 .login button { width: 100%; }
+.login button.so-icone { width: 44px; }
 .login .rodape-login { display: flex; justify-content: center; }
 
 /* Exportação */
@@ -661,3 +687,259 @@ h2.tema { display: block; font-size: clamp(36px, 4.2vw, 60px); line-height: .98;
 .tabela-carga td:last-child { width: 40%; }
 .tabela-carga .trilho { display: block; }
 .grade.depois { margin-top: 12px; }
+
+/* ---------- Ordenar pela coluna ---------- */
+.ordenar {
+  display: inline-flex; align-items: center; gap: 5px;
+  margin: -4px -8px; padding: 4px 8px; border-radius: 999px;
+  color: inherit; text-decoration: none; white-space: nowrap;
+  transition: background-color .15s ease, color .15s ease;
+}
+.ordenar svg { width: 14px; height: 14px; opacity: .45; transition: opacity .15s ease, transform .25s var(--curva); }
+.ordenar:hover { background: var(--veu-forte); color: var(--tinta); }
+.ordenar:hover svg { opacity: 1; }
+th[aria-sort="ascending"], th[aria-sort="descending"] { color: var(--tinta); }
+.ordenar.crescente svg, .ordenar.decrescente svg { opacity: 1; stroke-width: 2.4; }
+th.num .ordenar, th.c-encontro .ordenar { justify-content: center; }
+
+/* ---------- Nomes para GP ---------- */
+.contador { font-size: 14.5px; color: var(--tinta-2); }
+.limpar { font-size: 14.5px; font-weight: 600; padding: 6px 4px; }
+.filtro .acoes { align-self: flex-end; }
+
+/* O "adicionar" tem o mesmo formato de uma linha da lista: nome, encontros, observações. */
+.formulario.form-gp {
+  max-width: none; display: grid; align-items: end; gap: 14px 20px;
+  grid-template-columns: minmax(200px, 1fr) auto minmax(220px, 1.4fr) auto;
+}
+.formulario.form-gp > ul.errorlist { grid-column: 1 / -1; }
+.form-gp textarea { min-height: 46px; field-sizing: content; max-height: 180px; resize: none; }
+.encontros { border: 0; padding: 0; margin: 0; min-width: 0; }
+.encontros legend { padding: 0; margin-bottom: 6px; font-weight: 700; font-size: 14.5px; }
+.pilulas { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Pílula de marcar: o checkbox real fica por cima, invisível; a pílula mostra o estado. */
+.marcar {
+  position: relative; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 44px; padding: 6px 16px 6px 7px; border-radius: 999px;
+  background: var(--veu-forte); color: var(--tinta);
+  font: 700 14px/1 var(--fonte-titulo); letter-spacing: .05em;
+  cursor: pointer; user-select: none;
+  transition: background-color .18s ease, color .18s ease, box-shadow .18s ease;
+}
+.marcar input[type="checkbox"] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.marcar .marca-ok {
+  width: 30px; height: 30px; border-radius: 50%; flex: none;
+  display: grid; place-items: center; color: transparent;
+  box-shadow: inset 0 0 0 2px var(--linha);
+  transition: background-color .18s ease, color .18s ease, transform .3s var(--curva);
+}
+.marcar .marca-ok svg { width: 16px; height: 16px; stroke-width: 2.6; }
+.marcar:hover { box-shadow: inset 0 0 0 2px var(--tinta); }
+.marcar:has(input:checked) { background: var(--campo-forte); color: var(--campo-forte-texto); }
+.marcar:has(input:checked) .marca-ok { background: var(--campo-forte-texto); color: var(--campo-forte); box-shadow: none; transform: rotate(-8deg); }
+.marcar:has(input:focus-visible) { outline: 3px solid var(--foco); outline-offset: 2px; }
+.marcar.compacta { padding: 6px; }
+.marcar.compacta .nome-encontro {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+/* Campos dentro da linha da tabela: parecem texto até receberem o toque. */
+.tabela-gp input.campo-linha:not([type="checkbox"]), .tabela-gp textarea.campo-linha {
+  width: 100%; min-height: 40px; padding: 7px 10px;
+  border: 2px solid transparent; border-radius: 12px;
+  background: transparent; color: var(--tinta); font: 500 15px/1.35 var(--fonte-texto);
+}
+.tabela-gp input.campo-linha.nome-linha { font: 650 16px/1.3 var(--fonte-titulo); }
+textarea.campo-linha { field-sizing: content; resize: none; max-height: 160px; display: block; }
+.tabela-gp input.campo-linha:not([type="checkbox"]):hover, .tabela-gp textarea.campo-linha:hover { border-color: var(--linha); background: var(--veu); }
+.tabela-gp input.campo-linha:not([type="checkbox"]):focus-visible, .tabela-gp textarea.campo-linha:focus-visible { border-color: var(--tinta); background: var(--superficie); }
+.tabela-gp { min-width: 760px; }
+.tabela-gp td { padding: 8px 6px; }
+.tabela-gp td.c-encontro, .tabela-gp th.c-encontro { width: 1%; text-align: center; }
+.tabela-gp .c-nome { min-width: 190px; }
+.tabela-gp .c-obs { min-width: 220px; width: 40%; }
+.tabela-gp .c-acoes .acoes-linha { flex-wrap: nowrap; justify-content: flex-end; }
+
+/* ---------- Tela inicial: calendário + próximas formações ---------- */
+.agenda > .calendario, .agenda > .proximas { scroll-margin-top: 16px; }
+.cal-nav { display: flex; align-items: center; gap: 6px; }
+.cal-seta {
+  width: 44px; height: 44px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--veu-forte); color: var(--tinta);
+  transition: background-color .18s ease, box-shadow .18s ease;
+}
+.cal-seta:hover { box-shadow: inset 0 0 0 2px var(--tinta); }
+.cal-seta svg { width: 20px; height: 20px; stroke-width: 2.2; }
+.cal-hoje { font-size: 14.5px; font-weight: 700; padding: 8px 10px; }
+
+table.cal { border-collapse: separate; border-spacing: 5px; margin: 0 -5px; table-layout: fixed; font-size: 14px; }
+.cal th { text-align: center; padding: 2px 0 4px; font-size: 13px; }
+.cal th abbr { text-decoration: none; }
+.cal tbody tr:hover { background: none; }
+.cal td {
+  height: 96px; padding: 6px; vertical-align: top;
+  border: 0; border-radius: 14px; background: var(--veu);
+}
+.cal td.fora { background: transparent; box-shadow: inset 0 0 0 1.5px var(--linha); }
+.cal td.fora .cal-num { color: var(--tinta-2); }
+.cal-num {
+  display: grid; place-items: center; width: 28px; height: 28px; margin: -2px 0 4px -2px;
+  border-radius: 50%; font: 650 14px/1 var(--fonte-titulo);
+}
+.cal td.hoje { background: var(--veu-forte); box-shadow: inset 0 0 0 2px var(--tinta); }
+.cal td.hoje .cal-num { background: var(--acao); color: var(--acao-texto); }
+
+/* Etiqueta da formação no dia: a cor é a situação (prevista, realizada, cancelada, sua). */
+button.cal-evento {
+  display: flex; width: 100%; min-height: 26px; margin-top: 3px; padding: 4px 8px;
+  justify-content: flex-start; border-radius: 8px;
+  background: var(--lago-forte); color: var(--chao);
+  font: 650 12.5px/1.2 var(--fonte-texto); letter-spacing: 0; text-align: left;
+  transition: transform .2s var(--curva), box-shadow .2s ease;
+}
+button.cal-evento:hover { background: var(--lago-forte); transform: translateY(-1px); box-shadow: 0 6px 14px -8px rgba(22, 34, 27, .6); }
+.cal-titulo { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+button.cal-evento.realizada, button.cal-evento.realizada:hover { background: var(--campo-forte); color: var(--campo-forte-texto); }
+button.cal-evento.cancelada, button.cal-evento.cancelada:hover { background: transparent; color: var(--tinta-2); box-shadow: inset 0 0 0 1.5px var(--tinta-2); }
+button.cal-evento.cancelada .cal-titulo { text-decoration: line-through; }
+button.cal-evento.minha, button.cal-evento.minha:hover { background: var(--tenda-forte); color: var(--tenda-forte-texto); }
+
+.cal-legenda { margin-top: 12px; }
+.cal-legenda i { border: 0; border-radius: 4px; width: 14px; height: 10px; }
+.cal-legenda i.prevista { background: var(--lago-forte); }
+.cal-legenda i.realizada { background: var(--campo-forte); }
+.cal-legenda i.cancelada { box-shadow: inset 0 0 0 1.5px var(--tinta-2); }
+.cal-legenda i.minha { background: var(--tenda-forte); }
+
+.proximas { display: flex; flex-direction: column; }
+.proximas-lista { list-style: none; padding: 0; margin: 0 -4px; flex: 1 1 auto; min-height: 0; overflow: auto; }
+.proximas-lista li {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: start;
+  padding: 13px 4px; border-top: 1px solid var(--linha);
+}
+.proximas-lista li:first-child { border-top: 0; padding-top: 2px; }
+.data-bloco {
+  width: 54px; padding: 7px 0 8px; border-radius: 16px;
+  display: flex; flex-direction: column; align-items: center;
+  background: var(--lago); color: var(--lago-forte); line-height: 1;
+}
+.data-bloco .dia { font: 750 23px/1 var(--fonte-titulo); letter-spacing: -.02em; }
+.data-bloco .mes { margin-top: 4px; font-size: 12.5px; font-weight: 700; }
+.proximas-lista li:first-child .data-bloco { background: var(--acao); color: var(--acao-texto); }
+.proximas-lista li.minha .data-bloco { background: var(--tenda-forte); color: var(--tenda-forte-texto); }
+.quando-curto { font-size: 13.5px; color: var(--tinta-2); }
+.proxima-titulo { margin-top: 1px; font: 650 17px/1.25 var(--fonte-titulo); }
+.proxima-detalhe { margin-top: 3px; font-size: 14px; color: var(--tinta-2); }
+.proximas-ver { align-self: flex-start; margin-top: 14px; }
+
+/* Lado a lado, o quadro das próximas acompanha a altura do calendário e rola por dentro. */
+@media (min-width: 1181px) {
+  .agenda > .proximas { contain: size; }
+}
+
+/* Cartão da formação: abre por cima da tela (popover nativo, sem JavaScript). */
+.cartao-formacao {
+  inset: 0; margin: auto; width: min(440px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto;
+  padding: 24px 26px 26px; border: 0; border-radius: 28px;
+  background: var(--tenda); color: var(--tinta); box-shadow: var(--sombra);
+  opacity: 1; transform: none;
+  transition: opacity .22s ease, transform .4s var(--curva), overlay .4s allow-discrete, display .4s allow-discrete;
+}
+.cartao-formacao:not(:popover-open) { opacity: 0; transform: translateY(8px) scale(.97); }
+@starting-style {
+  .cartao-formacao:popover-open { opacity: 0; transform: translateY(14px) scale(.96); }
+}
+.cartao-formacao::backdrop { background: rgba(10, 22, 16, .42); }
+.cartao-formacao.realizada { background: var(--campo); }
+.cartao-formacao.cancelada { background: var(--superficie); }
+.cartao-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.cartao-quando { padding-top: 8px; font: 650 16px/1.3 var(--fonte-titulo); color: var(--tenda-forte); }
+.cartao-formacao.realizada .cartao-quando { color: var(--campo-forte); }
+.cartao-formacao.cancelada .cartao-quando { color: var(--tinta-2); }
+button.cartao-fechar {
+  width: 40px; height: 40px; min-height: 40px; padding: 0; flex: none; border-radius: 50%;
+  background: var(--veu-forte); color: var(--tinta);
+}
+button.cartao-fechar:hover { background: var(--veu-forte); box-shadow: inset 0 0 0 2px var(--tinta); }
+.cartao-formacao h3 { margin: 6px 0 18px; font-size: clamp(24px, 5vw, 30px); line-height: 1.05; letter-spacing: -.02em; font-weight: 750; }
+.cartao-formacao .fatos { margin-bottom: 18px; }
+.cartao-formacao .fatos dd { font-size: 16.5px; }
+.cartao-desc { margin: -6px 0 18px; color: var(--tinta-2); }
+.cartao-formacao .acoes { gap: 8px; }
+
+@media (max-width: 1180px) {
+  .formulario.form-gp { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .form-gp .encontros { grid-column: 1 / -1; grid-row: 2; }
+  .form-gp .form-gp-obs { grid-column: 1 / -1; }
+}
+
+@media (max-width: 880px) {
+  .formulario.form-gp { grid-template-columns: minmax(0, 1fr); }
+  .form-gp .encontros { grid-row: auto; }
+  .form-gp .acoes button { width: 100%; }
+
+  /* Lista de nomes vira cartões: os títulos das colunas viram pílulas de ordenar. */
+  .tabela-cartoes { margin: 0; padding: 0; overflow: visible; }
+  .tabela-cartoes table { min-width: 0; }
+  .tabela-cartoes thead tr { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 6px; }
+  .tabela-cartoes thead th, .tabela-gp th.c-encontro { padding: 0; width: auto; }
+  .tabela-cartoes thead th:last-child { display: none; }
+  .tabela-cartoes thead .ordenar { margin: 0; padding: 7px 12px; min-height: 36px; background: var(--veu); }
+  .tabela-cartoes tbody tr { display: flex; flex-wrap: wrap; gap: 6px; padding: 14px 0; border-top: 1px solid var(--linha); }
+  .tabela-cartoes tbody tr:hover { background: none; }
+  .tabela-cartoes td { display: block; border: 0; padding: 0; }
+  .tabela-cartoes td.c-nome, .tabela-cartoes td.c-obs, .tabela-cartoes td.c-acoes { flex-basis: 100%; width: auto; min-width: 0; }
+  .tabela-cartoes td.c-encontro { width: auto; }
+  .tabela-cartoes .marcar.compacta { padding-right: 14px; }
+  .tabela-cartoes .marcar.compacta .nome-encontro { position: static; width: auto; height: auto; clip: auto; }
+  .tabela-cartoes .c-acoes .acoes-linha { justify-content: flex-start; }
+
+  /* Calendário no celular: os dias mostram só as marcas coloridas, ainda tocáveis. */
+  table.cal { border-spacing: 3px; margin: 0 -3px; }
+  .cal th { font-size: 12px; }
+  .cal td { height: 62px; padding: 3px; border-radius: 10px; }
+  .cal-num { width: 24px; height: 24px; margin: 0 auto 2px; font-size: 12.5px; }
+  button.cal-evento { min-height: 22px; padding: 0; border-radius: 6px; }
+  .cal-titulo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .cal-nav { gap: 4px; }
+}
+
+/* ---------- Cadastro em pop-up ---------- */
+/* As telas de cadastro mostram a lista na largura toda; o formulário abre por cima, no meio da tela. */
+.cabeca-acoes { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; }
+button.botao-novo { padding: 5px 20px 5px 6px; }
+.botao-novo .chip {
+  width: 32px; height: 32px; border-radius: 50%; flex: none;
+  display: grid; place-items: center;
+  background: var(--acao-texto); color: var(--acao);
+  transition: transform .3s var(--curva);
+}
+.botao-novo .chip svg { width: 16px; height: 16px; stroke-width: 2.4; }
+.botao-novo:hover .chip { transform: rotate(90deg); }
+.tabela-rolo th.c-nome { min-width: 200px; }
+
+.dialogo {
+  inset: 0; margin: auto; width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto;
+  padding: 24px 28px 28px; border: 0; border-radius: 28px;
+  color: var(--tinta); box-shadow: var(--sombra);
+  opacity: 1; transform: none;
+  transition: opacity .22s ease, transform .4s var(--curva), overlay .4s allow-discrete, display .4s allow-discrete;
+}
+.dialogo:not([open]) { opacity: 0; transform: translateY(8px) scale(.97); }
+@starting-style {
+  .dialogo[open] { opacity: 0; transform: translateY(14px) scale(.96); }
+}
+.dialogo::backdrop { background: rgba(10, 22, 16, .42); }
+.dialogo-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+.dialogo h2 { font-size: 22px; line-height: 1.12; letter-spacing: -.01em; display: flex; align-items: center; gap: 10px; margin: 0; }
+.dialogo .formulario { max-width: none; }
+.dialogo .acoes { justify-content: flex-end; }
+/* O "Adicionar nome" é largo na página; no pop-up, um campo embaixo do outro. */
+.dialogo .formulario.form-gp { grid-template-columns: minmax(0, 1fr); }
+.dialogo .form-gp .encontros, .dialogo .form-gp .form-gp-obs { grid-row: auto; grid-column: auto; }
+@media (max-width: 880px) {
+  .dialogo { padding: 20px 20px 22px; }
+  .dialogo .acoes button { width: 100%; }
+}

@@ -13,7 +13,7 @@ from cronograma.models import Formacao, TrocaFormador
 class TrocaServicoTests(TestCase):
     def setUp(self):
         self.ciclo = Ciclo.objects.create(nome="2027", inicio=date(2027, 1, 1), fim=date(2027, 12, 31))
-        mk = lambda n: Formador.objects.create(nome=n, inicio_servico=date(2020, 1, 1), capacitado=True)
+        mk = lambda n: Formador.objects.create(nome=n, inicio_servico=date(2020, 1, 1), ff1=True)
         self.ana, self.bia, self.caio = mk("Ana"), mk("Bia"), mk("Caio")
         self.f = Formacao.objects.create(data=date(2027, 3, 10), formador=self.ana)
 
@@ -61,8 +61,8 @@ class TrocaServicoTests(TestCase):
 class TrocaTelaTests(TestCase):
     def setUp(self):
         Ciclo.objects.create(nome="2027", inicio=date(2027, 1, 1), fim=date(2027, 12, 31))
-        self.ana = Formador.objects.create(nome="Ana", inicio_servico=date(2020, 1, 1), capacitado=True)
-        self.bia = Formador.objects.create(nome="Bia", inicio_servico=date(2020, 1, 1), capacitado=True)
+        self.ana = Formador.objects.create(nome="Ana", inicio_servico=date(2020, 1, 1), ff1=True)
+        self.bia = Formador.objects.create(nome="Bia", inicio_servico=date(2020, 1, 1), ff1=True)
         self.f = Formacao.objects.create(data=date(2027, 3, 10), formador=self.ana)
         self.url = reverse("cronograma:trocar_formador", args=[self.f.pk])
 

@@ -1,8 +1,9 @@
 {% extends "core/base.html" %}
+{% load ordenacao %}
 
 {% block titulo %}Frequência · FORMATECH{% endblock %}
 {% block cabecalho %}Frequência dos perseverantes{% endblock %}
-{% block sub %}<p class="sub">Presenças de cada perseverante no ciclo. Formações canceladas não entram na conta.</p>{% endblock %}
+{% block sub %}<p class="sub">Presenças de cada perseverante na turma.</p>{% endblock %}
 
 {% block conteudo %}
 {% include "cronograma/_filtro_ciclo.html" with selecionado=ciclo_id %}
@@ -12,7 +13,7 @@
   {% if linhas %}
     <div class="tabela-rolo" tabindex="0" role="region" aria-labelledby="t-freq">
       <table>
-        <thead><tr><th scope="col">Perseverante</th><th scope="col">Presente</th><th scope="col">Ausente</th><th scope="col">Justificado</th></tr></thead>
+        <thead><tr>{% coluna "perseverante" "Perseverante" %}{% coluna "presente" "Presente" %}{% coluna "ausente" "Ausente" %}{% coluna "justificado" "Justificado" %}</tr></thead>
         <tbody>
           {% for p, f in linhas %}
             <tr><td>{{ p.nome }}</td><td>{{ f.presente }}</td><td>{{ f.ausente }}</td><td>{{ f.justificado }}</td></tr>
@@ -21,7 +22,7 @@
       </table>
     </div>
   {% else %}
-    <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhum perseverante neste ciclo.</p>
+    <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhum perseverante nesta turma.</p>
   {% endif %}
 </section>
 {% endblock %}

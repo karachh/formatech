@@ -16,10 +16,10 @@ URL = reverse("cadastros:formadores")
 class RepositorioFormadorTests(TestCase):
     def setUp(self):
         self.ativo = Formador.objects.create(
-            nome="Ana", inicio_servico=date(2025, 1, 10), capacitado=True
+            nome="Ana", inicio_servico=date(2025, 1, 10), ff1=True
         )
         self.inativo = Formador.objects.create(
-            nome="Bruno", inicio_servico=date(2024, 5, 2), capacitado=False, ativo=False
+            nome="Bruno", inicio_servico=date(2024, 5, 2), ff1=False, ativo=False
         )
 
     def test_lista_formadores_ativos_e_inativos_por_nome(self):
@@ -33,7 +33,7 @@ class RepositorioFormadorTests(TestCase):
             repositories.buscar_formador(999_999)
 
     def test_salva_formador(self):
-        formador = Formador(nome="Carla", inicio_servico=date(2026, 2, 1), capacitado=False)
+        formador = Formador(nome="Carla", inicio_servico=date(2026, 2, 1), ff1=False)
         repositories.salvar_formador(formador)
         self.assertIsNotNone(formador.pk)
         self.assertTrue(formador.ativo)
@@ -67,7 +67,7 @@ class ServicoFormadorTests(SimpleTestCase):
             pk=1,
             nome="Ana",
             inicio_servico=date(2025, 1, 10),
-            capacitado=False,
+            ff1=False,
             ativo=False,
         )
         buscar.return_value = formador
@@ -76,7 +76,7 @@ class ServicoFormadorTests(SimpleTestCase):
 
         salvar.assert_called_once_with(formador)
         self.assertEqual(editado.nome, "Ana Silva")
-        self.assertTrue(editado.capacitado)
+        self.assertTrue(editado.ff1)
         self.assertFalse(editado.ativo)
 
     @mock.patch(
@@ -89,7 +89,7 @@ class ServicoFormadorTests(SimpleTestCase):
             pk=1,
             nome="Ana",
             inicio_servico=date(2025, 1, 10),
-            capacitado=True,
+            ff1=True,
         )
         buscar.return_value = formador
 
@@ -105,7 +105,7 @@ class ServicoFormadorTests(SimpleTestCase):
             pk=1,
             nome="Ana",
             inicio_servico=date(2025, 1, 10),
-            capacitado=True,
+            ff1=True,
             ativo=False,
         )
         buscar.return_value = formador
@@ -117,10 +117,10 @@ class ServicoFormadorTests(SimpleTestCase):
 
 
 class TelaFormadoresTests(ComoCoordenador, TestCase):
-    def postar(self, nome="Ana", inicio_servico="2025-01-10", capacitado="on"):
+    def postar(self, nome="Ana", inicio_servico="2025-01-10", ff1="on"):
         return self.client.post(
             URL,
-            {"nome": nome, "inicio_servico": inicio_servico, "capacitado": capacitado},
+            {"nome": nome, "inicio_servico": inicio_servico, "ff1": ff1},
             follow=True,
         )
 
@@ -135,13 +135,13 @@ class TelaFormadoresTests(ComoCoordenador, TestCase):
         self.assertContains(resposta, "Ativo")
         formador = Formador.objects.get(nome="Ana")
         self.assertTrue(formador.ativo)
-        self.assertTrue(formador.capacitado)
+        self.assertTrue(formador.ff1)
 
     def test_cadastro_com_capacitacao_desmarcada_salva_false(self):
-        resposta = self.postar(capacitado="")
+        resposta = self.postar(ff1="")
 
         self.assertRedirects(resposta, URL)
-        self.assertFalse(Formador.objects.get(nome="Ana").capacitado)
+        self.assertFalse(Formador.objects.get(nome="Ana").ff1)
 
     def test_data_de_inicio_obrigatoria_na_tela(self):
         resposta = self.postar(inicio_servico="")
@@ -154,7 +154,7 @@ class TelaFormadoresTests(ComoCoordenador, TestCase):
         inativo = Formador.objects.create(
             nome="Bruno",
             inicio_servico=date(2024, 5, 2),
-            capacitado=False,
+            ff1=False,
             ativo=False,
         )
 
@@ -170,14 +170,14 @@ class TelaFormadoresTests(ComoCoordenador, TestCase):
         formador = Formador.objects.create(
             nome="Ana",
             inicio_servico=date(2025, 1, 10),
-            capacitado=False,
+            ff1=False,
             ativo=False,
         )
         url = reverse("cadastros:editar_formador", args=[formador.pk])
 
         resposta = self.client.post(
             url,
-            {"nome": "Ana Silva", "inicio_servico": "2025-02-01", "capacitado": "on"},
+            {"nome": "Ana Silva", "inicio_servico": "2025-02-01", "ff1": "on"},
             follow=True,
         )
 
@@ -185,14 +185,14 @@ class TelaFormadoresTests(ComoCoordenador, TestCase):
         formador.refresh_from_db()
         self.assertEqual(formador.nome, "Ana Silva")
         self.assertEqual(formador.inicio_servico, date(2025, 2, 1))
-        self.assertTrue(formador.capacitado)
+        self.assertTrue(formador.ff1)
         self.assertFalse(formador.ativo)
 
     def test_inativar_por_post_preserva_registro(self):
         formador = Formador.objects.create(
             nome="Ana",
             inicio_servico=date(2025, 1, 10),
-            capacitado=True,
+            ff1=True,
         )
         url = reverse("cadastros:inativar_formador", args=[formador.pk])
 
@@ -208,7 +208,7 @@ class TelaFormadoresTests(ComoCoordenador, TestCase):
         formador = Formador.objects.create(
             nome="Ana",
             inicio_servico=date(2025, 1, 10),
-            capacitado=True,
+            ff1=True,
         )
         url = reverse("cadastros:inativar_formador", args=[formador.pk])
 
@@ -228,7 +228,7 @@ class TelaFormadoresTests(ComoCoordenador, TestCase):
         formador = Formador.objects.create(
             nome="Ana",
             inicio_servico=date(2025, 1, 10),
-            capacitado=True,
+            ff1=True,
         )
 
         self.assertEqual(self.client.get(URL).status_code, 403)
@@ -249,7 +249,7 @@ class TelaFormadoresTests(ComoCoordenador, TestCase):
         formador = Formador.objects.create(
             nome="Ana",
             inicio_servico=date(2025, 1, 10),
-            capacitado=True,
+            ff1=True,
         )
         self.client.logout()
 
@@ -282,7 +282,7 @@ class VinculoDeUsuarioTests(ComoCoordenador, TestCase):
         self.login_ana = Usuario.objects.create_user(username="ana", password="x", perfil=Usuario.Perfil.FORMADOR)
 
     def postar(self, url=URL, nome="Ana", usuario_id=""):
-        dados = {"nome": nome, "inicio_servico": "2025-01-10", "capacitado": "on", "usuario_id": usuario_id}
+        dados = {"nome": nome, "inicio_servico": "2025-01-10", "ff1": "on", "usuario_id": usuario_id}
         return self.client.post(url, dados, follow=True)
 
     def test_cadastro_vincula_o_usuario_e_a_lista_mostra(self):
@@ -312,7 +312,7 @@ class VinculoDeUsuarioTests(ComoCoordenador, TestCase):
         self.assertEqual(Formador.objects.count(), 1)
 
     def test_edicao_vincula_e_desvincula(self):
-        formador = Formador.objects.create(nome="Ana", inicio_servico=date(2025, 1, 10), capacitado=True)
+        formador = Formador.objects.create(nome="Ana", inicio_servico=date(2025, 1, 10), ff1=True)
         url = reverse("cadastros:editar_formador", args=[formador.pk])
 
         self.postar(url, usuario_id=self.login_ana.pk)

@@ -1,3 +1,5 @@
+import calendar
+
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 
@@ -8,7 +10,7 @@ from . import avisos, repositories
 from .exportacao import ExportadorTexto
 from .models import Formacao
 
-MENSAGEM_SEM_CICLO = "Não há ciclo cadastrado para esta data."
+MENSAGEM_SEM_CICLO = "Não há turma cadastrada para esta data."
 
 
 def listar_ciclos():
@@ -264,5 +266,56 @@ def trocas_da_formacao(formacao_id):
     return repositories.listar_trocas_da_formacao(formacao_id)
 
 
+def numero_de_formacoes_do_ciclo(ciclo):
+    return repositories.contar_formacoes_do_ciclo(ciclo)
+
+
 def numero_de_trocas_do_ciclo(ciclo):
     return repositories.contar_trocas_do_ciclo(ciclo)
+
+
+# ---------- Calendário e próximas formações (tela inicial) ----------
+
+DIAS_DA_SEMANA = [("dom", "domingo"), ("seg", "segunda-feira"), ("ter", "terça-feira"), ("qua", "quarta-feira"),
+                  ("qui", "quinta-feira"), ("sex", "sexta-feira"), ("sáb", "sábado")]
+
+
+def _mes_vizinho(ano, mes, passo):
+    indice = ano * 12 + (mes - 1) + passo
+    return indice // 12, indice % 12 + 1
+
+
+def calendario_do_mes(valor_mes, hoje):
+    """O mês em semanas de domingo a sábado, cada dia com as formações dele.
+
+    valor_mes: 'AAAA-MM' vindo da tela; vazio ou inválido abre o mês de hoje.
+    """
+    ano, mes = mes_da_exportacao(valor_mes) if valor_mes else (hoje.year, hoje.month)
+    semanas = calendar.Calendar(firstweekday=6).monthdatescalendar(ano, mes)
+    formacoes = repositories.listar_formacoes_entre(semanas[0][0], semanas[-1][-1])
+    por_dia = {}
+    for formacao in formacoes:
+        por_dia.setdefault(formacao.data, []).append(formacao)
+
+    anterior, proximo = _mes_vizinho(ano, mes, -1), _mes_vizinho(ano, mes, 1)
+    return {
+        "titulo": f"{MESES[mes - 1]} de {ano}",
+        "do_mes_atual": (ano, mes) == (hoje.year, hoje.month),
+        "anterior": {"valor": f"{anterior[0]:04d}-{anterior[1]:02d}", "nome": f"{MESES[anterior[1] - 1]} de {anterior[0]}"},
+        "proximo": {"valor": f"{proximo[0]:04d}-{proximo[1]:02d}", "nome": f"{MESES[proximo[1] - 1]} de {proximo[0]}"},
+        "dias_da_semana": DIAS_DA_SEMANA,
+        "semanas": [
+            [
+                {"data": dia, "do_mes": dia.month == mes, "hoje": dia == hoje, "formacoes": por_dia.get(dia, [])}
+                for dia in semana
+            ]
+            for semana in semanas
+        ],
+        # Só as do mês exibido ganham cartão: os dias de borda (outro mês) também abrem o deles.
+        "formacoes": formacoes,
+    }
+
+
+def proximas_formacoes(hoje, limite=6):
+    """As próximas formações previstas a partir de hoje, com quantos dias faltam (calculado, RN006)."""
+    return [(formacao, (formacao.data - hoje).days) for formacao in repositories.listar_proximas_previstas(hoje, limite)]

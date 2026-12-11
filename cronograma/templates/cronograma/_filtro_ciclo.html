@@ -1,6 +1,6 @@
-<form method="get" class="filtro" aria-label="Escolher o ciclo">
+<form method="get" class="filtro" aria-label="Escolher a turma">
   <div class="campo-filtro">
-    <label for="ciclo">Ciclo</label>
+    <label for="ciclo">Turma</label>
     <select name="ciclo" id="ciclo">
       {% for c in ciclos %}
         <option value="{{ c.id }}" {% if selecionado and c.id == selecionado %}selected{% endif %}>{{ c.nome }}</option>

@@ -1,4 +1,5 @@
 {% extends "core/base.html" %}
+{% load ordenacao %}
 
 {% block titulo %}Meu cronograma · FORMATECH{% endblock %}
 {% block voltar %}<a class="voltar" href="{% url 'acesso:home' %}"><svg class="i" aria-hidden="true"><use href="#i-voltar"/></svg>Voltar ao início</a>{% endblock %}
@@ -22,11 +23,11 @@
         {% if minhas %}
           <ul class="minhas-datas">
             {% for formacao in minhas %}
-              <li>{{ formacao.data|date:"d/m/Y" }} · {{ formacao.tema.nome|default:"Sem tema" }} ({{ formacao.get_situacao_display }})</li>
+              <li>{{ formacao.data|date:"d/m/Y" }} · {{ formacao.titulo }}{% if formacao.tema.rotulo and formacao.tema.tipo != 'opcional' %} · Apostila {{ formacao.tema.rotulo }}{% endif %} ({{ formacao.get_situacao_display }})</li>
             {% endfor %}
           </ul>
         {% else %}
-          <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Você não está escalado em nenhuma formação deste ciclo.</p>
+          <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Você não está escalado em nenhuma formação desta turma.</p>
         {% endif %}
       </section>
 
@@ -35,12 +36,13 @@
         {% if formacoes %}
           <div class="tabela-rolo" tabindex="0" role="region" aria-labelledby="t-completo">
             <table>
-              <thead><tr><th scope="col">Data</th><th scope="col">Tema</th><th scope="col">Formador</th><th scope="col">Situação</th></tr></thead>
+              <thead><tr>{% coluna "data" "Data" %}{% coluna "tema" "Tema" %}{% coluna "apostila" "Apostila" %}{% coluna "formador" "Formador" %}{% coluna "situacao" "Situação" %}</tr></thead>
               <tbody>
                 {% for formacao in formacoes %}
                   <tr{% if formacao.formador_id == formador.pk %} class="minha"{% endif %}>
                     <td>{{ formacao.data|date:"d/m/Y" }}</td>
-                    <td>{{ formacao.tema.nome|default:"Sem tema" }}</td>
+                    <td>{{ formacao.titulo }}</td>
+                    <td>{% if formacao.tema %}{% if formacao.tema.tipo == 'opcional' %}<span class="etq opcional">Opcional</span>{% else %}{{ formacao.tema.rotulo|default:"—" }}{% endif %}{% else %}—{% endif %}</td>
                     <td>{% if formacao.formador_id == formador.pk %}<strong>Você</strong>{% else %}{{ formacao.formador.nome|default:"A escalar" }}{% endif %}</td>
                     <td>{{ formacao.get_situacao_display }}</td>
                   </tr>
@@ -49,12 +51,12 @@
             </table>
           </div>
         {% else %}
-          <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhuma formação agendada neste ciclo.</p>
+          <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhuma formação agendada nesta turma.</p>
         {% endif %}
       </section>
     </div>
   {% else %}
-    <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-filtro"/></svg>Selecione um ciclo para ver o cronograma.</p>
+    <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-filtro"/></svg>Selecione uma turma para ver o cronograma.</p>
   {% endif %}
 {% endif %}
 {% endblock %}

@@ -35,7 +35,7 @@ def lancar_presencas(formacao_id, situacoes):
     formacao = buscar_formacao(formacao_id)
     da_grade = {perseverante.pk for perseverante, _ in grade_de_presenca(formacao)}
     if not set(situacoes) <= da_grade:
-        raise ValidationError("A lista tem perseverante que não é do ciclo desta formação.")
+        raise ValidationError("A lista tem perseverante que não é da turma desta formação.")
     if not set(situacoes.values()) <= set(Presenca.Situacao.values):
         raise ValidationError("Selecione uma situação válida para cada perseverante.")
     repositories.salvar_presencas(formacao.pk, situacoes)

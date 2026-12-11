@@ -23,7 +23,7 @@ class ComFormadorLogado(ComDados):
         self.usuario = Usuario.objects.create_user(username="ana", password="x", perfil=Usuario.Perfil.FORMADOR)
         self.formador.usuario = self.usuario
         self.formador.save()
-        self.outro = Formador.objects.create(nome="Bruno", inicio_servico=date(2020, 1, 10), capacitado=True)
+        self.outro = Formador.objects.create(nome="Bruno", inicio_servico=date(2020, 1, 10), ff1=True)
         self.client.force_login(self.usuario)
 
 
@@ -33,10 +33,10 @@ class VinculoUsuarioFormadorTests(ComDados, TestCase):
         self.formador.usuario = usuario
         self.formador.save()
         with self.assertRaises(IntegrityError), transaction.atomic():
-            Formador.objects.create(nome="Outra", inicio_servico=date(2020, 1, 10), capacitado=True, usuario=usuario)
+            Formador.objects.create(nome="Outra", inicio_servico=date(2020, 1, 10), ff1=True, usuario=usuario)
 
     def test_varios_formadores_sem_login_sao_permitidos(self):
-        Formador.objects.create(nome="Bruno", inicio_servico=date(2020, 1, 10), capacitado=True)
+        Formador.objects.create(nome="Bruno", inicio_servico=date(2020, 1, 10), ff1=True)
         self.assertEqual(Formador.objects.filter(usuario__isnull=True).count(), 2)
 
     def test_apagar_o_login_mantem_o_formador(self):
@@ -80,7 +80,7 @@ class TelaMeuCronogramaTests(ComFormadorLogado, TestCase):
         resposta = self.abrir()
 
         self.assertContains(resposta, "Minhas datas em Perseverança 2027")
-        self.assertContains(resposta, "<li>06/03/2027 · Sagrada Tradição (Prevista)</li>", html=True)
+        self.assertContains(resposta, "<li>06/03/2027 · Sagrada Tradição · Apostila 1 (Prevista)</li>", html=True)
         self.assertEqual(resposta.context["minhas"], [self.minha])
 
     def test_destaca_as_datas_dele_no_cronograma_completo(self):
@@ -102,11 +102,18 @@ class TelaMeuCronogramaTests(ComFormadorLogado, TestCase):
         ):
             self.assertNotIn(url, conteudo)
 
+    def test_mostra_a_apostila_e_a_descricao_do_encontro_sem_tema(self):
+        self.formacao(date(2027, 3, 13), descricao="Noite de louvor")
+        resposta = self.abrir()
+        self.assertContains(resposta, "Apostila")
+        self.assertContains(resposta, "<td>1</td>", html=True)  # rótulo do tema da formação dele
+        self.assertContains(resposta, "Noite de louvor")
+
     def test_sem_formacoes_dele_avisa(self):
         self.minha.formador = None
         self.minha.save()
 
-        self.assertContains(self.abrir(), "Você não está escalado em nenhuma formação deste ciclo.")
+        self.assertContains(self.abrir(), "Você não está escalado em nenhuma formação desta turma.")
 
     def test_login_sem_vinculo_mostra_orientacao(self):
         self.client.force_login(
@@ -156,8 +163,16 @@ class PermissaoDoFormadorTests(ComFormadorLogado, TestCase):
             reverse("cadastros:perseverantes"),
         ]
 
+    # Turmas e Perseverantes abrem para consulta; só a gravação é do coordenador.
+    CONSULTA_LIBERADA = (reverse("cadastros:ciclos"), reverse("cadastros:perseverantes"))
+
+    def test_consulta_de_turmas_e_perseverantes_abre(self):
+        for url in self.CONSULTA_LIBERADA:
+            with self.subTest(url=url):
+                self.assertEqual(self.client.get(url).status_code, 200)
+
     def test_get_nas_telas_do_coordenador_da_403(self):
-        for url in self.urls_do_coordenador():
+        for url in [url for url in self.urls_do_coordenador() if url not in self.CONSULTA_LIBERADA]:
             with self.subTest(url=url):
                 self.assertEqual(self.client.get(url).status_code, 403)
 

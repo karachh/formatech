@@ -17,9 +17,9 @@ class ConsultasParaCronogramaTests(TestCase):
         self.assertIsNone(repositories.buscar_ciclo_da_data(date(2027, 12, 16)))
 
     def test_lista_so_formadores_ativos(self):
-        ana = Formador.objects.create(nome="Ana", inicio_servico=date(2020, 1, 10), capacitado=True)
+        ana = Formador.objects.create(nome="Ana", inicio_servico=date(2020, 1, 10), ff1=True)
         Formador.objects.create(
-            nome="Bruno", inicio_servico=date(2020, 1, 10), capacitado=True, ativo=False
+            nome="Bruno", inicio_servico=date(2020, 1, 10), ff1=True, ativo=False
         )
 
         self.assertEqual(repositories.listar_formadores_ativos(), [ana])

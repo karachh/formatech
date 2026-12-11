@@ -117,7 +117,7 @@ class ExportacaoPuraTests(SimpleTestCase):
             if celula.value is not None
         }
 
-        self.assertIn("Relatório de fechamento do ciclo", valores)
+        self.assertIn("Relatório de fechamento da turma", valores)
         self.assertIn("Formações canceladas", valores)
         self.assertIn("Cobertura final da apostila", valores)
         self.assertIn("Número de trocas de formador", valores)
@@ -204,7 +204,7 @@ class RelatorioFechamentoTests(TestCase):
         return Formador.objects.create(
             nome=nome,
             inicio_servico=date(2020, 1, 1),
-            capacitado=True,
+            ff1=True,
             ativo=ativo,
         )
 
@@ -354,7 +354,7 @@ class RelatorioFechamentoTests(TestCase):
             for celula in linha
             if celula.value is not None
         }
-        for texto in ("Relatório de fechamento do ciclo", "Ciclo: Ciclo 2027", "Tema A", "Oração", "Davi"):
+        for texto in ("Relatório de fechamento da turma", "Turma: Ciclo 2027", "Tema A", "Oração", "Davi"):
             self.assertIn(texto, valores)
         self.assertIn(1, valores)
 
@@ -418,7 +418,7 @@ class RelatorioSemDadosTests(TestCase):
             {"ciclo": ciclo.pk},
         )
 
-        self.assertContains(resposta, "Nenhuma formação realizada neste ciclo.")
-        self.assertContains(resposta, "Nenhuma formação cancelada neste ciclo.")
+        self.assertContains(resposta, "Nenhuma formação realizada nesta turma.")
+        self.assertContains(resposta, "Nenhuma formação cancelada nesta turma.")
         self.assertContains(resposta, "Nenhum formador ativo cadastrado.")
-        self.assertContains(resposta, "Nenhum perseverante cadastrado neste ciclo.")
+        self.assertContains(resposta, "Nenhum perseverante cadastrado nesta turma.")

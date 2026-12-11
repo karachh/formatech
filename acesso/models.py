@@ -20,3 +20,8 @@ class Usuario(RegistroBase, AbstractUser):
             # choices só vale nos formulários; o CHECK impede outro valor gravado por fora.
             models.CheckConstraint(condition=Q(perfil__in=["coordenador", "formador"]), name="usuario_perfil_valido"),
         ]
+
+    @property
+    def is_coordenador(self):
+        """Para os templates decidirem o que mostrar; a trava de acesso fica nos decorators."""
+        return self.perfil == self.Perfil.COORDENADOR
