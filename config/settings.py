@@ -120,6 +120,9 @@ STORAGES = {
     'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
     'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage'},
 }
+# Arquivo que ainda não passou pelo collectstatic (testes, desenvolvimento) é servido pelo nome
+# normal, em vez de derrubar a página com "Missing staticfiles manifest entry".
+WHITENOISE_MANIFEST_STRICT = False
 
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
