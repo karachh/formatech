@@ -1,4 +1,5 @@
 {% extends "core/base.html" %}
+{% load ordenacao %}
 
 {% block titulo %}Usuários · FORMATECH{% endblock %}
 {% block cabecalho %}Usuários{% endblock %}
@@ -6,21 +7,15 @@
 
 {% block conteudo %}
 <div class="grade">
-  <section class="lobo lilas col-4" aria-labelledby="t-cad">
-    <h2 id="t-cad"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-mais"/></svg></span>Criar usuário</h2>
-    <form method="post" class="formulario">
-      {% csrf_token %}
-      {{ form.as_p }}
-      <div class="acoes"><button type="submit">Salvar</button></div>
-    </form>
-  </section>
-
-  <section class="lobo lago col-8 costa-c" aria-labelledby="t-lista">
-    <h2 id="t-lista"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-chave"/></svg></span>Usuários cadastrados</h2>
+  <section class="lobo lago costa-c" aria-labelledby="t-lista">
+    <div class="cabeca">
+      <h2 id="t-lista"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-chave"/></svg></span>Usuários cadastrados</h2>
+      <button type="button" class="botao-novo" commandfor="dlg-cad" command="show-modal"><span class="chip"><svg class="i" aria-hidden="true"><use href="#i-mais"/></svg></span>Criar usuário</button>
+    </div>
     {% if usuarios %}
       <div class="tabela-rolo" tabindex="0" role="region" aria-labelledby="t-lista">
         <table>
-          <thead><tr><th scope="col">Login</th><th scope="col">Perfil</th><th scope="col">Situação</th><th scope="col">Formador ligado</th><th scope="col"><span class="so-leitor">Ações</span></th></tr></thead>
+          <thead><tr>{% coluna "login" "Login" %}{% coluna "perfil" "Perfil" %}{% coluna "situacao" "Situação" %}{% coluna "formador" "Formador ligado" %}<th scope="col"><span class="so-leitor">Ações</span></th></tr></thead>
           <tbody>
             {% for usuario in usuarios %}
               <tr>
@@ -39,4 +34,16 @@
     {% endif %}
   </section>
 </div>
+
+<dialog class="dialogo lilas" id="dlg-cad" aria-labelledby="t-cad"{% if form.errors %} data-aberto{% endif %}>
+  <div class="dialogo-topo">
+    <h2 id="t-cad"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-mais"/></svg></span>Criar usuário</h2>
+    <button type="button" class="cartao-fechar" commandfor="dlg-cad" command="close"><svg class="i" aria-hidden="true"><use href="#i-fechar"/></svg><span class="so-leitor">Fechar</span></button>
+  </div>
+  <form method="post" class="formulario">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <div class="acoes"><button type="submit">Salvar</button></div>
+  </form>
+</dialog>
 {% endblock %}

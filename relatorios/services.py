@@ -101,3 +101,11 @@ def painel_do_formador(usuario_id, hoje):
         "minhas": minhas,
         "agenda": previstas[:6],
     }
+
+
+def agenda_do_inicio(hoje, mes=None):
+    """Calendário do mês e próximas formações: aparecem na tela inicial dos dois perfis."""
+    return {
+        "calendario": cronograma.calendario_do_mes(mes, hoje),
+        "proximas": cronograma.proximas_formacoes(hoje),
+    }

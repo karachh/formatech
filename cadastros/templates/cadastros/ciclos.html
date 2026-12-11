@@ -1,31 +1,28 @@
 {% extends "core/base.html" %}
+{% load ordenacao %}
 
 {% block titulo %}Turmas · FORMATECH{% endblock %}
 {% block cabecalho %}Turmas{% endblock %}
-{% block sub %}<p class="sub">O ano da perseverança</p>{% endblock %}
+{% block sub %}<p class="sub">O ano da perseverança.</p>{% endblock %}
 
 {% block conteudo %}
+{% with pode_editar=user.is_coordenador %}
 <div class="grade">
-  <section class="lobo campo col-4" aria-labelledby="t-abrir">
-    <h2 id="t-abrir"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-mais"/></svg></span>Abrir uma turma</h2>
-    <form method="post" class="formulario">
-      {% csrf_token %}
-      {{ form.as_p }}
-      <div class="acoes"><button type="submit">Salvar</button></div>
-    </form>
-  </section>
-
-  <section class="lobo lago col-8 costa-c" aria-labelledby="t-lista">
-    <h2 id="t-lista"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-ciclo"/></svg></span>Turmas cadastradas</h2>
+  <section class="lobo lago costa-c" aria-labelledby="t-lista">
+    <div class="cabeca">
+      <h2 id="t-lista"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-ciclo"/></svg></span>Turmas cadastradas</h2>
+      {% if pode_editar %}<button type="button" class="botao-novo" commandfor="dlg-cad" command="show-modal"><span class="chip"><svg class="i" aria-hidden="true"><use href="#i-mais"/></svg></span>Abrir turma</button>{% endif %}
+    </div>
     {% if ciclos %}
       <div class="tabela-rolo" tabindex="0" role="region" aria-labelledby="t-lista">
         <table>
-          <thead><tr><th scope="col">Nome</th><th scope="col">Início</th><th scope="col">Fim</th><th scope="col">Situação</th><th scope="col"><span class="so-leitor">Ações</span></th></tr></thead>
+          <thead><tr>{% coluna "nome" "Nome" classe="c-nome" %}{% coluna "inicio" "Início" %}{% coluna "fim" "Fim" %}{% coluna "situacao" "Situação" %}{% if pode_editar %}<th scope="col"><span class="so-leitor">Ações</span></th>{% endif %}</tr></thead>
           <tbody>
             {% for ciclo in ciclos %}
               <tr>
                 <td>{{ ciclo.nome }}</td><td>{{ ciclo.inicio|date:"d/m/Y" }}</td><td>{{ ciclo.fim|date:"d/m/Y" }}</td>
                 <td>{{ ciclo.get_situacao_display }}</td>
+                {% if pode_editar %}
                 <td>
                   <div class="acoes-linha">
                     <a href="{% url 'cadastros:editar_ciclo' ciclo.id %}">Editar</a>
@@ -35,8 +32,13 @@
                         <button type="submit" class="clara pequeno">Encerrar</button>
                       </form>
                     {% endif %}
+                    <form method="post" action="{% url 'cadastros:excluir_ciclo' ciclo.id %}">
+                      {% csrf_token %}
+                      <button type="submit" class="perigo pequeno">Excluir</button>
+                    </form>
                   </div>
                 </td>
+                {% endif %}
               </tr>
             {% endfor %}
           </tbody>
@@ -47,4 +49,19 @@
     {% endif %}
   </section>
 </div>
+
+{% if pode_editar %}
+<dialog class="dialogo campo" id="dlg-cad" aria-labelledby="t-cad"{% if form.errors %} data-aberto{% endif %}>
+  <div class="dialogo-topo">
+    <h2 id="t-cad"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-mais"/></svg></span>Abrir uma turma</h2>
+    <button type="button" class="cartao-fechar" commandfor="dlg-cad" command="close"><svg class="i" aria-hidden="true"><use href="#i-fechar"/></svg><span class="so-leitor">Fechar</span></button>
+  </div>
+  <form method="post" class="formulario">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <div class="acoes"><button type="submit">Salvar</button></div>
+  </form>
+</dialog>
+{% endif %}
+{% endwith %}
 {% endblock %}

@@ -4,6 +4,7 @@ from django.http import Http404
 from django.shortcuts import redirect, render
 
 from acesso.decorators import coordenador_required
+from core.ordenacao import ordenar
 from cronograma.models import Formacao
 
 from . import services
@@ -36,8 +37,8 @@ def lancar_presenca(request, formacao_id):
     return render(request, "presenca/lancar_presenca.html", {"form": form, "formacao": formacao})
 
 
-@coordenador_required
 def frequencia(request):
+    """Consulta: aberta aos dois perfis (o login já é exigido pelo middleware)."""
     ciclos = services.listar_ciclos()
     try:
         ciclo_id = int(request.GET.get("ciclo") or (ciclos[0].pk if ciclos else 0))
@@ -46,4 +47,17 @@ def frequencia(request):
     linhas = []
     if ciclo_id:
         linhas, _ = services.frequencia_da_turma(services.listar_perseverantes_do_ciclo(ciclo_id))
-    return render(request, "presenca/frequencia.html", {"ciclos": ciclos, "ciclo_id": ciclo_id, "linhas": linhas})
+    linhas, ordem = ordenar(linhas, request.GET.get("ordem"), COLUNAS_FREQUENCIA)
+    return render(
+        request,
+        "presenca/frequencia.html",
+        {"ciclos": ciclos, "ciclo_id": ciclo_id, "linhas": linhas, "ordem_aplicada": ordem},
+    )
+
+
+COLUNAS_FREQUENCIA = {
+    "perseverante": lambda linha: linha[0].nome,
+    "presente": lambda linha: linha[1]["presente"],
+    "ausente": lambda linha: linha[1]["ausente"],
+    "justificado": lambda linha: linha[1]["justificado"],
+}

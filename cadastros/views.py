@@ -3,20 +3,60 @@ from django.core.exceptions import ValidationError
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from acesso.decorators import coordenador_required
+from acesso.decorators import coordenador_para_gravar, coordenador_required
+from core.ordenacao import ordenar
 
 from . import services
-from .forms import CicloFiltroForm, CicloForm, FormadorForm, PerseveranteForm, TemaForm
-from .models import Ciclo, Formador, Perseverante, Tema
+from .forms import (
+    CicloFiltroForm,
+    CicloForm,
+    FormadorForm,
+    IndicadoFiltroForm,
+    IndicadoForm,
+    PerseveranteForm,
+    TemaForm,
+)
+from .models import ENCONTROS, Ciclo, Formador, Indicado, Perseverante, Tema
+
+
+COLUNAS_CICLOS = {
+    "nome": lambda ciclo: ciclo.nome,
+    "inicio": lambda ciclo: ciclo.inicio,
+    "fim": lambda ciclo: ciclo.fim,
+    "situacao": lambda ciclo: ciclo.get_situacao_display(),
+}
+COLUNAS_TEMAS = {
+    "nome": lambda tema: tema.nome,
+    "tipo": lambda tema: tema.get_tipo_display(),
+    "rotulo": lambda tema: tema.rotulo,
+}
+COLUNAS_FORMADORES = {
+    "nome": lambda formador: formador.nome,
+    "inicio_servico": lambda formador: formador.inicio_servico,
+    "ff1": lambda formador: formador.ff1,
+    "ff2": lambda formador: formador.ff2,
+    "situacao": lambda formador: formador.ativo,
+    "usuario": lambda formador: formador.usuario.username if formador.usuario else None,
+}
+COLUNAS_PERSEVERANTES = {
+    "nome": lambda participante: participante.nome,
+    "situacao": lambda participante: participante.ativo,
+}
+
+
+def _ordenada(request, itens, colunas, padrao=None):
+    """Lista na ordem pedida pela coluna e a ordem aplicada, para o template marcar a seta."""
+    return ordenar(itens, request.GET.get("ordem"), colunas, padrao)
 
 
 def _url_perseverantes(ciclo_id):
     return f"{reverse('cadastros:perseverantes')}?ciclo={ciclo_id}"
 
 
-@coordenador_required
+@coordenador_para_gravar
 def ciclos(request):
     form = CicloForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
@@ -27,7 +67,8 @@ def ciclos(request):
         else:
             messages.success(request, f"Turma “{ciclo}” cadastrada.")
             return redirect("cadastros:ciclos")
-    return render(request, "cadastros/ciclos.html", {"form": form, "ciclos": services.listar_ciclos()})
+    lista, ordem = _ordenada(request, services.listar_ciclos(), COLUNAS_CICLOS)
+    return render(request, "cadastros/ciclos.html", {"form": form, "ciclos": lista, "ordem_aplicada": ordem})
 
 
 @coordenador_required
@@ -67,6 +108,20 @@ def encerrar_ciclo(request, ciclo_id):
 
 
 @coordenador_required
+@require_POST
+def excluir_ciclo(request, ciclo_id):
+    try:
+        ciclo = services.excluir_ciclo(ciclo_id)
+    except Ciclo.DoesNotExist:
+        raise Http404("Turma não encontrada.")
+    except ValidationError as erro:
+        messages.error(request, erro.message)
+    else:
+        messages.success(request, f"Turma “{ciclo}” excluída.")
+    return redirect("cadastros:ciclos")
+
+
+@coordenador_required
 def temas(request):
     form = TemaForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
@@ -77,7 +132,8 @@ def temas(request):
         else:
             messages.success(request, f"Tema “{tema}” cadastrado.")
             return redirect("cadastros:temas")
-    return render(request, "cadastros/temas.html", {"form": form, "temas": services.listar_temas()})
+    lista, ordem = _ordenada(request, services.listar_temas(), COLUNAS_TEMAS)
+    return render(request, "cadastros/temas.html", {"form": form, "temas": lista, "ordem_aplicada": ordem})
 
 
 @coordenador_required
@@ -115,7 +171,7 @@ def formadores(request):
     return render(
         request,
         "cadastros/formadores.html",
-        {"form": form, "formadores": services.listar_formadores()},
+        dict(zip(("formadores", "ordem_aplicada"), _ordenada(request, services.listar_formadores(), COLUNAS_FORMADORES)), form=form),
     )
 
 
@@ -165,15 +221,22 @@ def inativar_formador(request, formador_id):
     return redirect("cadastros:formadores")
 
 
-@coordenador_required
+@coordenador_para_gravar
 def perseverantes(request):
     ciclos = services.listar_ciclos()
-    filtro = CicloFiltroForm(request.GET or None, ciclos=ciclos)
+    dados = request.GET.copy()
+    if "ciclo" not in dados:
+        # Sem escolha na tela, abre na turma em andamento; o select continua livre para trocar.
+        atual = services.buscar_ciclo_da_data(timezone.localdate())
+        if atual:
+            dados["ciclo"] = atual.pk
+    filtro = CicloFiltroForm(dados or None, ciclos=ciclos)
     ciclo = None
     participantes = []
     if filtro.is_bound and filtro.is_valid() and filtro.cleaned_data["ciclo"]:
         ciclo = services.buscar_ciclo(filtro.cleaned_data["ciclo"])
         participantes = services.listar_perseverantes(ciclo.pk)
+    participantes, ordem = _ordenada(request, participantes, COLUNAS_PERSEVERANTES)
 
     form = PerseveranteForm(
         request.POST or None,
@@ -197,6 +260,7 @@ def perseverantes(request):
             "ciclos": ciclos,
             "ciclo": ciclo,
             "perseverantes": participantes,
+            "ordem_aplicada": ordem,
         },
     )
 
@@ -253,3 +317,83 @@ def excluir_perseverante(request, perseverante_id):
         raise Http404("Perseverante não encontrado.")
     messages.success(request, "Perseverante excluído a pedido.")
     return redirect(_url_perseverantes(participante.ciclo_id))
+
+
+# ---------- Nomes para GP ----------
+
+COLUNAS_INDICADOS = {
+    "nome": lambda indicado: indicado.nome,
+    **{campo: (lambda indicado, campo=campo: getattr(indicado, campo)) for campo, _ in ENCONTROS},
+    "observacoes": lambda indicado: indicado.observacoes,
+}
+
+
+def _url_indicados(consulta=""):
+    # Só a query string volta: o destino é sempre esta tela, então não há redirecionamento aberto.
+    url = reverse("cadastros:indicados")
+    return f"{url}?{consulta}" if consulta else url
+
+
+@coordenador_required
+def indicados(request):
+    filtro = IndicadoFiltroForm(request.GET or None)
+    busca = encontro = ""
+    if filtro.is_bound and filtro.is_valid():
+        busca, encontro = filtro.cleaned_data["busca"], filtro.cleaned_data["encontro"]
+
+    form = IndicadoForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            indicado = services.cadastrar_indicado(**form.cleaned_data)
+        except ValidationError as erro:
+            form.add_error(None, erro)
+        else:
+            messages.success(request, f"“{indicado}” adicionado aos nomes para GP.")
+            return redirect(_url_indicados(request.GET.urlencode()))
+
+    lista, ordem = ordenar(
+        services.listar_indicados(busca, encontro), request.GET.get("ordem"), COLUNAS_INDICADOS, padrao="nome"
+    )
+    return render(
+        request,
+        "cadastros/indicados.html",
+        {
+            "form": form,
+            "filtro": filtro,
+            "filtrando": bool(busca or encontro),
+            "indicados": lista,
+            "ordem_aplicada": ordem,
+            "encontros": ENCONTROS,
+            "consulta": request.GET.urlencode(),
+        },
+    )
+
+
+@coordenador_required
+@require_POST
+def editar_indicado(request, indicado_id):
+    consulta = request.POST.get("consulta", "")
+    form = IndicadoForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, "O nome não pode ficar em branco.")
+        return redirect(_url_indicados(consulta))
+    try:
+        indicado = services.editar_indicado(indicado_id, **form.cleaned_data)
+    except Indicado.DoesNotExist:
+        raise Http404("Nome não encontrado.")
+    except ValidationError as erro:
+        messages.error(request, "; ".join(erro.messages))
+    else:
+        messages.success(request, f"“{indicado}” atualizado.")
+    return redirect(_url_indicados(consulta))
+
+
+@coordenador_required
+@require_POST
+def excluir_indicado(request, indicado_id):
+    try:
+        indicado = services.excluir_indicado(indicado_id)
+    except Indicado.DoesNotExist:
+        raise Http404("Nome não encontrado.")
+    messages.success(request, f"“{indicado}” removido dos nomes para GP.")
+    return redirect(_url_indicados(request.POST.get("consulta", "")))

@@ -4,7 +4,8 @@ from django.test import TestCase
 from django.urls import reverse
 
 from acesso.models import Usuario
-from cadastros.models import Ciclo
+from cadastros.models import Ciclo, Perseverante
+from cronograma.models import Formacao
 
 URL = reverse("cadastros:ciclos")
 
@@ -126,3 +127,42 @@ class TelaEditarCicloTests(ComoCoordenador, TestCase):
     def test_ciclo_inexistente_da_404(self):
         url = reverse("cadastros:editar_ciclo", args=[999_999])
         self.assertEqual(self.client.get(url).status_code, 404)
+
+
+class TelaExcluirCicloTests(ComoCoordenador, TestCase):
+    def setUp(self):
+        super().setUp()
+        self.ciclo = Ciclo.objects.create(nome="2027", inicio=date(2027, 2, 1), fim=date(2027, 12, 15))
+        self.url = reverse("cadastros:excluir_ciclo", args=[self.ciclo.pk])
+
+    def test_lista_tem_botao_excluir(self):
+        self.assertContains(self.client.get(URL), f'action="{self.url}"')
+
+    def test_turma_vazia_e_excluida(self):
+        resposta = self.client.post(self.url, follow=True)
+        self.assertRedirects(resposta, URL)
+        self.assertContains(resposta, "Turma “2027” excluída.")
+        self.assertFalse(Ciclo.objects.exists())
+
+    def test_turma_com_vinculos_nao_e_excluida_e_mostra_o_resumo(self):
+        Perseverante.objects.create(nome="Ana", ciclo=self.ciclo)
+        Perseverante.objects.create(nome="Bia", ciclo=self.ciclo)
+        Formacao.objects.create(data=date(2027, 3, 6))
+
+        resposta = self.client.post(self.url, follow=True)
+
+        self.assertContains(resposta, "A turma “2027” não pode ser excluída: tem 2 perseverantes e 1 formação.")
+        self.assertTrue(Ciclo.objects.filter(pk=self.ciclo.pk).exists())
+
+    def test_formacao_fora_do_periodo_nao_impede(self):
+        Formacao.objects.create(data=date(2028, 3, 4))
+        self.client.post(self.url)
+        self.assertFalse(Ciclo.objects.exists())
+
+    def test_get_nao_exclui(self):
+        self.assertEqual(self.client.get(self.url).status_code, 405)
+        self.assertTrue(Ciclo.objects.exists())
+
+    def test_excluir_inexistente_da_404(self):
+        url = reverse("cadastros:excluir_ciclo", args=[999_999])
+        self.assertEqual(self.client.post(url).status_code, 404)

@@ -1,0 +1,116 @@
+{% extends "core/base.html" %}
+{% load ordenacao %}
+
+{% block titulo %}Nomes para GP · FORMATECH{% endblock %}
+{% block cabecalho %}Nomes para GP{% endblock %}
+{% block sub %}<p class="sub">Pessoas que talvez sejam convidadas para a perseverança. Marque os encontros que cada uma já fez e anote o que for útil na hora do convite.</p>{% endblock %}
+
+{% block conteudo %}
+<div class="grade">
+  <section class="lobo lago costa-c" aria-labelledby="t-lista">
+    <div class="cabeca">
+      <h2 id="t-lista"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-convite"/></svg></span>Lista de nomes</h2>
+      <div class="cabeca-acoes">
+        <p class="contador" aria-live="polite">{{ indicados|length }} {% if indicados|length == 1 %}nome{% else %}nomes{% endif %}{% if filtrando %} no filtro{% endif %}</p>
+        <button type="button" class="botao-novo" commandfor="dlg-cad" command="show-modal"><span class="chip"><svg class="i" aria-hidden="true"><use href="#i-mais"/></svg></span>Adicionar nome</button>
+      </div>
+    </div>
+
+    <form method="get" class="filtro" aria-label="Filtrar nomes">
+      <p>
+        <label for="{{ filtro.busca.id_for_label }}">{{ filtro.busca.label }}</label>
+        {{ filtro.busca }}
+      </p>
+      <p>
+        <label for="{{ filtro.encontro.id_for_label }}">{{ filtro.encontro.label }}</label>
+        {{ filtro.encontro }}
+      </p>
+      {% if request.GET.ordem %}<input type="hidden" name="ordem" value="{{ request.GET.ordem }}">{% endif %}
+      <div class="acoes">
+        <button type="submit" class="clara">Filtrar</button>
+        {% if filtrando %}<a class="limpar" href="{% url 'cadastros:indicados' %}{% if request.GET.ordem %}?ordem={{ request.GET.ordem|urlencode }}{% endif %}">Limpar filtro</a>{% endif %}
+      </div>
+    </form>
+
+    {% if indicados %}
+      <p class="nota rente" id="dica-gp">Mude os encontros, o nome ou as observações direto na linha e toque em “Salvar”.</p>
+      <div class="tabela-rolo tabela-cartoes" tabindex="0" role="region" aria-labelledby="t-lista">
+        <table class="tabela-gp">
+          <thead>
+            <tr>
+              {% coluna "nome" "Nome" %}
+              {% for campo, rotulo in encontros %}{% coluna campo rotulo classe="c-encontro" %}{% endfor %}
+              {% coluna "observacoes" "Observações" %}
+              <th scope="col"><span class="so-leitor">Ações</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for indicado in indicados %}
+              <tr>
+                <td class="c-nome"><input class="campo-linha nome-linha" form="gp-{{ indicado.id }}" name="nome" value="{{ indicado.nome }}" maxlength="150" required aria-label="Nome"></td>
+                {% for campo, rotulo, fez in indicado.encontros %}
+                  <td class="c-encontro">
+                    <label class="marcar compacta">
+                      <input type="checkbox" form="gp-{{ indicado.id }}" name="{{ campo }}"{% if fez %} checked{% endif %}>
+                      <span class="marca-ok" aria-hidden="true"><svg class="i"><use href="#i-ok"/></svg></span>
+                      <span class="nome-encontro">{{ rotulo }}</span>
+                    </label>
+                  </td>
+                {% endfor %}
+                <td class="c-obs"><textarea class="campo-linha" form="gp-{{ indicado.id }}" name="observacoes" rows="1" aria-label="Observações sobre {{ indicado.nome }}" placeholder="Sem observações">{{ indicado.observacoes }}</textarea></td>
+                <td class="c-acoes">
+                  <div class="acoes-linha">
+                    <form id="gp-{{ indicado.id }}" method="post" action="{% url 'cadastros:editar_indicado' indicado.id %}">
+                      {% csrf_token %}
+                      <input type="hidden" name="consulta" value="{{ consulta }}">
+                      <button type="submit" class="pequeno" aria-describedby="dica-gp">Salvar<span class="so-leitor"> {{ indicado.nome }}</span></button>
+                    </form>
+                    <form method="post" action="{% url 'cadastros:excluir_indicado' indicado.id %}">
+                      {% csrf_token %}
+                      <input type="hidden" name="consulta" value="{{ consulta }}">
+                      <button type="submit" class="perigo pequeno">Remover<span class="so-leitor"> {{ indicado.nome }}</span></button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% elif filtrando %}
+      <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-filtro"/></svg>Ninguém na lista com esse filtro.</p>
+    {% else %}
+      <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhum nome ainda. Toque em “Adicionar nome” para começar.</p>
+    {% endif %}
+  </section>
+</div>
+
+<dialog class="dialogo campo" id="dlg-cad" aria-labelledby="t-cad"{% if form.errors %} data-aberto{% endif %}>
+  <div class="dialogo-topo">
+    <h2 id="t-cad"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-mais"/></svg></span>Adicionar nome</h2>
+    <button type="button" class="cartao-fechar" commandfor="dlg-cad" command="close"><svg class="i" aria-hidden="true"><use href="#i-fechar"/></svg><span class="so-leitor">Fechar</span></button>
+  </div>
+  <form method="post" class="formulario form-gp">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <p>
+      {{ form.nome.errors }}
+      <label for="{{ form.nome.id_for_label }}">Nome</label>
+      {{ form.nome }}
+    </p>
+    <fieldset class="encontros">
+      <legend>Encontros que já fez</legend>
+      <div class="pilulas">
+        {% for campo in form.encontros %}
+          <label class="marcar">{{ campo }}<span class="marca-ok" aria-hidden="true"><svg class="i"><use href="#i-ok"/></svg></span>{{ campo.label }}</label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <p class="form-gp-obs">
+      <label for="{{ form.observacoes.id_for_label }}">Observações</label>
+      {{ form.observacoes }}
+    </p>
+    <div class="acoes"><button type="submit">Adicionar à lista</button></div>
+  </form>
+</dialog>
+{% endblock %}

@@ -1,22 +1,18 @@
 {% extends "core/base.html" %}
+{% load ordenacao %}
 
 {% block titulo %}Perseverantes · FORMATECH{% endblock %}
 {% block cabecalho %}Perseverantes{% endblock %}
-{% block sub %}<p class="sub">Os perseverantes de cada turma</p>{% endblock %}
+{% block sub %}<p class="sub">Os perseverantes de cada turma.</p>{% endblock %}
 
 {% block conteudo %}
+{% with pode_editar=user.is_coordenador %}
 <div class="grade">
-  <section class="lobo campo col-4" aria-labelledby="t-cad">
-    <h2 id="t-cad"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-mais"/></svg></span>Cadastrar perseverante</h2>
-    <form method="post" class="formulario">
-      {% csrf_token %}
-      {{ form.as_p }}
-      <div class="acoes"><button type="submit">Salvar</button></div>
-    </form>
-  </section>
-
-  <section class="lobo lago col-8 costa-c" aria-labelledby="t-lista">
-    <h2 id="t-lista"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-turma"/></svg></span>{% if ciclo %}Perseverantes de {{ ciclo.nome }}{% else %}Consultar por turma{% endif %}</h2>
+  <section class="lobo lago costa-c" aria-labelledby="t-lista">
+    <div class="cabeca">
+      <h2 id="t-lista"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-turma"/></svg></span>{% if ciclo %}Perseverantes de {{ ciclo.nome }}{% else %}Consultar por turma{% endif %}</h2>
+      {% if pode_editar %}<button type="button" class="botao-novo" commandfor="dlg-cad" command="show-modal"><span class="chip"><svg class="i" aria-hidden="true"><use href="#i-mais"/></svg></span>Cadastrar perseverante</button>{% endif %}
+    </div>
     <form method="get" class="filtro" aria-label="Consultar por turma">
       {{ filtro.as_p }}
       <button type="submit" class="clara">Filtrar</button>
@@ -24,15 +20,16 @@
 
     {% if ciclo %}
       {% if perseverantes %}
-        <p class="nota rente" id="lgpd">“Excluir a pedido” apaga o perseverante e as presenças dele (LGPD). Não pode ser desfeito.</p>
+        {% if pode_editar %}<p class="nota rente" id="lgpd">“Excluir a pedido” apaga o perseverante e as presenças dele (LGPD). Não pode ser desfeito.</p>{% endif %}
         <div class="tabela-rolo" tabindex="0" role="region" aria-labelledby="t-lista">
           <table>
-            <thead><tr><th scope="col">Nome</th><th scope="col">Situação</th><th scope="col"><span class="so-leitor">Ações</span></th></tr></thead>
+            <thead><tr>{% coluna "nome" "Nome" classe="c-nome" %}{% coluna "situacao" "Situação" %}{% if pode_editar %}<th scope="col"><span class="so-leitor">Ações</span></th>{% endif %}</tr></thead>
             <tbody>
               {% for participante in perseverantes %}
                 <tr>
                   <td>{{ participante.nome }}</td>
                   <td>{% if participante.ativo %}<span class="etq ativo">Ativo</span>{% else %}<span class="etq inativo">Inativo</span>{% endif %}</td>
+                  {% if pode_editar %}
                   <td>
                     <div class="acoes-linha">
                       <a href="{% url 'cadastros:editar_perseverante' participante.id %}">Editar</a>
@@ -48,6 +45,7 @@
                       </form>
                     </div>
                   </td>
+                  {% endif %}
                 </tr>
               {% endfor %}
             </tbody>
@@ -61,4 +59,19 @@
     {% endif %}
   </section>
 </div>
+
+{% if pode_editar %}
+<dialog class="dialogo campo" id="dlg-cad" aria-labelledby="t-cad"{% if form.errors %} data-aberto{% endif %}>
+  <div class="dialogo-topo">
+    <h2 id="t-cad"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-mais"/></svg></span>Cadastrar perseverante</h2>
+    <button type="button" class="cartao-fechar" commandfor="dlg-cad" command="close"><svg class="i" aria-hidden="true"><use href="#i-fechar"/></svg><span class="so-leitor">Fechar</span></button>
+  </div>
+  <form method="post" class="formulario">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <div class="acoes"><button type="submit">Salvar</button></div>
+  </form>
+</dialog>
+{% endif %}
+{% endwith %}
 {% endblock %}

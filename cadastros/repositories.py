@@ -1,6 +1,6 @@
 from core.repositories import salvar
 
-from .models import Ciclo, Formador, Perseverante, Tema
+from .models import Ciclo, Formador, Indicado, Perseverante, Tema
 
 
 class PeriodoOcupado(Exception):
@@ -31,6 +31,14 @@ def buscar_ciclo_da_data(data):
 
 def salvar_ciclo(ciclo):
     return salvar(ciclo, "ciclo_sem_sobreposicao", PeriodoOcupado)
+
+
+def excluir_ciclo(ciclo):
+    ciclo.delete()
+
+
+def contar_perseverantes(ciclo_id):
+    return Perseverante.objects.filter(ciclo_id=ciclo_id).count()
 
 
 def listar_temas():
@@ -104,3 +112,27 @@ def inativar_perseverante(perseverante):
 
 def excluir_perseverante(perseverante):
     perseverante.delete()
+
+
+def listar_indicados(busca="", encontro="", fez=True):
+    """Nomes para GP, filtrados pelo nome e por um encontro feito (ou não feito)."""
+    consulta = Indicado.objects.all()
+    if busca:
+        consulta = consulta.filter(nome__icontains=busca)
+    if encontro:
+        consulta = consulta.filter(**{encontro: fez})
+    return list(consulta.order_by("nome"))
+
+
+def buscar_indicado(indicado_id):
+    """Levanta Indicado.DoesNotExist se o id não existir."""
+    return Indicado.objects.get(pk=indicado_id)
+
+
+def salvar_indicado(indicado):
+    indicado.save()
+    return indicado
+
+
+def excluir_indicado(indicado):
+    indicado.delete()

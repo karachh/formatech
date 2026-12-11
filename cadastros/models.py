@@ -116,3 +116,26 @@ class Perseverante(RegistroBase):
 
     def __str__(self):
         return self.nome
+
+
+# Os encontros que a pessoa já fez. A ordem aqui é a ordem das colunas e das pílulas.
+ENCONTROS = [("ignis", "IGNIS"), ("ruah", "RUAH"), ("flamma", "FLAMMA"), ("solis", "SOLIS")]
+
+
+class Indicado(RegistroBase):
+    """Nome para GP: pessoa que talvez seja convidada para a perseverança."""
+
+    nome = models.CharField(max_length=150)
+    ignis = models.BooleanField("IGNIS", default=False)
+    ruah = models.BooleanField("RUAH", default=False)
+    flamma = models.BooleanField("FLAMMA", default=False)
+    solis = models.BooleanField("SOLIS", default=False)
+    observacoes = models.TextField("observações", blank=True)
+
+    def __str__(self):
+        return self.nome
+
+    @property
+    def encontros(self):
+        """[(campo, rótulo, fez?)] na ordem de ENCONTROS, para as telas."""
+        return [(campo, rotulo, getattr(self, campo)) for campo, rotulo in ENCONTROS]

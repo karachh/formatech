@@ -1,10 +1,32 @@
 {% extends "core/base.html" %}
+{% load ordenacao %}
 
 {% block titulo %}Histórico de temas · FORMATECH{% endblock %}
-{% block cabecalho %}Histórico de temas{% endblock %}
-{% block sub %}<p class="sub">Temas de formação que cada formador já aplicou</p>{% endblock %}
+{% block cabecalho %}{% if so_o_proprio %}Temas que já ministrei{% else %}Histórico de temas{% endif %}{% endblock %}
+{% block sub %}<p class="sub">{% if so_o_proprio %}As formações realizadas em que você foi o formador.{% else %}Temas de formação que cada formador já aplicou.{% endif %}</p>{% endblock %}
 
 {% block conteudo %}
+{% if so_o_proprio %}
+<section class="lobo lilas" aria-labelledby="t-meus">
+  <h2 id="t-meus"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-historico"/></svg></span>Seu histórico</h2>
+  {% if not formador %}
+    <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-pessoa"/></svg>Seu login ainda não está ligado a um cadastro de formador. Peça à coordenação para fazer o vínculo.</p>
+  {% elif historico_temas %}
+    <div class="tabela-rolo" tabindex="0" role="region" aria-labelledby="t-meus">
+      <table>
+        <thead><tr>{% coluna "data" "Data" %}{% coluna "tema" "Tema" %}</tr></thead>
+        <tbody>
+          {% for formacao in historico_temas %}
+            <tr><td>{{ formacao.data|date:"d/m/Y" }}</td><td>{{ formacao.tema.nome }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Você ainda não ministrou temas em formações realizadas.</p>
+  {% endif %}
+</section>
+{% else %}
 <div class="grade">
   <section class="lobo lilas meia" aria-labelledby="t-por-formador">
     <h2 id="t-por-formador"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-pessoa"/></svg></span>Temas ministrados por formador</h2>
@@ -18,7 +40,7 @@
       {% if historico_temas %}
         <div class="tabela-rolo" tabindex="0" role="region" aria-label="Temas ministrados por {{ formador.nome }}">
           <table>
-            <thead><tr><th scope="col">Data</th><th scope="col">Tema</th></tr></thead>
+            <thead><tr>{% coluna "data" "Data" %}{% coluna "tema" "Tema" %}</tr></thead>
             <tbody>
               {% for formacao in historico_temas %}
                 <tr>
@@ -47,7 +69,7 @@
       {% if historico_formadores %}
         <div class="tabela-rolo" tabindex="0" role="region" aria-label="Formadores que ministraram {{ tema.nome }}">
           <table>
-            <thead><tr><th scope="col">Data</th><th scope="col">Formador</th></tr></thead>
+            <thead><tr>{% coluna "data" "Data" parametro="ordem2" %}{% coluna "formador" "Formador" parametro="ordem2" %}</tr></thead>
             <tbody>
               {% for formacao in historico_formadores %}
                 <tr>
@@ -64,4 +86,5 @@
     {% endif %}
   </section>
 </div>
+{% endif %}
 {% endblock %}

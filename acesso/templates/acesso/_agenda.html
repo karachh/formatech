@@ -1,0 +1,96 @@
+{# Calendário do mês (esquerda) e próximas formações (direita). Usado pelos dois perfis. #}
+{% with cal=agenda.calendario meu=painel.formador %}
+<div class="grade depois agenda">
+  <section class="lobo lago calendario col-8 costa-b" id="calendario" aria-labelledby="cal-t">
+    <div class="cabeca">
+      <h2 id="cal-t"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-mural"/></svg></span>{{ cal.titulo|capfirst }}</h2>
+      <nav class="cal-nav" aria-label="Trocar o mês do calendário">
+        <a class="cal-seta" href="?mes={{ cal.anterior.valor }}#calendario"><svg class="i" aria-hidden="true"><use href="#i-anterior"/></svg><span class="so-leitor">Mês anterior: {{ cal.anterior.nome }}</span></a>
+        {% if not cal.do_mes_atual %}<a class="cal-hoje" href="{{ request.path }}#calendario">Voltar para hoje</a>{% endif %}
+        <a class="cal-seta" href="?mes={{ cal.proximo.valor }}#calendario"><svg class="i" aria-hidden="true"><use href="#i-proximo"/></svg><span class="so-leitor">Próximo mês: {{ cal.proximo.nome }}</span></a>
+      </nav>
+    </div>
+
+    <table class="cal">
+      <caption class="so-leitor">Formações de {{ cal.titulo }}. Toque numa formação para ver os detalhes.</caption>
+      <thead>
+        <tr>{% for curto, longo in cal.dias_da_semana %}<th scope="col"><abbr title="{{ longo }}">{{ curto }}</abbr></th>{% endfor %}</tr>
+      </thead>
+      <tbody>
+        {% for semana in cal.semanas %}
+          <tr>
+            {% for dia in semana %}
+              <td class="{% if not dia.do_mes %}fora{% endif %}{% if dia.hoje %} hoje{% endif %}"{% if dia.hoje %} aria-current="date"{% endif %}>
+                <span class="cal-num">{{ dia.data.day }}{% if dia.hoje %}<span class="so-leitor"> (hoje)</span>{% endif %}</span>
+                {% for formacao in dia.formacoes %}
+                  <button type="button" class="cal-evento {{ formacao.situacao }}{% if meu and formacao.formador_id == meu.pk %} minha{% endif %}" popovertarget="formacao-{{ formacao.pk }}">
+                    <span class="cal-titulo">{{ formacao.titulo }}</span><span class="so-leitor">, {{ formacao.get_situacao_display|lower }}</span>
+                  </button>
+                {% endfor %}
+              </td>
+            {% endfor %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <p class="legenda cal-legenda" aria-hidden="true">
+      <span><i class="prevista"></i>Prevista</span>
+      <span><i class="realizada"></i>Realizada</span>
+      <span><i class="cancelada"></i>Cancelada</span>
+      {% if meu %}<span><i class="minha"></i>Sua data</span>{% endif %}
+    </p>
+  </section>
+
+  <section class="lobo proximas col-4 costa-c" aria-labelledby="proximas-t">
+    <h2 id="proximas-t"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-tenda"/></svg></span>Próximas formações</h2>
+    {% if agenda.proximas %}
+      <ol class="proximas-lista">
+        {% for formacao, dias in agenda.proximas %}
+          <li{% if meu and formacao.formador_id == meu.pk %} class="minha"{% endif %}>
+            <span class="data-bloco" aria-hidden="true"><span class="dia">{{ formacao.data|date:"d" }}</span><span class="mes">{{ formacao.data|date:"M"|lower }}</span></span>
+            <div class="proxima-info">
+              <p class="quando-curto"><span class="so-leitor">{{ formacao.data|date:"d/m" }}, </span>{{ formacao.data|date:"l"|capfirst }} · {% if dias == 0 %}hoje{% elif dias == 1 %}amanhã{% else %}daqui a {{ dias }} dias{% endif %}</p>
+              <p class="proxima-titulo">{{ formacao.titulo }}</p>
+              <p class="proxima-detalhe">
+                {% if formacao.formador %}{% if meu and formacao.formador_id == meu.pk %}Com você{% else %}Com {{ formacao.formador.nome }}{% endif %}{% else %}<span class="vazio">Formador a escalar</span>{% endif %}
+                {% if formacao.tema %} · {% if formacao.tema.tipo == 'opcional' %}Opcional{% else %}Apostila {{ formacao.tema.rotulo|default:"" }}{% endif %}{% endif %}
+              </p>
+            </div>
+          </li>
+        {% endfor %}
+      </ol>
+    {% else %}
+      <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhuma formação prevista daqui para a frente.</p>
+    {% endif %}
+    <a class="ver proximas-ver" href="{% if user.perfil == 'coordenador' %}{% url 'cronograma:cronograma' %}{% else %}{% url 'cronograma:meu_cronograma' %}{% endif %}">Abrir cronograma completo</a>
+  </section>
+</div>
+
+{# Cartões das formações do calendário: ficam fora das regiões para abrir por cima da tela. #}
+{% for formacao in cal.formacoes %}
+  <div popover id="formacao-{{ formacao.pk }}" class="cartao-formacao {{ formacao.situacao }}" aria-labelledby="formacao-{{ formacao.pk }}-t">
+    <div class="cartao-topo">
+      <p class="cartao-quando">{{ formacao.data|date:"l, d"|capfirst }} de {{ formacao.data|date:"F"|lower }}</p>
+      <button type="button" class="cartao-fechar" popovertarget="formacao-{{ formacao.pk }}" popovertargetaction="hide"><svg class="i" aria-hidden="true"><use href="#i-fechar"/></svg><span class="so-leitor">Fechar</span></button>
+    </div>
+    <h3 id="formacao-{{ formacao.pk }}-t">{{ formacao.titulo }}</h3>
+    <dl class="fatos">
+      <div><dt>Formador</dt><dd>{% if formacao.formador %}{{ formacao.formador.nome }}{% else %}<span class="vazio">A escalar</span>{% endif %}</dd></div>
+      {% if formacao.tema %}<div><dt>Apostila</dt><dd>{% if formacao.tema.tipo == 'opcional' %}Tema opcional{% else %}{{ formacao.tema.rotulo|default:"Apostila" }}{% endif %}</dd></div>{% endif %}
+      <div><dt>Situação</dt><dd><span class="etq {{ formacao.situacao }}">{{ formacao.get_situacao_display }}</span></dd></div>
+    </dl>
+    {% if formacao.tema and formacao.descricao %}<p class="cartao-desc">{{ formacao.descricao }}</p>{% endif %}
+    {% if user.perfil == "coordenador" %}
+      <div class="acoes">
+        {% if formacao.situacao == "prevista" and not formacao.formador %}
+          <a class="capsula tenda-btn pequeno" href="{% url 'cronograma:escalar_formador' formacao.id %}">Escalar formador <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-escalar"/></svg></span></a>
+        {% elif formacao.situacao == "realizada" %}
+          <a class="capsula tenda-btn pequeno" href="{% url 'presenca:lancar_presenca' formacao.id %}">Presença <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-lancar"/></svg></span></a>
+        {% endif %}
+        <a class="capsula clara pequeno" href="{% url 'cronograma:editar_formacao' formacao.id %}">Editar formação <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-seta"/></svg></span></a>
+      </div>
+    {% endif %}
+  </div>
+{% endfor %}
+{% endwith %}

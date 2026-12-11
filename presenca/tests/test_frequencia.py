@@ -50,10 +50,10 @@ class FrequenciaTests(TestCase):
         self.assertContains(resposta, "Davi")
         self.assertContains(resposta, "<td>1</td>", html=True)
 
-    def test_formador_recebe_403(self):
+    def test_formador_consulta_a_frequencia(self):
         f = Usuario.objects.create_user(username="f", password="x", perfil=Usuario.Perfil.FORMADOR)
         self.client.force_login(f)
-        self.assertEqual(self.client.get(URL).status_code, 403)
+        self.assertEqual(self.client.get(URL).status_code, 200)
 
     def test_anonimo_vai_para_o_login(self):
         self.assertEqual(self.client.get(URL).status_code, 302)

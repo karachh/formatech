@@ -107,34 +107,6 @@
       </div>
     </section>
 
-    <section class="lobo lago costa-c" aria-labelledby="crono-t">
-      <div class="cabeca">
-        <h2 id="crono-t"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-mural"/></svg></span>Mural do cronograma</h2>
-        <a class="ver" href="{% url 'cronograma:cronograma' %}">Abrir cronograma completo</a>
-      </div>
-      {% if painel.agenda %}
-        <div class="tabela-rolo" tabindex="0" role="region" aria-labelledby="crono-t">
-          <table>
-            <caption>As próximas formações previstas da turma</caption>
-            <thead><tr><th scope="col">Data</th><th scope="col">Tema</th><th scope="col">Apostila</th><th scope="col">Formador</th><th scope="col">Situação</th></tr></thead>
-            <tbody>
-              {% for formacao in painel.agenda %}
-                <tr{% if forloop.first %} class="proxima"{% endif %}>
-                  <td>{{ formacao.data|date:"d/m" }}</td>
-                  <td>{{ formacao.titulo }}</td>
-                  <td>{% if formacao.tema %}{% if formacao.tema.tipo == 'opcional' %}<span class="etq opcional">Opcional</span>{% else %}{{ formacao.tema.rotulo|default:"Apostila" }}{% endif %}{% else %}—{% endif %}</td>
-                  <td>{% if formacao.formador %}{{ formacao.formador.nome }}{% else %}<span class="vazio">A escalar</span>{% endif %}</td>
-                  <td><span class="etq">{{ formacao.get_situacao_display }}</span></td>
-                </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-      {% else %}
-        <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhuma formação prevista daqui para a frente.</p>
-      {% endif %}
-    </section>
-
     <section class="lobo campo cobertura costa-b" aria-labelledby="cob-t">
       <div class="cabeca">
         <h2 id="cob-t"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-livro"/></svg></span>Cobertura da apostila</h2>
@@ -184,6 +156,7 @@
     </section>
   </div>
   {% endif %}
+  {% include "acesso/_agenda.html" %}
 
 {% else %}
   {# Formador: só consulta #}
@@ -194,7 +167,7 @@
     </section>
   {% elif painel.ciclo %}
     <div class="grade">
-      <section class="lobo tenda meia" aria-labelledby="minha-t">
+      <section class="lobo tenda" aria-labelledby="minha-t">
         <span class="rotulo-mapa"><span class="c"><svg class="i" aria-hidden="true"><use href="#i-tenda"/></svg></span>Sua próxima data</span>
         {% if painel.minha_proxima %}
           <h2 class="tema" id="minha-t"><span class="quando">{{ painel.minha_proxima.data|date:"l, d/m"|capfirst }}</span>{{ painel.minha_proxima.titulo }}</h2>
@@ -205,20 +178,9 @@
           <p class="resumo depois">Depois dessa, mais {{ painel.minhas|length|add:"-1" }} data{{ painel.minhas|length|add:"-1"|pluralize }} na turma.</p>
         {% endif %}
       </section>
-      <section class="lobo lago meia costa-c" aria-labelledby="agenda-t">
-        <h2 id="agenda-t"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-mural"/></svg></span>Próximas formações</h2>
-        {% if painel.agenda %}
-          <ul class="pend">
-            {% for formacao in painel.agenda %}
-              <li><span class="marco" aria-hidden="true"><svg class="i"><use href="#i-mural"/></svg></span><span class="tipo">{{ formacao.data|date:"d/m" }}</span><span class="oque">{{ formacao.titulo }}</span></li>
-            {% endfor %}
-          </ul>
-        {% else %}
-          <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhuma formação prevista daqui para a frente.</p>
-        {% endif %}
-      </section>
     </div>
   {% endif %}
+  {% include "acesso/_agenda.html" %}
   <div class="acoes depois">
     <a class="capsula" href="{% url 'cronograma:meu_cronograma' %}">Cronograma completo <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-seta"/></svg></span></a>
     <a class="capsula clara" href="{% url 'cronograma:historico' %}">Temas que já ministrei <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-historico"/></svg></span></a>

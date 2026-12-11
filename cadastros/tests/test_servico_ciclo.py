@@ -125,3 +125,41 @@ class EditarCicloTests(SimpleTestCase):
         with self.assertRaises(Ciclo.DoesNotExist):
             services.editar_ciclo(1, "2026", INICIO, FIM)
         salvar.assert_not_called()
+
+
+# NFM001: sem banco; os repositórios e o cronograma são dublês.
+@mock.patch("cronograma.services.numero_de_formacoes_do_ciclo", return_value=0)
+@mock.patch("cadastros.services.repositories.contar_perseverantes", return_value=0)
+@mock.patch("cadastros.services.repositories.excluir_ciclo")
+@mock.patch("cadastros.services.repositories.buscar_ciclo")
+class ExcluirCicloTests(SimpleTestCase):
+    def test_exclui_turma_sem_vinculos(self, buscar, excluir, perseverantes, formacoes):
+        buscar.return_value = Ciclo(pk=1, nome="2026", inicio=INICIO, fim=FIM)
+        ciclo = services.excluir_ciclo(1)
+        excluir.assert_called_once_with(ciclo)
+
+    def test_recusa_e_resume_os_vinculos(self, buscar, excluir, perseverantes, formacoes):
+        buscar.return_value = Ciclo(pk=1, nome="2026", inicio=INICIO, fim=FIM)
+        perseverantes.return_value = 1
+        formacoes.return_value = 12
+        with self.assertRaises(ValidationError) as erro:
+            services.excluir_ciclo(1)
+        self.assertEqual(
+            erro.exception.messages,
+            ["A turma “2026” não pode ser excluída: tem 1 perseverante e 12 formações. "
+             "Exclua ou mude esses registros de turma antes."],
+        )
+        excluir.assert_not_called()
+
+    def test_cita_so_o_que_existe(self, buscar, excluir, perseverantes, formacoes):
+        buscar.return_value = Ciclo(pk=1, nome="2026", inicio=INICIO, fim=FIM)
+        formacoes.return_value = 1
+        with self.assertRaises(ValidationError) as erro:
+            services.excluir_ciclo(1)
+        self.assertIn("tem 1 formação.", erro.exception.messages[0])
+
+    def test_ciclo_inexistente_propaga_does_not_exist(self, buscar, excluir, perseverantes, formacoes):
+        buscar.side_effect = Ciclo.DoesNotExist
+        with self.assertRaises(Ciclo.DoesNotExist):
+            services.excluir_ciclo(1)
+        excluir.assert_not_called()
