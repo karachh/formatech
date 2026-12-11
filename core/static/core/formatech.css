@@ -943,3 +943,182 @@ button.botao-novo { padding: 5px 20px 5px 6px; }
   .dialogo { padding: 20px 20px 22px; }
   .dialogo .acoes button { width: 100%; }
 }
+
+/* ---------- Componentes compartilhados (core/README-componentes.md) ---------- */
+
+/* Tecla de atalho. Some em telas de toque, onde não há teclado. */
+kbd {
+  display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 6px;
+  border-radius: 7px; background: var(--veu-forte); box-shadow: inset 0 -2px 0 var(--linha), inset 0 0 0 1px var(--linha);
+  font: 700 12.5px/1 var(--fonte-texto); color: var(--tinta);
+}
+.dica-tecla { margin-left: 2px; opacity: .85; }
+.dica-tecla kbd { background: var(--veu); color: inherit; box-shadow: inset 0 0 0 1px currentColor; }
+@media (hover: none) { .dica-tecla { display: none; } }
+
+/* Ajuda dos atalhos (tecla ?) */
+.lista-atalhos { display: flex; flex-direction: column; gap: 2px; margin: 0; }
+.lista-atalhos div { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 12px; padding: 7px 0; border-top: 1px solid var(--linha); }
+.lista-atalhos div:first-child { border-top: 0; }
+.lista-atalhos dt { display: flex; gap: 4px; }
+.lista-atalhos dd { margin: 0; font-size: 15px; }
+.atalhos-sub { font-size: 15px; margin: 18px 0 4px; color: var(--tinta-2); }
+.atalhos-nota { margin-top: 16px; font-size: 13.5px; color: var(--tinta-2); }
+.confirmar-texto { margin: 0 0 20px; font-size: 16px; line-height: 1.45; }
+
+/* Seleção em lote: coluna das caixas, linha marcada e a barra que aparece com a seleção */
+th.c-sel, td.c-sel { width: 44px; padding-right: 0; }
+.c-sel input[type="checkbox"] { width: 20px; height: 20px; margin: 0; accent-color: var(--acao); cursor: pointer; }
+tr.selecionada td { background: var(--veu-forte); }
+.barra-lote {
+  position: sticky; bottom: 12px; z-index: 4; margin-top: 14px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px;
+  padding: 8px 8px 8px 20px; border-radius: 999px;
+  background: var(--acao); color: var(--acao-texto); box-shadow: var(--sombra);
+  animation: chegar .25s var(--curva);
+}
+.barra-lote[hidden] { display: none; }
+.barra-lote [data-lote-contagem] { font: 700 15px/1.2 var(--fonte-titulo); margin-right: auto; }
+.barra-lote button { min-height: 36px; padding: 6px 16px; font-size: 14px; background: var(--acao-texto); color: var(--acao); }
+.barra-lote button:hover { background: var(--veu-forte); box-shadow: inset 0 0 0 2px var(--acao-texto); color: var(--acao-texto); }
+.barra-lote button.perigo { background: transparent; color: var(--acao-texto); box-shadow: inset 0 0 0 2px var(--acao-texto); }
+.barra-lote button.perigo:hover { background: var(--erro); box-shadow: none; }
+.barra-lote button[data-lote-limpar] { background: transparent; color: var(--acao-texto); }
+.barra-lote button[data-lote-limpar]:hover { box-shadow: inset 0 0 0 2px var(--acao-texto); }
+@media (max-width: 880px) {
+  .barra-lote { border-radius: 24px; padding: 12px; }
+  .barra-lote [data-lote-contagem] { flex-basis: 100%; }
+}
+
+/* Edição na própria linha: a linha de leitura dá lugar a uma linha com o formulário */
+tr[data-linha-form] > td { background: var(--veu-forte); padding: 10px 12px; }
+.form-linha { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px; margin: 0; }
+.form-linha label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 700; color: var(--tinta-2); }
+.form-linha input, .form-linha select { min-height: 38px; padding-block: 6px; font-size: 15px; width: auto; min-width: 140px; }
+.form-linha .acoes { margin-left: auto; gap: 8px; }
+.form-linha .errorlist { flex-basis: 100%; margin: 0; }
+
+/* Tela vazia: o que falta e o próximo passo */
+.vazio-tela {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 12px 16px;
+  padding: 18px 20px; border-radius: 22px; background: var(--veu);
+}
+.vazio-ico {
+  width: 44px; height: 44px; border-radius: 50%; flex: none;
+  display: grid; place-items: center; background: var(--veu-forte); color: var(--tinta-2);
+}
+.vazio-ico svg { width: 22px; height: 22px; }
+.vazio-texto { flex: 1 1 240px; }
+.vazio-titulo { font: 700 16.5px/1.25 var(--fonte-titulo); color: var(--tinta); }
+.vazio-texto p + p { margin-top: 2px; color: var(--tinta-2); font-size: 15px; }
+.vazio-tela.filtro { background: transparent; box-shadow: inset 0 0 0 1.5px var(--linha); }
+.lobo > h2 + .vazio-tela, .cabeca + .vazio-tela { margin-top: 0; }
+
+
+
+/* =====================================================================
+   As três seções abaixo são das faixas paralelas (PLANO-UX.md).
+   Cada faixa escreve SÓ dentro da sua seção, sem apagar os comentários.
+   ===================================================================== */
+
+
+
+/* === FAIXA A: cronograma === */
+
+/* Filtro da turma e troca de visão (Lista | Calendário) na mesma faixa */
+.crono-barra { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 16px; margin-bottom: 16px; }
+.crono-barra .filtro { margin: 0; }
+.visoes { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--veu); }
+.visoes a { padding: 7px 16px; border-radius: 999px; font-size: 14.5px; font-weight: 700; color: var(--tinta-2); text-decoration: none; }
+.visoes a:hover { color: var(--tinta); box-shadow: inset 0 0 0 2px var(--linha); }
+.visoes a[aria-current="page"] { background: var(--acao); color: var(--acao-texto); }
+
+/* Buracos da escala: placa de madeira (RN001, aviso e nunca bloqueio) */
+.buracos { margin: 0 0 18px; padding: 14px 18px 16px; border-radius: 22px; background: var(--madeira); color: var(--madeira-texto); }
+.buracos-titulo { display: flex; align-items: flex-start; gap: 12px; margin: 0 0 8px; font-size: 15.5px; line-height: 1.35; }
+.buracos-titulo .seta {
+  width: 34px; height: 34px; border-radius: 50%; flex: none;
+  display: grid; place-items: center; background: var(--madeira-texto); color: var(--madeira);
+}
+.buracos-titulo .seta svg { width: 17px; height: 17px; }
+.buracos-titulo small { display: block; margin-top: 2px; font-size: 13.5px; color: var(--madeira-suave); }
+.buracos-lista { list-style: none; margin: 0; padding: 0 0 0 46px; display: flex; flex-direction: column; gap: 4px; font-size: 14.5px; }
+.buracos-lista li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 5px 0; border-top: 1px solid rgba(255, 243, 226, .18); }
+.buracos-lista li:first-child { border-top: 0; }
+.buracos-lista span { flex: 1 1 240px; }
+.buracos-lista a { color: var(--madeira-texto); font-weight: 700; text-underline-offset: 3px; }
+.escala-completa { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; font-size: 14px; color: var(--tinta-2); }
+.escala-completa svg { width: 16px; height: 16px; flex: none; }
+@media (max-width: 880px) { .buracos-lista { padding-left: 0; } }
+
+/* Lista: a coluna de ações não precisa mais do espaço do select de situação */
+.tabela-crono td > .acoes-linha { min-width: 0; }
+
+/* Calendário: o "+" de agendar em cada dia (só para o coordenador) */
+.cal-cabeca { margin-top: 4px; }
+.cal-cabeca h3 { margin: 0; }
+.cal.cal-agendar td { position: relative; }
+.cal-mais {
+  position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; border-radius: 50%;
+  display: grid; place-items: center; color: var(--tinta-2); opacity: .55;
+  transition: opacity .15s ease, background-color .15s ease;
+}
+.cal-mais svg { width: 15px; height: 15px; stroke-width: 2.4; }
+.cal td:hover .cal-mais, .cal-mais:focus-visible { opacity: 1; }
+.cal-mais:hover { background: var(--acao); color: var(--acao-texto); opacity: 1; }
+@media (hover: none) { .cal-mais { opacity: .8; } }
+@media (max-width: 880px) { .cal-mais { top: 1px; right: 1px; width: 20px; height: 20px; } .cal-mais svg { width: 12px; height: 12px; } }
+
+
+
+/* ---------------------------------------------------------------------
+   (separador: mantém as seções longe uma da outra para o merge)
+   --------------------------------------------------------------------- */
+
+
+
+/* === FAIXA B: cadastros === */
+/* Caixa de marcar na edição da linha (FF1, FF2 do formador): texto ao lado, na altura dos campos. */
+.form-linha label.caixa-linha { flex-direction: row; align-items: center; gap: 8px; min-height: 38px; font-size: 14px; color: var(--tinta); }
+.form-linha label.caixa-linha input { width: 20px; height: 20px; min-width: 0; min-height: 0; margin: 0; accent-color: var(--acao); }
+/* Nomes para GP: a coluna da seleção não herda o padding largo das células de encontro. */
+.tabela-gp td.c-sel, .tabela-gp th.c-sel { padding-inline: 6px 0; }
+@media (max-width: 880px) {
+  .tabela-cartoes td.c-sel { order: -1; flex-basis: auto; align-self: center; }
+}
+
+
+
+/* ---------------------------------------------------------------------
+   (separador: mantém as seções longe uma da outra para o merge)
+   --------------------------------------------------------------------- */
+
+
+
+/* === FAIXA C: presença, listas e início === */
+
+/* Lançar presença: botões da turma inteira e o resumo ao vivo */
+.presenca-topo { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.presenca-topo [hidden] { display: none; }
+.presenca-resumo { flex-basis: 100%; margin: 0; font: 700 17px/1.3 var(--fonte-titulo); color: var(--tinta); }
+.presenca-resumo strong { font-variant-numeric: tabular-nums; }
+
+/* Listas por regra */
+.listas-indice ul { list-style: none; padding: 0; margin: 0 0 16px; display: flex; flex-wrap: wrap; gap: 8px; }
+.listas-indice a {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 8px 6px 16px;
+  border-radius: 999px; background: var(--superficie); box-shadow: inset 0 0 0 1.5px var(--linha);
+  font-weight: 650; text-decoration: none; color: var(--tinta);
+}
+.listas-indice a:hover { box-shadow: inset 0 0 0 2px var(--tinta); }
+.listas-conta {
+  display: inline-grid; place-items: center; min-width: 28px; height: 28px; padding: 0 8px;
+  border-radius: 999px; background: var(--veu-forte); color: var(--tinta);
+  font: 700 14px/1 var(--fonte-titulo); font-variant-numeric: tabular-nums;
+}
+.listas-conta.grande { min-width: 40px; height: 40px; font-size: 19px; }
+.lista-regra { scroll-margin-top: 16px; }
+.lista-regra .resumo { margin-top: -6px; }
+
+/* Início: contagem na pendência das listas */
+.pend-conta { font-variant-numeric: tabular-nums; }

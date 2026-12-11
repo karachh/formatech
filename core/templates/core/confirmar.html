@@ -1,0 +1,12 @@
+{# Confirmação de ação destrutiva (botões com data-confirmar, em core/static/core/lote.js). #}
+<dialog class="dialogo" id="dlg-confirmar" aria-labelledby="t-confirmar">
+  <div class="dialogo-topo">
+    <h2 id="t-confirmar">Confirmar</h2>
+    <button type="button" class="cartao-fechar" commandfor="dlg-confirmar" command="close"><svg class="i" aria-hidden="true"><use href="#i-fechar"/></svg><span class="so-leitor">Fechar</span></button>
+  </div>
+  <p class="confirmar-texto" data-confirmar-texto></p>
+  <div class="acoes">
+    <button type="button" class="clara" commandfor="dlg-confirmar" command="close">Voltar</button>
+    <button type="button" class="perigo" data-confirmar-sim>Confirmar</button>
+  </div>
+</dialog>
