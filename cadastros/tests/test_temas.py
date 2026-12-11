@@ -47,7 +47,7 @@ class TelaTemasTests(ComoCoordenador, TestCase):
         return self.client.post(URL, {"nome": nome, "tipo": tipo, "rotulo": rotulo}, follow=True)
 
     def test_lista_vazia(self):
-        self.assertContains(self.client.get(URL), "Nenhum tema cadastrado.")
+        self.assertContains(self.client.get(URL), "Nenhum tema cadastrado")
 
     # O tema cadastrado com a classificação aparece na lista
 

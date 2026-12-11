@@ -12,7 +12,7 @@
       <h2 id="t-lista"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-convite"/></svg></span>Lista de nomes</h2>
       <div class="cabeca-acoes">
         <p class="contador" aria-live="polite">{{ indicados|length }} {% if indicados|length == 1 %}nome{% else %}nomes{% endif %}{% if filtrando %} no filtro{% endif %}</p>
-        <button type="button" class="botao-novo" commandfor="dlg-cad" command="show-modal"><span class="chip"><svg class="i" aria-hidden="true"><use href="#i-mais"/></svg></span>Adicionar nome</button>
+        <button type="button" class="botao-novo" data-atalho="novo" aria-keyshortcuts="N" commandfor="dlg-cad" command="show-modal"><span class="chip"><svg class="i" aria-hidden="true"><use href="#i-mais"/></svg></span>Adicionar nome<span class="dica-tecla" aria-hidden="true"><kbd>N</kbd></span></button>
       </div>
     </div>
 
@@ -28,59 +28,70 @@
       {% if request.GET.ordem %}<input type="hidden" name="ordem" value="{{ request.GET.ordem }}">{% endif %}
       <div class="acoes">
         <button type="submit" class="clara">Filtrar</button>
-        {% if filtrando %}<a class="limpar" href="{% url 'cadastros:indicados' %}{% if request.GET.ordem %}?ordem={{ request.GET.ordem|urlencode }}{% endif %}">Limpar filtro</a>{% endif %}
+        {% if filtrando %}<a class="limpar" href="{{ url_limpar }}">Limpar filtro</a>{% endif %}
       </div>
     </form>
 
     {% if indicados %}
       <p class="nota rente" id="dica-gp">Mude os encontros, o nome ou as observações direto na linha e toque em “Salvar”.</p>
-      <div class="tabela-rolo tabela-cartoes" tabindex="0" role="region" aria-labelledby="t-lista">
-        <table class="tabela-gp">
-          <thead>
-            <tr>
-              {% coluna "nome" "Nome" %}
-              {% for campo, rotulo in encontros %}{% coluna campo rotulo classe="c-encontro" %}{% endfor %}
-              {% coluna "observacoes" "Observações" %}
-              <th scope="col"><span class="so-leitor">Ações</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for indicado in indicados %}
+      <form method="post" data-lote>
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <input type="hidden" name="consulta" value="{{ consulta }}">
+        <div class="tabela-rolo tabela-cartoes" tabindex="0" role="region" aria-labelledby="t-lista">
+          <table class="tabela-gp">
+            <thead>
               <tr>
-                <td class="c-nome"><input class="campo-linha nome-linha" form="gp-{{ indicado.id }}" name="nome" value="{{ indicado.nome }}" maxlength="150" required aria-label="Nome"></td>
-                {% for campo, rotulo, fez in indicado.encontros %}
-                  <td class="c-encontro">
-                    <label class="marcar compacta">
-                      <input type="checkbox" form="gp-{{ indicado.id }}" name="{{ campo }}"{% if fez %} checked{% endif %}>
-                      <span class="marca-ok" aria-hidden="true"><svg class="i"><use href="#i-ok"/></svg></span>
-                      <span class="nome-encontro">{{ rotulo }}</span>
-                    </label>
-                  </td>
-                {% endfor %}
-                <td class="c-obs"><textarea class="campo-linha" form="gp-{{ indicado.id }}" name="observacoes" rows="1" aria-label="Observações sobre {{ indicado.nome }}" placeholder="Sem observações">{{ indicado.observacoes }}</textarea></td>
-                <td class="c-acoes">
-                  <div class="acoes-linha">
-                    <form id="gp-{{ indicado.id }}" method="post" action="{% url 'cadastros:editar_indicado' indicado.id %}">
-                      {% csrf_token %}
-                      <input type="hidden" name="consulta" value="{{ consulta }}">
-                      <button type="submit" class="pequeno" aria-describedby="dica-gp">Salvar<span class="so-leitor"> {{ indicado.nome }}</span></button>
-                    </form>
-                    <form method="post" action="{% url 'cadastros:excluir_indicado' indicado.id %}">
-                      {% csrf_token %}
-                      <input type="hidden" name="consulta" value="{{ consulta }}">
-                      <button type="submit" class="perigo pequeno">Remover<span class="so-leitor"> {{ indicado.nome }}</span></button>
-                    </form>
-                  </div>
-                </td>
+                <th scope="col" class="c-sel"><input type="checkbox" data-lote-todos aria-label="Selecionar todos"></th>
+                {% coluna "nome" "Nome" %}
+                {% for campo, rotulo in encontros %}{% coluna campo rotulo classe="c-encontro" %}{% endfor %}
+                {% coluna "observacoes" "Observações" %}
+                <th scope="col"><span class="so-leitor">Ações</span></th>
               </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {% for indicado in indicados %}
+                {# Os campos da linha apontam para o form gp-N, que fica fora da tabela (não há form dentro de form). #}
+                <tr>
+                  <td class="c-sel"><input type="checkbox" name="ids" value="{{ indicado.id }}" aria-label="Selecionar {{ indicado.nome }}"></td>
+                  <td class="c-nome"><input class="campo-linha nome-linha" form="gp-{{ indicado.id }}" name="nome" value="{{ indicado.nome }}" maxlength="150" required aria-label="Nome"></td>
+                  {% for campo, rotulo, fez in indicado.encontros %}
+                    <td class="c-encontro">
+                      <label class="marcar compacta">
+                        <input type="checkbox" form="gp-{{ indicado.id }}" name="{{ campo }}"{% if fez %} checked{% endif %}>
+                        <span class="marca-ok" aria-hidden="true"><svg class="i"><use href="#i-ok"/></svg></span>
+                        <span class="nome-encontro">{{ rotulo }}</span>
+                      </label>
+                    </td>
+                  {% endfor %}
+                  <td class="c-obs"><textarea class="campo-linha" form="gp-{{ indicado.id }}" name="observacoes" rows="1" aria-label="Observações sobre {{ indicado.nome }}" placeholder="Sem observações">{{ indicado.observacoes }}</textarea></td>
+                  <td class="c-acoes">
+                    <div class="acoes-linha">
+                      <button type="submit" class="pequeno" form="gp-{{ indicado.id }}" aria-describedby="dica-gp">Salvar<span class="so-leitor"> {{ indicado.nome }}</span></button>
+                      <button type="submit" class="perigo pequeno" formaction="{% url 'cadastros:excluir_indicado' indicado.id %}" data-confirmar="Excluir “{{ indicado.nome }}” dos nomes para GP?" data-confirmar-rotulo="Excluir">Excluir<span class="so-leitor"> {{ indicado.nome }}</span></button>
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <div class="barra-lote" role="region" aria-label="Ações para os selecionados">
+          <span data-lote-contagem aria-live="polite">Ações para os selecionados</span>
+          <button type="submit" formaction="{% url 'cadastros:excluir_indicados' %}" class="perigo" data-confirmar="Excluir os nomes selecionados ({n}) da lista? Não pode ser desfeito." data-confirmar-rotulo="Excluir">Excluir selecionados</button>
+          <button type="button" data-lote-limpar>Limpar seleção</button>
+        </div>
+      </form>
+      {% for indicado in indicados %}
+        <form id="gp-{{ indicado.id }}" method="post" action="{% url 'cadastros:editar_indicado' indicado.id %}" hidden>
+          {% csrf_token %}
+          <input type="hidden" name="consulta" value="{{ consulta }}">
+        </form>
+      {% endfor %}
     {% elif filtrando %}
-      <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-filtro"/></svg>Ninguém na lista com esse filtro.</p>
+      {% include "core/vazio.html" with tipo="filtro" titulo="Nenhum resultado para este filtro" texto="Ninguém na lista com esse nome ou encontro." acao_rotulo="Limpar filtro" acao_url=url_limpar %}
     {% else %}
-      <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhum nome ainda. Toque em “Adicionar nome” para começar.</p>
+      {% include "core/vazio.html" with titulo="Nenhum nome ainda" texto="Adicione o primeiro nome para lembrar de quem convidar para a perseverança." acao_rotulo="Adicionar nome" acao_dialogo="dlg-cad" icone="convite" %}
     {% endif %}
   </section>
 </div>

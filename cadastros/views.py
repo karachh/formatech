@@ -1,9 +1,11 @@
 from django.contrib import messages
 from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme, urlencode
 from django.views.decorators.http import require_POST
 
 from acesso.decorators import coordenador_para_gravar, coordenador_required
@@ -54,6 +56,63 @@ def _ordenada(request, itens, colunas, padrao=None):
 
 def _url_perseverantes(ciclo_id):
     return f"{reverse('cadastros:perseverantes')}?ciclo={ciclo_id}"
+
+
+def _proximo(request, padrao):
+    """O `next` do formulário, se for deste site; senão, a tela padrão."""
+    destino = request.POST.get("next") or request.GET.get("next")
+    if destino and url_has_allowed_host_and_scheme(
+        destino, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
+        return destino
+    return padrao
+
+
+def _ids_marcados(request):
+    """Os ids marcados na tabela. O que não for número é ignorado."""
+    ids = []
+    for valor in request.POST.getlist("ids"):
+        try:
+            ids.append(int(valor))
+        except (TypeError, ValueError):
+            continue
+    return ids
+
+
+def _em_lote(request, servico, nao_existe, feito):
+    """Chama o serviço para cada id marcado, tudo numa transação só (NFR001), e resume em messages.
+
+    `feito(n)` monta o resumo: "3 formadores inativados". O que o serviço recusa (ValidationError)
+    e o id que não existe mais não interrompem o lote; viram aviso.
+    """
+    ids = _ids_marcados(request)
+    if not ids:
+        messages.warning(request, "Nenhum item selecionado.")
+        return
+    feitos, recusas, sumidos = 0, [], 0
+    with transaction.atomic():
+        for item_id in ids:
+            try:
+                servico(item_id)
+            except nao_existe:
+                sumidos += 1
+            except ValidationError as erro:
+                recusas.extend(erro.messages)
+            else:
+                feitos += 1
+    if feitos:
+        messages.success(request, feito(feitos))
+    if recusas:
+        messages.warning(request, " ".join(recusas))
+    if sumidos:
+        messages.warning(
+            request,
+            "1 item não foi encontrado." if sumidos == 1 else f"{sumidos} itens não foram encontrados.",
+        )
+
+
+def _contagem(n, singular, plural):
+    return f"{n} {singular if n == 1 else plural}"
 
 
 @coordenador_para_gravar
@@ -133,7 +192,11 @@ def temas(request):
             messages.success(request, f"Tema “{tema}” cadastrado.")
             return redirect("cadastros:temas")
     lista, ordem = _ordenada(request, services.listar_temas(), COLUNAS_TEMAS)
-    return render(request, "cadastros/temas.html", {"form": form, "temas": lista, "ordem_aplicada": ordem})
+    return render(
+        request,
+        "cadastros/temas.html",
+        {"form": form, "temas": lista, "ordem_aplicada": ordem, "tipos": Tema.Tipo.choices},
+    )
 
 
 @coordenador_required
@@ -153,7 +216,7 @@ def editar_tema(request, tema_id):
             form.add_error(None, erro)
         else:
             messages.success(request, f"Tema “{tema}” alterado.")
-            return redirect("cadastros:temas")
+            return redirect(_proximo(request, reverse("cadastros:temas")))
     return render(request, "cadastros/editar_tema.html", {"form": form, "tema": tema})
 
 
@@ -199,7 +262,7 @@ def editar_formador(request, formador_id):
             form.add_error(None, erro)
         else:
             messages.success(request, f"Formador “{formador}” alterado.")
-            return redirect("cadastros:formadores")
+            return redirect(_proximo(request, reverse("cadastros:formadores")))
     return render(
         request,
         "cadastros/editar_formador.html",
@@ -218,7 +281,19 @@ def inativar_formador(request, formador_id):
         messages.error(request, erro.message)
     else:
         messages.success(request, f"Formador “{formador}” inativado.")
-    return redirect("cadastros:formadores")
+    return redirect(_proximo(request, reverse("cadastros:formadores")))
+
+
+@coordenador_required
+@require_POST
+def inativar_formadores(request):
+    _em_lote(
+        request,
+        services.inativar_formador,
+        Formador.DoesNotExist,
+        lambda n: f"{_contagem(n, 'formador inativado', 'formadores inativados')}.",
+    )
+    return redirect(_proximo(request, reverse("cadastros:formadores")))
 
 
 @coordenador_para_gravar
@@ -231,6 +306,8 @@ def perseverantes(request):
         if atual:
             dados["ciclo"] = atual.pk
     filtro = CicloFiltroForm(dados or None, ciclos=ciclos)
+    # A tecla "/" foca a escolha da turma (core/static/core/atalhos.js).
+    filtro.fields["ciclo"].widget.attrs["data-atalho"] = "busca"
     ciclo = None
     participantes = []
     if filtro.is_bound and filtro.is_valid() and filtro.cleaned_data["ciclo"]:
@@ -305,7 +382,19 @@ def inativar_perseverante(request, perseverante_id):
         messages.error(request, erro.message)
     else:
         messages.success(request, f"Perseverante “{participante}” inativado.")
-    return redirect(_url_perseverantes(participante.ciclo_id))
+    return redirect(_proximo(request, _url_perseverantes(participante.ciclo_id)))
+
+
+@coordenador_required
+@require_POST
+def inativar_perseverantes(request):
+    _em_lote(
+        request,
+        services.inativar_perseverante,
+        Perseverante.DoesNotExist,
+        lambda n: f"{_contagem(n, 'perseverante inativado', 'perseverantes inativados')}.",
+    )
+    return redirect(_proximo(request, reverse("cadastros:perseverantes")))
 
 
 @coordenador_required
@@ -316,7 +405,7 @@ def excluir_perseverante(request, perseverante_id):
     except Perseverante.DoesNotExist:
         raise Http404("Perseverante não encontrado.")
     messages.success(request, "Perseverante excluído a pedido.")
-    return redirect(_url_perseverantes(participante.ciclo_id))
+    return redirect(_proximo(request, _url_perseverantes(participante.ciclo_id)))
 
 
 # ---------- Nomes para GP ----------
@@ -365,6 +454,8 @@ def indicados(request):
             "ordem_aplicada": ordem,
             "encontros": ENCONTROS,
             "consulta": request.GET.urlencode(),
+            # Limpar o filtro mantém a ordenação escolhida.
+            "url_limpar": _url_indicados(urlencode({"ordem": request.GET["ordem"]}) if request.GET.get("ordem") else ""),
         },
     )
 
@@ -397,3 +488,15 @@ def excluir_indicado(request, indicado_id):
         raise Http404("Nome não encontrado.")
     messages.success(request, f"“{indicado}” removido dos nomes para GP.")
     return redirect(_url_indicados(request.POST.get("consulta", "")))
+
+
+@coordenador_required
+@require_POST
+def excluir_indicados(request):
+    _em_lote(
+        request,
+        services.excluir_indicado,
+        Indicado.DoesNotExist,
+        lambda n: f"{_contagem(n, 'nome removido', 'nomes removidos')} dos nomes para GP.",
+    )
+    return redirect(_proximo(request, reverse("cadastros:indicados")))

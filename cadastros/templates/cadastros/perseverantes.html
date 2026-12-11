@@ -11,38 +11,45 @@
   <section class="lobo lago costa-c" aria-labelledby="t-lista">
     <div class="cabeca">
       <h2 id="t-lista"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-turma"/></svg></span>{% if ciclo %}Perseverantes de {{ ciclo.nome }}{% else %}Consultar por turma{% endif %}</h2>
-      {% if pode_editar %}<button type="button" class="botao-novo" commandfor="dlg-cad" command="show-modal"><span class="chip"><svg class="i" aria-hidden="true"><use href="#i-mais"/></svg></span>Cadastrar perseverante</button>{% endif %}
+      {% if pode_editar and ciclos %}<button type="button" class="botao-novo" data-atalho="novo" aria-keyshortcuts="N" commandfor="dlg-cad" command="show-modal"><span class="chip"><svg class="i" aria-hidden="true"><use href="#i-mais"/></svg></span>Cadastrar perseverante<span class="dica-tecla" aria-hidden="true"><kbd>N</kbd></span></button>{% endif %}
     </div>
+    {% if not ciclos %}
+      {% if pode_editar %}
+        {% url 'cadastros:ciclos' as url_ciclos %}
+        {% include "core/vazio.html" with titulo="Nenhuma turma cadastrada" texto="O perseverante pertence a uma turma. Abra a primeira turma para cadastrar perseverantes." acao_rotulo="Ir para Turmas" acao_url=url_ciclos icone="ciclo" %}
+      {% else %}
+        {% include "core/vazio.html" with titulo="Nenhuma turma cadastrada" texto="O coordenador ainda não abriu nenhuma turma." icone="ciclo" %}
+      {% endif %}
+    {% else %}
     <form method="get" class="filtro" aria-label="Consultar por turma">
       {{ filtro.as_p }}
+      {% if request.GET.ordem %}<input type="hidden" name="ordem" value="{{ request.GET.ordem }}">{% endif %}
       <button type="submit" class="clara">Filtrar</button>
     </form>
 
     {% if ciclo %}
       {% if perseverantes %}
-        {% if pode_editar %}<p class="nota rente" id="lgpd">“Excluir a pedido” apaga o perseverante e as presenças dele (LGPD). Não pode ser desfeito.</p>{% endif %}
+        {% if pode_editar %}
+          <p class="nota rente" id="lgpd">“Excluir a pedido” apaga o perseverante e as presenças dele (LGPD). Não pode ser desfeito.</p>
+          <form method="post" data-lote>
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        {% endif %}
         <div class="tabela-rolo" tabindex="0" role="region" aria-labelledby="t-lista">
           <table>
-            <thead><tr>{% coluna "nome" "Nome" classe="c-nome" %}{% coluna "situacao" "Situação" %}{% if pode_editar %}<th scope="col"><span class="so-leitor">Ações</span></th>{% endif %}</tr></thead>
+            <thead><tr>{% if pode_editar %}<th scope="col" class="c-sel"><input type="checkbox" data-lote-todos aria-label="Selecionar todos"></th>{% endif %}{% coluna "nome" "Nome" classe="c-nome" %}{% coluna "situacao" "Situação" %}{% if pode_editar %}<th scope="col"><span class="so-leitor">Ações</span></th>{% endif %}</tr></thead>
             <tbody>
               {% for participante in perseverantes %}
                 <tr>
+                  {% if pode_editar %}<td class="c-sel"><input type="checkbox" name="ids" value="{{ participante.id }}" aria-label="Selecionar {{ participante.nome }}"></td>{% endif %}
                   <td>{{ participante.nome }}</td>
                   <td>{% if participante.ativo %}<span class="etq ativo">Ativo</span>{% else %}<span class="etq inativo">Inativo</span>{% endif %}</td>
                   {% if pode_editar %}
                   <td>
                     <div class="acoes-linha">
-                      <a href="{% url 'cadastros:editar_perseverante' participante.id %}">Editar</a>
-                      {% if participante.ativo %}
-                        <form method="post" action="{% url 'cadastros:inativar_perseverante' participante.id %}">
-                          {% csrf_token %}
-                          <button type="submit" class="clara pequeno">Inativar</button>
-                        </form>
-                      {% endif %}
-                      <form method="post" action="{% url 'cadastros:excluir_perseverante' participante.id %}">
-                        {% csrf_token %}
-                        <button type="submit" class="perigo pequeno" aria-describedby="lgpd">Excluir a pedido</button>
-                      </form>
+                      <a href="{% url 'cadastros:editar_perseverante' participante.id %}">Editar<span class="so-leitor"> {{ participante.nome }}</span></a>
+                      {% if participante.ativo %}<button type="submit" class="clara pequeno" formaction="{% url 'cadastros:inativar_perseverante' participante.id %}">Inativar<span class="so-leitor"> {{ participante.nome }}</span></button>{% endif %}
+                      <button type="submit" class="perigo pequeno" formaction="{% url 'cadastros:excluir_perseverante' participante.id %}" aria-describedby="lgpd" data-confirmar="Excluir “{{ participante.nome }}” e as presenças dele? Não pode ser desfeito." data-confirmar-rotulo="Excluir">Excluir a pedido<span class="so-leitor"> {{ participante.nome }}</span></button>
                     </div>
                   </td>
                   {% endif %}
@@ -51,16 +58,27 @@
             </tbody>
           </table>
         </div>
+        {% if pode_editar %}
+            <div class="barra-lote" role="region" aria-label="Ações para os selecionados">
+              <span data-lote-contagem aria-live="polite">Ações para os selecionados</span>
+              <button type="submit" formaction="{% url 'cadastros:inativar_perseverantes' %}" class="perigo" data-confirmar="Inativar os perseverantes selecionados ({n})? Eles saem da lista de presença." data-confirmar-rotulo="Inativar">Inativar selecionados</button>
+              <button type="button" data-lote-limpar>Limpar seleção</button>
+            </div>
+          </form>
+        {% endif %}
+      {% elif pode_editar %}
+        {% include "core/vazio.html" with titulo="Nenhum perseverante nesta turma" texto="Cadastre o primeiro perseverante da turma para lançar presença." acao_rotulo="Cadastrar perseverante" acao_dialogo="dlg-cad" icone="turma" %}
       {% else %}
-        <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhum perseverante cadastrado nesta turma.</p>
+        {% include "core/vazio.html" with titulo="Nenhum perseverante nesta turma" icone="turma" %}
       {% endif %}
     {% else %}
-      <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-filtro"/></svg>Selecione uma turma para consultar os perseverantes.</p>
+      {% include "core/vazio.html" with tipo="filtro" titulo="Escolha uma turma" texto="Selecione a turma acima para ver os perseverantes dela." %}
+    {% endif %}
     {% endif %}
   </section>
 </div>
 
-{% if pode_editar %}
+{% if pode_editar and ciclos %}
 <dialog class="dialogo campo" id="dlg-cad" aria-labelledby="t-cad"{% if form.errors %} data-aberto{% endif %}>
   <div class="dialogo-topo">
     <h2 id="t-cad"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-mais"/></svg></span>Cadastrar perseverante</h2>

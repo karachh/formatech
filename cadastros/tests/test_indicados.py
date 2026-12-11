@@ -42,7 +42,7 @@ class ServicoIndicadoTests(TestCase):
 
 class TelaIndicadosTests(ComoCoordenador, TestCase):
     def test_lista_vazia(self):
-        self.assertContains(self.client.get(URL), "Nenhum nome ainda.")
+        self.assertContains(self.client.get(URL), "Nenhum nome ainda")
 
     def test_adicionar_mostra_na_lista(self):
         resposta = self.client.post(URL, {"nome": "Rafa", "ruah": "on", "observacoes": "veio no RUAH"}, follow=True)
@@ -70,7 +70,7 @@ class TelaIndicadosTests(ComoCoordenador, TestCase):
 
     def test_filtro_sem_resultado(self):
         Indicado.objects.create(nome="Rafa")
-        self.assertContains(self.client.get(URL, {"encontro": "ignis"}), "Ninguém na lista com esse filtro.")
+        self.assertContains(self.client.get(URL, {"encontro": "ignis"}), "Nenhum resultado para este filtro")
 
 
 class AcessoIndicadosTests(TestCase):

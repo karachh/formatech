@@ -25,7 +25,7 @@ class TelaCiclosTests(ComoCoordenador, TestCase):
         return self.client.post(URL, {"nome": nome, "inicio": inicio, "fim": fim}, follow=True)
 
     def test_lista_vazia(self):
-        self.assertContains(self.client.get(URL), "Nenhuma turma cadastrada.")
+        self.assertContains(self.client.get(URL), "Nenhuma turma cadastrada")
 
     def test_cadastrar_mostra_o_ciclo_na_lista(self):
         resposta = self.postar()
