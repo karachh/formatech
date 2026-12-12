@@ -1,19 +1,23 @@
 # Plano: responsabilidades (frentes e acompanhamento) + melhorias de interação
 
+Sempre utilize a skill /code nas implementações  
+  
 Ordem: **Fase 0** (2 terminais ao mesmo tempo) → **Fase 1** (6 terminais ao mesmo tempo) → **Integração** (uma sessão).
 
 São **8 terminais de trabalho** no total. Cada um tem uma worktree e uma branch próprias.
 
-| # | Terminal | Fase | Branch | Faz |
-|---|---|---|---|---|
-| T1 | modelo | 0 | `resp-modelo` | app `responsabilidades`: modelos, migração, repositório, serviços, testes, dados de demonstração |
-| T2 | componentes | 0 | `resp-componentes` | JS de arrastar, componente "desfazer", ícones, seções do CSS |
-| T3 | distribuição | 1 | `resp-distribuicao` | tela nova do coordenador (frentes e perseverantes) |
-| T4 | início e listas | 1 | `resp-inicio` | início do coordenador e do formador, listas, relatório de fechamento |
-| T5 | cadastros e presença | 1 | `resp-cadastros` | colunas e filtros de responsável em formadores, perseverantes e frequência |
-| T6 | grade | 1 | `resp-grade` | visão Grade do cronograma e arrastar formador para uma data |
-| T7 | selos e desfazer | 1 | `resp-selos` | selos de aviso no seletor de formador e "desfazer" no cronograma |
-| T8 | documentação | 1 | `resp-docs` | README, AGENTS, PRODUCT e IDEIAS |
+
+| #   | Terminal             | Fase | Branch              | Faz                                                                                              |
+| --- | -------------------- | ---- | ------------------- | ------------------------------------------------------------------------------------------------ |
+| T1  | modelo               | 0    | `resp-modelo`       | app `responsabilidades`: modelos, migração, repositório, serviços, testes, dados de demonstração |
+| T2  | componentes          | 0    | `resp-componentes`  | JS de arrastar, componente "desfazer", ícones, seções do CSS                                     |
+| T3  | distribuição         | 1    | `resp-distribuicao` | tela nova do coordenador (frentes e perseverantes)                                               |
+| T4  | início e listas      | 1    | `resp-inicio`       | início do coordenador e do formador, listas, relatório de fechamento                             |
+| T5  | cadastros e presença | 1    | `resp-cadastros`    | colunas e filtros de responsável em formadores, perseverantes e frequência                       |
+| T6  | grade                | 1    | `resp-grade`        | visão Grade do cronograma e arrastar formador para uma data                                      |
+| T7  | selos e desfazer     | 1    | `resp-selos`        | selos de aviso no seletor de formador e "desfazer" no cronograma                                 |
+| T8  | documentação         | 1    | `resp-docs`         | README, AGENTS, PRODUCT e IDEIAS                                                                 |
+
 
 ## Decisões já tomadas
 
@@ -36,28 +40,33 @@ Os terminais da Fase 1 só chamam o que está em `responsabilidades/services.py`
 
 ### Modelos (todos herdam de `RegistroBase`, RN008)
 
-| Modelo | Campos | Restrições |
-|---|---|---|
-| `Frente` | `nome` (100), `descricao` (200, opcional), `ativa` (padrão `True`) | `UniqueConstraint(Lower("nome"))` com mensagem amigável |
-| `AtribuicaoFrente` | `formador` (PROTECT), `frente` (PROTECT), `ciclo` (CASCADE) | único por (formador, frente, ciclo) |
-| `Acompanhamento` | `perseverante` (CASCADE, NFC002), `formador` (PROTECT), `inicio`, `fim` (opcional) | `CHECK`: `fim` vazio ou `fim >= inicio`; `UniqueConstraint(perseverante)` com `condition=Q(fim__isnull=True)` (RN009) |
+
+| Modelo             | Campos                                                                             | Restrições                                                                                                            |
+| ------------------ | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `Frente`           | `nome` (100), `descricao` (200, opcional), `ativa` (padrão `True`)                 | `UniqueConstraint(Lower("nome"))` com mensagem amigável                                                               |
+| `AtribuicaoFrente` | `formador` (PROTECT), `frente` (PROTECT), `ciclo` (CASCADE)                        | único por (formador, frente, ciclo)                                                                                   |
+| `Acompanhamento`   | `perseverante` (CASCADE, NFC002), `formador` (PROTECT), `inicio`, `fim` (opcional) | `CHECK`: `fim` vazio ou `fim >= inicio`; `UniqueConstraint(perseverante)` com `condition=Q(fim__isnull=True)` (RN009) |
+
 
 Nada de contador nem campo de total (RN005/RN006).
 
 ### Serviços públicos (`responsabilidades/services.py`)
 
 Frentes:
+
 - `listar_frentes(incluir_inativas=False)`, `buscar_frente(frente_id)`
 - `cadastrar_frente(nome, descricao="")`, `editar_frente(frente_id, nome, descricao="")`
 - `inativar_frente(frente_id)`, `reativar_frente(frente_id)`
 
 Frentes de cada formador (por turma):
+
 - `definir_frentes_do_formador(formador_id, ciclo_id, frente_ids)` troca o conjunto inteiro, dentro de `transaction.atomic()` (NFR001)
 - `frentes_do_formador(formador_id, ciclo_id)` → `[Frente]`
 - `formadores_da_frente(frente_id, ciclo_id)` → `[Formador]`
 - `frentes_por_formador(ciclo_id)` → `{formador_id: [Frente]}` (para tabelas, sem N+1)
 
 Responsável de cada perseverante:
+
 - `atribuir_perseverantes(formador_id, perseverante_ids, hoje)` → `Resultado(atribuidos, sem_mudanca, anteriores)`
   - tudo em `transaction.atomic()` (NFR001);
   - se o perseverante já tem esse responsável, não muda nada;
@@ -71,6 +80,7 @@ Responsável de cada perseverante:
 - `historico_do_perseverante(perseverante_id)` → `[Acompanhamento]`, do mais recente ao mais antigo
 
 Visão geral:
+
 - `distribuicao_do_ciclo(ciclo_id, hoje)` → dicionário com:
   - `ciclo` e `editavel` (falso se a turma estiver encerrada);
   - `formadores`: `[{formador, frentes, perseverantes, carga}]`, com os ativos e os inativos que ainda têm perseverantes;
@@ -91,18 +101,21 @@ As regras (quem é aviso, quando o responsável muda) ficam em funções que **r
 
 Quem não é dono **não edita**. Se precisar, pare e pergunte.
 
-| Arquivo / pasta | Dono |
-|---|---|
-| `responsabilidades/` (modelos, migração, repositório, serviços, comando, testes), `config/settings.py` (só `INSTALLED_APPS`), `config/urls.py` (só um `include`), `core/management/commands/popular_demo.py` | T1 |
-| `responsabilidades/urls.py` e `views.py` | T1 cria vazios; **T3 é dono depois** |
-| `core/static/core/` (JS novos), `core/templates/core/` (incluindo `icones.html` e `base.html`), `core/README-componentes.md`, `core/desfazer.py`, `core/tests/` | T2 |
-| `formatech.css` | T2 cria as seções; depois cada um escreve **só na sua** |
-| `responsabilidades/` (views, urls, forms, templates), `core/menu.py` | T3 |
-| `relatorios/**`, `acesso/views.py`, `acesso/templates/acesso/home.html` | T4 |
-| `cadastros/**` (exceto `services.py` e `repositories.py`, que só mudam se for indispensável), `presenca/**`, `acesso/templates/acesso/usuarios.html` | T5 |
-| `cronograma/**` e `acesso/templates/acesso/_agenda.html`, na parte da **Grade** | T6 |
-| `cronograma/**`, na parte dos **seletores de formador e do desfazer** | T7 |
-| `README.md`, `AGENTS.md`, `PRODUCT.md`, `IDEIAS.md`, `PLANO-*.md` | T8 |
+
+| Arquivo / pasta                                                                                                                                                                                              | Dono                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------- |
+| `responsabilidades/` (modelos, migração, repositório, serviços, comando, testes), `config/settings.py` (só `INSTALLED_APPS`), `config/urls.py` (só um `include`), `core/management/commands/popular_demo.py` | T1                                                      |
+| `responsabilidades/urls.py` e `views.py`                                                                                                                                                                     | T1 cria vazios; **T3 é dono depois**                    |
+| `core/static/core/` (JS novos), `core/templates/core/` (incluindo `icones.html` e `base.html`), `core/README-componentes.md`, `core/desfazer.py`, `core/tests/`                                              | T2                                                      |
+| `formatech.css`                                                                                                                                                                                              | T2 cria as seções; depois cada um escreve **só na sua** |
+| `responsabilidades/` (views, urls, forms, templates), `core/menu.py`                                                                                                                                         | T3                                                      |
+| `relatorios/**`, `acesso/views.py`, `acesso/templates/acesso/home.html`                                                                                                                                      | T4                                                      |
+| `cadastros/**` (exceto `services.py` e `repositories.py`, que só mudam se for indispensável), `presenca/**`, `acesso/templates/acesso/usuarios.html`                                                         | T5                                                      |
+| `cronograma/**` e `acesso/templates/acesso/_agenda.html`, na parte da **Grade**                                                                                                                              | T6                                                      |
+| `cronograma/**`, na parte dos **seletores de formador e do desfazer**                                                                                                                                        | T7                                                      |
+| `README.md`, `AGENTS.md`, `PRODUCT.md`, `IDEIAS.md`, `PLANO-*.md`                                                                                                                                            | T8                                                      |
+| `TESTAR.md`                                                                                                                                                                                                  | cada terminal escreve **só na sua seção**               |
+
 
 **T6 e T7 mexem na mesma pasta.** Para não conflitar, cada um põe o código novo em **arquivos novos**: T6 em `cronograma/grade.py` e `cronograma/templates/cronograma/_grade.html`; T7 em `cronograma/selos.py` e `cronograma/desfazer.py`. Nos arquivos que os dois tocam (`views.py`, `urls.py`, `services.py`), cada um faz só o mínimo para ligar o seu arquivo novo, em trechos diferentes. Os conflitos que sobrarem são resolvidos na integração.
 
@@ -257,7 +270,7 @@ Crie a tela "Distribuição", só para o coordenador (@coordenador_required), em
 
 5. Mobile: as colunas do quadro viram uma lista por formador, empilhada. Teste a largura de 360 px.
 
-6. Testes em responsabilidades/tests/test_telas.py: permissão (formador não acessa; sem login vai para o login), atribuir e remover pela tela, lote, desfazer (uso único e expirado), turma encerrada sem formulário e POST recusado, cadastro/edição de frente, aba de frentes gravando, filtros de turma. Rode check, test e makemigrations --check --dry-run. Se tudo passar, faça um commit na sua branch (este texto é o pedido explícito de commit; sem push, sem linha Co-Authored-By nem rodapé do Claude) e me mostre o resumo.
+6. Testes em responsabilidades/tests/test_telas.py: permissão (formador não acessa; sem login vai para o login), atribuir e remover pela tela, lote, desfazer (uso único e expirado), turma encerrada sem formulário e POST recusado, cadastro/edição de frente, aba de frentes gravando, filtros de turma. Rode check, test e makemigrations --check --dry-run. Se tudo passar, escreva a sua parte em TESTAR.md (só na seção do T3, em texto simples e curto: o que foi adicionado, onde ver e com qual login, o que deve acontecer e o que não deve; no máximo 10 linhas), depois faça um commit na sua branch (este texto é o pedido explícito de commit; sem push, sem linha Co-Authored-By nem rodapé do Claude) e me mostre o resumo.
 ```
 
 ### T4: início, listas e fechamento (pasta `formatech-t4`, branch `resp-inicio`)
@@ -279,7 +292,7 @@ Leia AGENTS.md, PLANO-RESPONSABILIDADES.md e core/README-componentes.md. Você �
 
 5. Telas vazias com core/vazio.html onde faltarem.
 
-6. Testes em relatorios/tests: início do coordenador (itens zerados escondidos), início do formador (com e sem atribuição), as listas novas e as colunas, o filtro "só os meus", o fechamento com a seção nova. Rode check, test e makemigrations --check --dry-run. Se tudo passar, faça um commit na sua branch (este texto é o pedido explícito de commit; sem push, sem linha Co-Authored-By nem rodapé do Claude) e me mostre o resumo.
+6. Testes em relatorios/tests: início do coordenador (itens zerados escondidos), início do formador (com e sem atribuição), as listas novas e as colunas, o filtro "só os meus", o fechamento com a seção nova. Rode check, test e makemigrations --check --dry-run. Se tudo passar, escreva a sua parte em TESTAR.md (só na seção do T4, em texto simples e curto: o que foi adicionado, onde ver e com qual login, o que deve acontecer e o que não deve; no máximo 10 linhas), depois faça um commit na sua branch (este texto é o pedido explícito de commit; sem push, sem linha Co-Authored-By nem rodapé do Claude) e me mostre o resumo.
 ```
 
 ### T5: cadastros e presença (pasta `formatech-t5`, branch `resp-cadastros`)
@@ -299,7 +312,7 @@ Leia AGENTS.md, PLANO-RESPONSABILIDADES.md e core/README-componentes.md. Você �
 
 6. Telas vazias (core/vazio.html) para o filtro "só os meus" sem resultado ("Você ainda não tem perseverantes · Ver todos").
 
-7. Testes em cadastros/tests e presenca/tests. Rode check, test e makemigrations --check --dry-run. Se tudo passar, faça um commit na sua branch (este texto é o pedido explícito de commit; sem push, sem linha Co-Authored-By nem rodapé do Claude) e me mostre o resumo.
+7. Testes em cadastros/tests e presenca/tests. Rode check, test e makemigrations --check --dry-run. Se tudo passar, escreva a sua parte em TESTAR.md (só na seção do T5, em texto simples e curto: o que foi adicionado, onde ver e com qual login, o que deve acontecer e o que não deve; no máximo 10 linhas), depois faça um commit na sua branch (este texto é o pedido explícito de commit; sem push, sem linha Co-Authored-By nem rodapé do Claude) e me mostre o resumo.
 ```
 
 ### T6: grade (pasta `formatech-t6`, branch `resp-grade`)
@@ -317,7 +330,7 @@ Leia AGENTS.md, PLANO-RESPONSABILIDADES.md, IDEIAS.md (seção "Visão em grade"
 
 3. Telas vazias (core/vazio.html): turma sem formações; sem formadores ativos.
 
-4. Testes em cronograma/tests/test_grade.py: a função pura da matriz (cada caso e o caso vazio), a troca de visão preservando ?ciclo=, soltar numa data sem formador e numa com formador, aviso sem bloqueio, permissão do formador. Rode check, test e makemigrations --check --dry-run. Se tudo passar, faça um commit na sua branch (este texto é o pedido explícito de commit; sem push, sem linha Co-Authored-By nem rodapé do Claude) e me mostre o resumo.
+4. Testes em cronograma/tests/test_grade.py: a função pura da matriz (cada caso e o caso vazio), a troca de visão preservando ?ciclo=, soltar numa data sem formador e numa com formador, aviso sem bloqueio, permissão do formador. Rode check, test e makemigrations --check --dry-run. Se tudo passar, escreva a sua parte em TESTAR.md (só na seção do T6, em texto simples e curto: o que foi adicionado, onde ver e com qual login, o que deve acontecer e o que não deve; no máximo 10 linhas), depois faça um commit na sua branch (este texto é o pedido explícito de commit; sem push, sem linha Co-Authored-By nem rodapé do Claude) e me mostre o resumo.
 ```
 
 ### T7: selos e desfazer (pasta `formatech-t7`, branch `resp-selos`)
@@ -335,7 +348,7 @@ Leia AGENTS.md, PLANO-RESPONSABILIDADES.md, IDEIAS.md (tabela "Outras ideias") e
    - Os dados do desfazer (formacao_id, o estado anterior) são JSON simples; a regra de "ainda dá para desfazer" fica no serviço, testável sem banco.
    - As views de desfazer ficam só para o coordenador, gravam em transaction.atomic() (NFR001) e consomem o token uma vez.
 
-3. Testes em cronograma/tests/test_selos.py e test_desfazer.py: cada selo e a data da última vez, desfazer de cada ação, o caso "mudou no meio do caminho", token usado duas vezes e permissão. Rode check, test e makemigrations --check --dry-run. Se tudo passar, faça um commit na sua branch (este texto é o pedido explícito de commit; sem push, sem linha Co-Authored-By nem rodapé do Claude) e me mostre o resumo.
+3. Testes em cronograma/tests/test_selos.py e test_desfazer.py: cada selo e a data da última vez, desfazer de cada ação, o caso "mudou no meio do caminho", token usado duas vezes e permissão. Rode check, test e makemigrations --check --dry-run. Se tudo passar, escreva a sua parte em TESTAR.md (só na seção do T7, em texto simples e curto: o que foi adicionado, onde ver e com qual login, o que deve acontecer e o que não deve; no máximo 10 linhas), depois faça um commit na sua branch (este texto é o pedido explícito de commit; sem push, sem linha Co-Authored-By nem rodapé do Claude) e me mostre o resumo.
 ```
 
 ### T8: documentação (pasta `formatech-t8`, branch `resp-docs`)
@@ -351,7 +364,7 @@ Leia AGENTS.md, README.md, PRODUCT.md, IDEIAS.md e PLANO-RESPONSABILIDADES.md. V
 
 4. IDEIAS.md: tire o que já foi feito (a visão em grade, selos no seletor de formador, "última vez que deu este tema") e deixe o que continua para depois (indisponibilidade, sugestão de formador, copiar turma anterior, vaga aberta, acompanhamento de faltas com tarefa, paleta Ctrl+K, painel lateral). Acrescente duas ideias novas desta rodada: o formador registrar anotações de acompanhamento sobre cada perseverante, e "frente" ganhar tarefas e prazos.
 
-5. Mantenha o estilo atual: português, frases curtas, tabelas onde já há tabela. Não faça commit de outros arquivos. Faça um commit na sua branch (este texto é o pedido explícito de commit; sem push, sem linha Co-Authored-By nem rodapé do Claude) e me mostre o resumo.
+5. Mantenha o estilo atual: português, frases curtas, tabelas onde já há tabela. Escreva a sua parte em TESTAR.md (só na seção do T8, em texto simples e curto: quais arquivos de documentação mudaram e o que conferir em cada um; no máximo 10 linhas). Não faça commit de outros arquivos. Faça um commit na sua branch (este texto é o pedido explícito de commit; sem push, sem linha Co-Authored-By nem rodapé do Claude) e me mostre o resumo.
 ```
 
 ---
