@@ -35,6 +35,7 @@ INSTALLED_APPS = [
     'cronograma',
     'presenca',
     'relatorios',
+    'responsabilidades',
 ]
 
 AUTH_USER_MODEL = 'acesso.Usuario'

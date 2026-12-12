@@ -9,5 +9,6 @@ urlpatterns = [
     path('', include('cronograma.urls')),
     path('', include('presenca.urls')),
     path('', include('relatorios.urls')),
+    path('', include('responsabilidades.urls')),
     path('auth/', include('acesso.urls')),
 ]

@@ -1,0 +1,246 @@
+"""Frentes de cada formador por turma e o responsável de cada perseverante.
+
+Os dados de cadastros (turmas, formadores, perseverantes) vêm de cadastros.services.
+As regras (o que muda, quais avisos existem) ficam em regras.py e rodam sem banco (NFM001).
+"""
+
+from django.core.exceptions import ValidationError
+from django.db import transaction
+
+from cadastros import services as cadastros
+from cadastros.models import Ciclo, Formador, Perseverante
+
+from . import regras, repositories
+from .models import MENSAGEM_FRENTE_REPETIDA, Frente
+from .regras import TIPOS_DE_AVISO, Aviso, Resultado  # noqa: F401  (parte do contrato)
+
+MENSAGEM_MUDANCA_SIMULTANEA = "Outra pessoa mudou esta distribuição ao mesmo tempo. Recarregue a página e tente de novo."
+MENSAGEM_DATA_ANTES_DO_INICIO = "A data da mudança é anterior ao início do acompanhamento atual."
+
+
+# ---------- Frentes ----------
+
+
+def listar_frentes(incluir_inativas=False):
+    return repositories.listar_frentes(incluir_inativas)
+
+
+def buscar_frente(frente_id):
+    """Frente inexistente propaga Frente.DoesNotExist."""
+    return repositories.buscar_frente(frente_id)
+
+
+def cadastrar_frente(nome, descricao=""):
+    return _validar_e_salvar_frente(Frente(nome=(nome or "").strip(), descricao=(descricao or "").strip()))
+
+
+def editar_frente(frente_id, nome, descricao=""):
+    frente = repositories.buscar_frente(frente_id)
+    frente.nome, frente.descricao = (nome or "").strip(), (descricao or "").strip()
+    return _validar_e_salvar_frente(frente)
+
+
+def inativar_frente(frente_id):
+    """A frente some das telas e da distribuição; as atribuições dela ficam guardadas."""
+    frente = repositories.buscar_frente(frente_id)
+    if not frente.ativa:
+        raise ValidationError(f"A frente “{frente}” já está inativa.")
+    frente.ativa = False
+    return repositories.salvar_frente(frente)
+
+
+def reativar_frente(frente_id):
+    frente = repositories.buscar_frente(frente_id)
+    if frente.ativa:
+        raise ValidationError(f"A frente “{frente}” já está ativa.")
+    frente.ativa = True
+    return repositories.salvar_frente(frente)
+
+
+def carregar_frentes(nomes):
+    """Carga inicial: cria as frentes que ainda não existem. Devolve quantas foram criadas."""
+    criadas = 0
+    for nome in nomes:
+        nome = (nome or "").strip()
+        if nome and not repositories.existe_frente(nome):
+            cadastrar_frente(nome)
+            criadas += 1
+    return criadas
+
+
+def _validar_e_salvar_frente(frente):
+    # Sem full_clean() (NFM001): quem garante o nome único é a UNIQUE frente_nome_unico.
+    frente.clean_fields()
+    try:
+        return repositories.salvar_frente(frente)
+    except repositories.NomeDeFrenteEmUso:
+        raise ValidationError({"nome": MENSAGEM_FRENTE_REPETIDA})
+
+
+# ---------- Frentes de cada formador (por turma) ----------
+
+
+def definir_frentes_do_formador(formador_id, ciclo_id, frente_ids):
+    """Troca o conjunto inteiro de frentes ativas do formador na turma. Devolve as frentes que ficaram."""
+    ciclo = _buscar_ciclo(ciclo_id)
+    regras.conferir_turma_aberta(ciclo)
+    formador = _buscar_formador(formador_id)
+    frente_ids = regras.ids(frente_ids)
+    if len(repositories.listar_frentes_ativas_por_ids(frente_ids)) != len(frente_ids):
+        raise ValidationError({"frente_ids": "Escolha só frentes ativas."})
+    if frente_ids and not formador.ativo:
+        raise ValidationError(f"O formador “{formador}” está inativo e não recebe frentes.")
+
+    incluir, excluir = regras.planejar_frentes(repositories.ids_de_frentes_do_formador(formador.pk, ciclo.pk), frente_ids)
+    try:
+        with transaction.atomic():  # NFR001: o conjunto muda inteiro ou nada muda
+            repositories.trocar_frentes_do_formador(formador.pk, ciclo.pk, incluir, excluir)
+    except repositories.MudancaSimultanea:
+        raise ValidationError(MENSAGEM_MUDANCA_SIMULTANEA)
+    return repositories.frentes_do_formador(formador.pk, ciclo.pk)
+
+
+def frentes_do_formador(formador_id, ciclo_id):
+    """[Frente] ativas do formador na turma, por nome."""
+    return repositories.frentes_do_formador(formador_id, ciclo_id)
+
+
+def formadores_da_frente(frente_id, ciclo_id):
+    """[Formador] da frente na turma, por nome."""
+    return repositories.formadores_da_frente(frente_id, ciclo_id)
+
+
+def frentes_por_formador(ciclo_id):
+    """{formador_id: [Frente]} da turma (para tabelas, sem consulta por linha)."""
+    return repositories.frentes_por_formador(ciclo_id)
+
+
+# ---------- Responsável de cada perseverante ----------
+
+
+def atribuir_perseverantes(formador_id, perseverante_ids, hoje):
+    """O formador passa a acompanhar os perseverantes (todos ativos e da mesma turma). Devolve um Resultado."""
+    formador = _buscar_formador(formador_id)
+    if not formador.ativo:
+        raise ValidationError(f"O formador “{formador}” está inativo e não recebe perseverantes.")
+    pedidos = regras.ids(perseverante_ids)
+    return _mudar(pedidos, {p: formador.pk for p in pedidos}, hoje, exigir_ativos=True)
+
+
+def remover_responsavel(perseverante_ids, hoje):
+    """Os perseverantes ficam sem responsável (o aberto é fechado com fim=hoje). Devolve um Resultado."""
+    pedidos = regras.ids(perseverante_ids)
+    return _mudar(pedidos, {p: None for p in pedidos}, hoje, exigir_ativos=False)
+
+
+def restaurar_responsaveis(anteriores, hoje):
+    """O desfazer: aplica de volta um `anteriores` ({perseverante_id: formador_id ou None}, chaves podem ser texto).
+
+    Perseverante excluído nesse meio-tempo (NFC002) é ignorado. Devolve um Resultado (o desfazer do desfazer).
+    """
+    destinos = {regras.id_ou_nada(p): regras.id_ou_nada(f) for p, f in (anteriores or {}).items()}
+    destinos.pop(None, None)
+    existentes = {f.pk for f in cadastros.listar_formadores()}
+    if any(f is not None and f not in existentes for f in destinos.values()):
+        raise ValidationError("Um dos formadores a restaurar não existe mais.")
+    return _mudar(list(destinos), destinos, hoje, exigir_ativos=False, ignorar_inexistentes=True)
+
+
+def _mudar(pedidos, destinos, hoje, exigir_ativos, ignorar_inexistentes=False):
+    if not pedidos:
+        if ignorar_inexistentes:
+            return Resultado()
+        raise ValidationError("Escolha ao menos um perseverante.")
+    da_turma = _perseverantes_da_turma(pedidos, ignorar_inexistentes)
+    if da_turma is None:  # todos foram excluídos antes do desfazer
+        return Resultado()
+    if ignorar_inexistentes:
+        pedidos = [p for p in pedidos if p in da_turma]
+        destinos = {p: destinos[p] for p in pedidos}
+    regras.conferir_perseverantes(pedidos, da_turma, exigir_ativos)
+    regras.conferir_turma_aberta(next(iter(da_turma.values())).ciclo)
+
+    plano = regras.planejar_mudancas(repositories.responsaveis_abertos(pedidos), destinos)
+    try:
+        with transaction.atomic():  # NFR001: o lote todo ou nada
+            repositories.mudar_responsaveis(plano.fechar, plano.abrir, hoje)
+    except repositories.MudancaSimultanea:
+        raise ValidationError(MENSAGEM_MUDANCA_SIMULTANEA)
+    except repositories.FimAntesDoInicio:
+        raise ValidationError(MENSAGEM_DATA_ANTES_DO_INICIO)
+    return Resultado(
+        atribuidos=[da_turma[p] for p in plano.mudam],
+        sem_mudanca=[da_turma[p] for p in plano.sem_mudanca],
+        anteriores=plano.anteriores,
+    )
+
+
+def _perseverantes_da_turma(pedidos, ignorar_inexistentes):
+    """{id: Perseverante} da turma do primeiro perseverante encontrado (None se nenhum existe)."""
+    for perseverante_id in pedidos:
+        try:
+            primeiro = cadastros.buscar_perseverante(perseverante_id)
+        except Perseverante.DoesNotExist:
+            if ignorar_inexistentes:
+                continue
+            raise ValidationError("Perseverante não encontrado.")
+        return {p.pk: p for p in cadastros.listar_perseverantes(primeiro.ciclo_id)}
+    return None
+
+
+def responsavel_do_perseverante(perseverante_id):
+    """O Formador do acompanhamento aberto, ou None."""
+    return repositories.buscar_responsavel(perseverante_id)
+
+
+def responsaveis_dos_perseverantes(ciclo_id):
+    """{perseverante_id: Formador} da turma (para tabelas, sem consulta por linha). Sem responsável: não aparece."""
+    return repositories.responsaveis_do_ciclo(ciclo_id)
+
+
+def perseverantes_do_formador(formador_id, ciclo_id):
+    """[Perseverante] ativos da turma que o formador acompanha, por nome."""
+    return repositories.perseverantes_do_formador(formador_id, ciclo_id)
+
+
+def historico_do_perseverante(perseverante_id):
+    """[Acompanhamento] do perseverante, do mais recente ao mais antigo (RN007)."""
+    return repositories.historico_do_perseverante(perseverante_id)
+
+
+# ---------- Visão geral ----------
+
+
+def distribuicao_do_ciclo(ciclo_id, hoje):
+    """Tudo o que a tela de distribuição mostra (veja regras.montar_distribuicao).
+
+    Sem ciclo_id, usa a turma que contém `hoje`; sem turma, devolve None. Turma encerrada vem com editavel=False.
+    """
+    ciclo = _buscar_ciclo(ciclo_id) if ciclo_id else cadastros.buscar_ciclo_da_data(hoje)
+    if ciclo is None:
+        return None
+    return regras.montar_distribuicao(
+        ciclo,
+        formadores=cadastros.listar_formadores(),
+        perseverantes=cadastros.listar_perseverantes_ativos(ciclo.pk),
+        frentes=repositories.listar_frentes(),
+        frentes_por_formador=repositories.frentes_por_formador(ciclo.pk),
+        responsaveis=repositories.responsaveis_do_ciclo(ciclo.pk),
+    )
+
+
+# ---------- Apoio ----------
+
+
+def _buscar_ciclo(ciclo_id):
+    try:
+        return cadastros.buscar_ciclo(ciclo_id)
+    except (Ciclo.DoesNotExist, TypeError, ValueError):
+        raise ValidationError({"ciclo_id": "Selecione uma turma válida."})
+
+
+def _buscar_formador(formador_id):
+    try:
+        return cadastros.buscar_formador(formador_id)
+    except (Formador.DoesNotExist, TypeError, ValueError):
+        raise ValidationError({"formador_id": "Selecione um formador válido."})
