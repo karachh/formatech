@@ -1,19 +1,9 @@
-{% extends "core/base.html" %}
-
-{% block titulo %}Cobertura da apostila · FORMATECH{% endblock %}
-{% block cabecalho %}Cobertura da apostila{% endblock %}
-{% block sub %}<p class="sub">Qual parte da apostila a turma já cobriu.</p>{% endblock %}
-
-{% block conteudo %}
-{% include "cronograma/_filtro_ciclo.html" with selecionado=ciclo.id %}
-
-{% if not ciclo %}
-  {% include "core/vazio.html" with tipo="filtro" titulo="Escolha uma turma" texto="Não há turma em andamento hoje. Escolha uma no filtro acima." %}
-{% elif not cobertura.nao_alocados and not cobertura.agendados and not cobertura.realizados %}
+{# Visão "Cobertura" do cronograma: qual parte da apostila a turma já cobriu. #}
+{% if not cobertura.nao_alocados and not cobertura.agendados and not cobertura.realizados %}
   {% url 'cadastros:temas' as url_temas %}
   {% include "core/vazio.html" with titulo="Nenhum tema da apostila cadastrado" texto="A cobertura compara os temas da apostila com as formações da turma." acao_rotulo="Cadastrar temas" acao_url=url_temas icone="livro" %}
 {% else %}
-  <div class="grade">
+  <div class="grade depois">
     <section class="lobo placa col-4" aria-labelledby="t-nao">
       <h2 id="t-nao"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-placa"/></svg></span>Não alocados ({{ cobertura.nao_alocados|length }})</h2>
       {% if cobertura.nao_alocados %}
@@ -42,4 +32,3 @@
     </section>
   </div>
 {% endif %}
-{% endblock %}

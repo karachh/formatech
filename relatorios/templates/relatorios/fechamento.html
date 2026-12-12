@@ -1,6 +1,7 @@
 {% extends "core/base.html" %}
 
 {% block titulo %}Fechamento da turma · FORMATECH{% endblock %}
+{% block voltar %}<a class="voltar" href="{% url 'cadastros:ciclos' %}"><svg class="i" aria-hidden="true"><use href="#i-voltar"/></svg>Voltar para Turmas</a>{% endblock %}
 {% block cabecalho %}Relatório de fechamento da turma{% endblock %}
 {% block sub %}<p class="sub">O balanço de uma turma encerrada: formações, cobertura da apostila, carga, trocas e frequência.</p>{% endblock %}
 

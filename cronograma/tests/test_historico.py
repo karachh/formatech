@@ -187,36 +187,29 @@ class HistoricoTelaTests(TestCase):
         self.client.force_login(self.coordenador)
         self.assertEqual(self.client.post(URL).status_code, 405)
 
-    def test_tela_exige_login_e_aceita_ambos_os_perfis(self):
+    def test_tela_exige_login(self):
         self.assertEqual(self.client.get(URL).status_code, 302)
+        self.assertIn("login", self.client.get(URL, follow=True).redirect_chain[-1][0])
 
-        for usuario in (self.coordenador, self.usuario_formador):
-            self.client.force_login(usuario)
-            self.assertEqual(self.client.get(URL).status_code, 200)
+    def test_coordenador_continua_vendo_o_historico(self):
+        self.client.force_login(self.coordenador)
+        resposta = self.client.get(URL)
+        self.assertEqual(resposta.status_code, 200)
+        self.assertTemplateUsed(resposta, "cronograma/historico.html")
+        self.assertContains(resposta, "Temas ministrados por formador")
+        self.assertContains(resposta, "Formadores que ministraram um tema")
 
-    def test_formador_ve_so_o_proprio_historico(self):
-        self.formador.usuario = self.usuario_formador
-        self.formador.save()
-        self.criar_formacao(date(2025, 3, 1), tema=self.tema, formador=self.formador, situacao=Formacao.Situacao.REALIZADA)
-        outro = Formador.objects.create(nome="Carlos", inicio_servico=date(2020, 1, 1))
-        self.criar_formacao(date(2025, 4, 1), tema=self.outro_tema, formador=outro, situacao=Formacao.Situacao.REALIZADA)
+    def test_formador_vai_para_os_temas_do_meu_cronograma(self):
         self.client.force_login(self.usuario_formador)
+        resposta = self.client.get(URL, {"formador_id": self.formador.pk})
+        self.assertRedirects(
+            resposta, reverse("cronograma:meu_cronograma") + "#ministrados", fetch_redirect_response=False
+        )
 
-        # Mesmo pedindo outro formador ou um tema pela URL, só vem o dele.
-        resposta = self.client.get(URL, {"formador_id": outro.pk, "tema_id": self.outro_tema.pk})
-        self.assertContains(resposta, "Temas que já ministrei")
-        self.assertContains(resposta, "Kerigma")
-        self.assertNotContains(resposta, "Oração")
-        self.assertNotContains(resposta, "Carlos")
-        self.assertNotContains(resposta, "Formadores que ministraram um tema")
-
-    def test_formador_sem_vinculo_recebe_orientacao(self):
+    def test_formador_acha_os_temas_no_inicio(self):
         self.client.force_login(self.usuario_formador)
-        self.assertContains(self.client.get(URL), "ainda não está ligado a um formador")
-
-    def test_formador_acha_o_historico_no_menu(self):
-        self.client.force_login(self.usuario_formador)
-        self.assertContains(self.client.get(reverse("acesso:home")), f'href="{URL}"')
+        resposta = self.client.get(reverse("acesso:home"))
+        self.assertContains(resposta, f'href="{reverse("cronograma:meu_cronograma")}#ministrados"')
 
     def test_coordenador_acha_o_historico_nas_abas_de_formadores(self):
         self.client.force_login(self.coordenador)

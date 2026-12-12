@@ -12,9 +12,9 @@ Substitui a planilha, o papel e as mensagens de grupo na organização anual da 
 - Troca de formador com histórico.
 - Avisos ao lado de cada nome antes de escalar e **Desfazer** depois de escalar, trocar, mudar situação ou distribuir.
 - Presença em lote, uma tela por encontro, marcando só as exceções.
-- Consultas: cobertura da apostila, histórico de temas por formador, carga por formador e frequência da turma.
-- Exportação do cronograma do mês em texto, para colar no grupo de mensagens.
-- Relatório de fechamento do ciclo em Excel e PDF.
+- Consultas: cobertura da apostila (visão do Cronograma), carga e histórico de temas (abas de Formadores) e frequência (aba de Perseverantes).
+- Exportação do cronograma do mês em texto, para colar no grupo de mensagens (botão no Cronograma).
+- Relatório de fechamento em Excel e PDF, aberto pela turma encerrada em Turmas.
 - Dois perfis: coordenador (acesso completo, inclusive criar e desativar usuários) e formador (consulta a própria escala).
 
 Uma decisão orienta o sistema: **regras de qualidade da escala são conselho, nunca lei**. O sistema avisa, mas a decisão final é sempre humana.

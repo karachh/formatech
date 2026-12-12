@@ -224,7 +224,7 @@
   {% include "acesso/_agenda.html" %}
   <div class="acoes depois">
     <a class="capsula" href="{% url 'cronograma:meu_cronograma' %}">Cronograma completo <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-seta"/></svg></span></a>
-    <a class="capsula clara" href="{% url 'cronograma:historico' %}">Temas que já ministrei <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-historico"/></svg></span></a>
+    <a class="capsula clara" href="{% url 'cronograma:meu_cronograma' %}#ministrados">Temas que já ministrei <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-historico"/></svg></span></a>
   </div>
 {% endif %}
 {% endblock %}

@@ -6,6 +6,7 @@
 {% block sub %}<p class="sub">Presenças de cada perseverante na turma.</p>{% endblock %}
 
 {% block conteudo %}
+{% include "cadastros/_abas_perseverantes.html" with aba="frequencia" ciclo_id=ciclo_id responsavel=responsavel %}
 {% if ciclos %}
 <form method="get" class="filtro" aria-label="Escolher a turma">
   <div class="campo-filtro">

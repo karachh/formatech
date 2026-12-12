@@ -6,6 +6,7 @@
 {% block sub %}<p class="sub">Os perseverantes de cada turma.</p>{% endblock %}
 
 {% block conteudo %}
+{% include "cadastros/_abas_perseverantes.html" with aba="lista" ciclo_id=ciclo.id responsavel=responsavel %}
 {% with pode_editar=user.is_coordenador %}
 <div class="grade">
   <section class="lobo lago costa-c" aria-labelledby="t-lista">

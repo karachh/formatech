@@ -7,7 +7,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from acesso.models import Usuario
-from cadastros.models import Formador
+from cadastros.models import Formador, Tema
 from cronograma import services
 from cronograma.models import Formacao
 from cronograma.tests.test_formacao import ComDados
@@ -137,6 +137,50 @@ class TelaMeuCronogramaTests(ComFormadorLogado, TestCase):
     def test_anonimo_vai_para_o_login(self):
         self.client.logout()
         self.assertEqual(self.abrir().status_code, 302)
+
+
+class TemasMinistradosTests(ComFormadorLogado, TestCase):
+    """Seção "Temas que já ministrei" (#ministrados), que substituiu o histórico do formador."""
+
+    def test_lista_so_as_realizadas_dele(self):
+        oracao = Tema.objects.create(nome="Oração", tipo=Tema.Tipo.APOSTILA)
+        missao = Tema.objects.create(nome="Missão", tipo=Tema.Tipo.APOSTILA)
+        self.formacao(date(2027, 3, 6), tema=self.tema, formador=self.formador, situacao="realizada")
+        self.formacao(date(2027, 3, 13), tema=oracao, formador=self.formador)  # prevista
+        self.formacao(date(2027, 3, 20), tema=missao, formador=self.outro, situacao="realizada")
+
+        resposta = self.client.get(URL, {"ciclo": self.ciclo.pk})
+
+        self.assertContains(resposta, 'id="ministrados"')
+        self.assertContains(resposta, "Temas que já ministrei")
+        self.assertEqual([f.tema for f in resposta.context["ministrados"]], [self.tema])
+        self.assertNotContains(resposta, "Você ainda não ministrou temas")
+
+    def test_sem_realizada_avisa(self):
+        self.formacao(date(2027, 3, 6), tema=self.tema, formador=self.formador)
+        resposta = self.client.get(URL, {"ciclo": self.ciclo.pk})
+        self.assertContains(resposta, 'id="ministrados"')
+        self.assertContains(resposta, "Você ainda não ministrou temas em formações realizadas")
+
+    def test_ordena_por_ordem2_sem_mexer_na_tabela_de_cima(self):
+        oracao = Tema.objects.create(nome="Oração", tipo=Tema.Tipo.APOSTILA)
+        self.formacao(date(2027, 3, 6), tema=self.tema, formador=self.formador, situacao="realizada")
+        self.formacao(date(2027, 3, 13), tema=oracao, formador=self.formador, situacao="realizada")
+
+        resposta = self.client.get(URL, {"ciclo": self.ciclo.pk, "ordem2": "data"})
+
+        self.assertEqual([f.data.day for f in resposta.context["ministrados"]], [6, 13])
+        self.assertEqual(resposta.context["ordem2_aplicada"], "data")
+        self.assertEqual(resposta.context["ordem_aplicada"], "")
+
+    def test_login_sem_vinculo_nao_mostra_a_secao(self):
+        self.client.force_login(
+            Usuario.objects.create_user(username="carla", password="x", perfil=Usuario.Perfil.FORMADOR)
+        )
+        resposta = self.client.get(URL)
+        self.assertContains(resposta, "Seu usuário ainda não está vinculado a um formador")
+        self.assertNotContains(resposta, 'id="ministrados"')
+        self.assertEqual(resposta.context["ministrados"], [])
 
 
 class PermissaoDoFormadorTests(ComFormadorLogado, TestCase):

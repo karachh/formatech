@@ -69,22 +69,46 @@ class TelaVaziaTests(SimpleTestCase):
 
 
 class AtalhosDoMenuTests(SimpleTestCase):
-    def _menu(self, perfil):
+    def _menu(self, perfil, rota=None):
         usuario = SimpleNamespace(is_authenticated=True, perfil=perfil, Perfil=Usuario.Perfil)
         request = RequestFactory().get("/")
         request.user = usuario
-        request.resolver_match = None
+        request.resolver_match = SimpleNamespace(view_name=rota) if rota else None
         return menu_mod.menu(request)
 
     def test_coordenador_tem_os_atalhos_das_telas_principais(self):
         teclas = dict(self._menu(Usuario.Perfil.COORDENADOR)["atalhos_ir"])
-        self.assertEqual(teclas, {"i": "Início", "c": "Cronograma", "p": "Perseverantes", "f": "Frequência", "d": "Distribuição"})
+        self.assertEqual(teclas, {"i": "Início", "c": "Cronograma", "p": "Perseverantes", "d": "Distribuição"})
 
     def test_formador_vai_para_o_proprio_cronograma(self):
         contexto = self._menu(Usuario.Perfil.FORMADOR)
         itens = {item["atalho"]: item["url"] for grupo in contexto["menu"] for item in grupo["itens"] if item["atalho"]}
         self.assertEqual(itens["c"], reverse("cronograma:meu_cronograma"))
-        self.assertEqual(set(itens), {"i", "c", "p", "f"})
+        self.assertEqual(set(itens), {"i", "c", "p"})
+
+    def test_telas_que_viraram_aba_acendem_o_item_certo(self):
+        casos = [
+            (Usuario.Perfil.COORDENADOR, "cronograma:exportar", "Cronograma"),
+            (Usuario.Perfil.COORDENADOR, "relatorios:fechamento", "Turmas"),
+            (Usuario.Perfil.COORDENADOR, "presenca:frequencia", "Perseverantes"),
+            (Usuario.Perfil.FORMADOR, "presenca:frequencia", "Perseverantes"),
+        ]
+        for perfil, rota, item in casos:
+            with self.subTest(rota=rota, perfil=perfil):
+                contexto = self._menu(perfil, rota)
+                ativos = [i["rotulo"] for g in contexto["menu"] for i in g["itens"] if i["ativo"]]
+                self.assertEqual(ativos, [item])
+
+    def test_menu_do_coordenador_tem_nove_telas(self):
+        rotulos = [i["rotulo"] for g in self._menu(Usuario.Perfil.COORDENADOR)["menu"] for i in g["itens"]]
+        self.assertEqual(rotulos, [
+            "Início", "Cronograma", "Turmas", "Perseverantes", "Formadores",
+            "Distribuição", "Temas", "Nomes para GP", "Usuários",
+        ])
+
+    def test_menu_do_formador_tem_tres_telas(self):
+        rotulos = [i["rotulo"] for g in self._menu(Usuario.Perfil.FORMADOR)["menu"] for i in g["itens"]]
+        self.assertEqual(rotulos, ["Início", "Cronograma", "Perseverantes"])
 
 
 class BaseComAtalhosTests(TestCase):

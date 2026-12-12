@@ -11,37 +11,28 @@ COORDENADOR = [
         ("Cronograma", "cronograma:cronograma", "mural", (
             "cronograma:editar_formacao", "cronograma:escalar_formador",
             "cronograma:trocar_formador", "presenca:lancar_presenca",
+            "cronograma:exportar",
         )),
-        ("Cobertura da apostila", "cronograma:cobertura", "livro", ()),
-        ("Frequência", "presenca:frequencia", "turma", ()),
     ]),
     ("Cadastros", [
-        ("Turmas", "cadastros:ciclos", "ciclo", ("cadastros:editar_ciclo",)),
-        ("Perseverantes", "cadastros:perseverantes", "turma", ("cadastros:editar_perseverante",)),
-        ("Nomes para GP", "cadastros:indicados", "convite", ()),
+        ("Turmas", "cadastros:ciclos", "ciclo", ("cadastros:editar_ciclo", "relatorios:fechamento")),
+        ("Perseverantes", "cadastros:perseverantes", "turma", ("cadastros:editar_perseverante", "presenca:frequencia")),
         ("Formadores", "cadastros:formadores", "pessoa", (
             "cadastros:editar_formador", "cronograma:carga", "cronograma:historico",
         )),
         ("Distribuição", "responsabilidades:distribuicao", "equipe", ()),
         ("Temas", "cadastros:temas", "livro", ("cadastros:editar_tema",)),
+        ("Nomes para GP", "cadastros:indicados", "convite", ()),
         ("Usuários", "acesso:usuarios", "chave", ("acesso:editar_usuario", "acesso:redefinir_senha")),
-    ]),
-    ("Consultas e saídas", [
-        ("Relatório de fechamento", "relatorios:fechamento", "relatorio", ()),
-        ("Exportação", "cronograma:exportar", "exportar", ()),
     ]),
 ]
 
+# Frequência é aba de Perseverantes, e os temas ministrados ficam no próprio cronograma.
 FORMADOR = [
     (None, [
         ("Início", "acesso:home", "bussola", ()),
         ("Cronograma", "cronograma:meu_cronograma", "mural", ()),
-        ("Frequência", "presenca:frequencia", "turma", ()),
-    ]),
-    ("Consultas", [
-        ("Turmas", "cadastros:ciclos", "ciclo", ()),
-        ("Perseverantes", "cadastros:perseverantes", "turma", ()),
-        ("Temas que já ministrei", "cronograma:historico", "historico", ()),
+        ("Perseverantes", "cadastros:perseverantes", "turma", ("presenca:frequencia",)),
     ]),
 ]
 
@@ -53,7 +44,6 @@ ATALHOS_IR = {
     "cronograma:cronograma": "c",
     "cronograma:meu_cronograma": "c",
     "cadastros:perseverantes": "p",
-    "presenca:frequencia": "f",
     "responsabilidades:distribuicao": "d",
 }
 

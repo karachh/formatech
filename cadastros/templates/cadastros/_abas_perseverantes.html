@@ -1,0 +1,5 @@
+{# As telas do módulo Perseverantes. A frequência mora em presenca; trocar de aba mantém turma e filtro. #}
+<nav class="visoes abas-modulo" aria-label="Telas de perseverantes">
+  <a href="{% url 'cadastros:perseverantes' %}{% if ciclo_id or responsavel %}?{% endif %}{% if ciclo_id %}ciclo={{ ciclo_id }}{% endif %}{% if ciclo_id and responsavel %}&amp;{% endif %}{% if responsavel %}responsavel={{ responsavel|urlencode }}{% endif %}"{% if aba == "lista" %} aria-current="page"{% endif %}>Lista</a>
+  <a href="{% url 'presenca:frequencia' %}{% if ciclo_id or responsavel %}?{% endif %}{% if ciclo_id %}ciclo={{ ciclo_id }}{% endif %}{% if ciclo_id and responsavel %}&amp;{% endif %}{% if responsavel %}responsavel={{ responsavel|urlencode }}{% endif %}"{% if aba == "frequencia" %} aria-current="page"{% endif %}>Frequência</a>
+</nav>

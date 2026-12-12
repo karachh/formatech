@@ -379,6 +379,33 @@ class TelasVaziasTests(Cenario, TestCase):
 
     def test_cobertura_carga_e_historico_usam_a_tela_vazia(self):
         Ciclo.objects.all().delete()
-        for nome in ("cobertura", "carga", "historico"):
-            with self.subTest(nome):
-                self.assertContains(self.client.get(reverse(f"cronograma:{nome}")), "vazio-tela")
+        for url in (f"{URL}?visao=cobertura", reverse("cronograma:carga"), reverse("cronograma:historico")):
+            with self.subTest(url):
+                self.assertContains(self.client.get(url), "vazio-tela")
+
+
+class BotaoExportarTests(Cenario, TestCase):
+    URL_EXPORTAR = reverse("cronograma:exportar")
+
+    def test_cronograma_leva_o_mes_do_calendario(self):
+        resposta = self.client.get(URL, {"ciclo": self.ciclo.pk, "visao": "calendario", "mes": "2027-05"})
+        self.assertContains(resposta, f'href="{self.URL_EXPORTAR}?mes=2027-05">Exportar o mês')
+
+    def test_na_lista_leva_o_mes_em_que_o_calendario_abriria(self):
+        # Turma fora de andamento: o calendário abriria no primeiro mês dela.
+        antiga = Ciclo.objects.create(nome="Antiga", inicio=date(2001, 3, 1), fim=date(2001, 12, 31))
+        resposta = self.client.get(URL, {"ciclo": antiga.pk})
+        self.assertContains(resposta, f'href="{self.URL_EXPORTAR}?mes=2001-03">Exportar o mês')
+
+    def test_sem_turma_vai_sem_mes(self):
+        Ciclo.objects.all().delete()
+        self.assertContains(self.client.get(URL), f'href="{self.URL_EXPORTAR}">Exportar o mês')
+
+    def test_exportacao_volta_ao_cronograma_da_turma(self):
+        resposta = self.client.get(self.URL_EXPORTAR, {"mes": "2027-03"})
+        self.assertContains(resposta, f'href="{URL}?ciclo={self.ciclo.pk}"')
+        self.assertContains(resposta, "Voltar ao cronograma")
+
+    def test_exportacao_sem_turma_volta_ao_cronograma(self):
+        resposta = self.client.get(self.URL_EXPORTAR, {"mes": "2001-03"})
+        self.assertContains(resposta, f'<a class="voltar" href="{URL}">')

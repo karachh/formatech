@@ -25,6 +25,9 @@
                 {% if pode_editar %}
                 <td>
                   <div class="acoes-linha">
+                    {% if ciclo.situacao == "encerrado" %}
+                      <a href="{% url 'relatorios:fechamento' %}?ciclo={{ ciclo.id }}">Fechamento<span class="so-leitor"> {{ ciclo.nome }}</span></a>
+                    {% endif %}
                     <a href="{% url 'cadastros:editar_ciclo' ciclo.id %}">Editar<span class="so-leitor"> {{ ciclo.nome }}</span></a>
                     {% if ciclo.situacao == "aberto" %}
                       <form method="post" action="{% url 'cadastros:encerrar_ciclo' ciclo.id %}">
