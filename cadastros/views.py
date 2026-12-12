@@ -361,8 +361,6 @@ def perseverantes(request):
         if atual:
             dados["ciclo"] = atual.pk
     filtro = CicloFiltroForm(dados or None, ciclos=ciclos)
-    # A tecla "/" foca a escolha da turma (core/static/core/atalhos.js).
-    filtro.fields["ciclo"].widget.attrs["data-atalho"] = "busca"
     ciclo = None
     participantes = []
     if filtro.is_bound and filtro.is_valid() and filtro.cleaned_data["ciclo"]:
@@ -389,7 +387,6 @@ def perseverantes(request):
         "cadastros/perseverantes.html",
         {
             "form": form,
-            "filtro": filtro,
             "ciclos": ciclos,
             "ciclo": ciclo,
             "perseverantes": participantes,

@@ -8,8 +8,7 @@ abre o diálogo do cronograma com o tema já escolhido; sem JS, vai para o crono
   <details class="buracos">
     <summary class="buracos-titulo">
       <span class="seta" aria-hidden="true"><svg class="i"><use href="#i-placa"/></svg></span>
-      <span><strong>A escala{% if ciclo %} de {{ ciclo.nome }}{% endif %} tem {{ buracos|length }} buraco{{ buracos|length|pluralize }}.</strong>
-      <small>É só um aviso: dá para publicar assim mesmo.</small></span>
+      <span><strong>Aviso: a escala{% if ciclo %} de {{ ciclo.nome }}{% endif %} tem {{ buracos|length }} buraco{{ buracos|length|pluralize }}.</strong></span>
       <svg class="i abrir" aria-hidden="true"><use href="#i-proximo"/></svg>
     </summary>
     <ul class="buracos-lista">

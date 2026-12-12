@@ -145,7 +145,8 @@ class BuracosDaTurmaTests(Cenario, TestCase):
     def test_cronograma_mostra_buracos_com_link_para_resolver(self):
         formacao = self.formacao(6, tema=self.kerigma)
         resposta = self.client.get(URL, {"ciclo": self.ciclo.pk})
-        self.assertContains(resposta, "A escala de Perseverança 2027 tem 1 buraco.")
+        self.assertContains(resposta, "Aviso: a escala de Perseverança 2027 tem 1 buraco.")
+        self.assertNotContains(resposta, "dá para publicar assim mesmo")
         self.assertContains(resposta, '<details class="buracos">')  # recolhido: a setinha abre
         self.assertContains(resposta, reverse("cronograma:escalar_formador", args=[formacao.pk]))
         self.assertNotContains(resposta, "Escala completa")
@@ -161,7 +162,7 @@ class BuracosDaTurmaTests(Cenario, TestCase):
         self.formacao(13, tema=self.kerigma, formador=self.ana)
         resposta = self.client.get(reverse("cronograma:exportar"), {"mes": "2027-03"})
         conteudo = resposta.content.decode()
-        self.assertContains(resposta, "A escala de Perseverança 2027 tem 2 buracos.")
+        self.assertContains(resposta, "Aviso: a escala de Perseverança 2027 tem 2 buracos.")
         self.assertContains(resposta, "Copiar")  # RN001: aviso, não bloqueio.
         self.assertLess(conteudo.index("tem 2 buracos"), conteudo.index('id="texto"'))
 

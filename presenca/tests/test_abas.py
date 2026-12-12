@@ -87,3 +87,61 @@ class AbasPerseverantesTests(TestCase):
         freq = _abas(self.client.get(FREQ, {"ciclo": turma.pk}))
         self.assertEqual([atual for _, atual in freq], [False, True])
         self.assertEqual(freq[0][0], f"{LISTA}?ciclo={turma.pk}&responsavel=meus")
+
+
+def _seletores_de_turma(resposta):
+    return re.findall(r'<select name="ciclo"', resposta.content.decode())
+
+
+class TurmaUnicaTests(TestCase):
+    """A turma é escolhida uma vez, acima das abas, e vale para as duas."""
+
+    def setUp(self):
+        self.client.force_login(Usuario.objects.create_user(username="c", password="x", perfil=Usuario.Perfil.COORDENADOR))
+        self.antiga = Ciclo.objects.create(nome="Antiga", inicio=HOJE - timedelta(days=400), fim=HOJE - timedelta(days=200))
+        self.atual = Ciclo.objects.create(nome="Atual", inicio=HOJE - timedelta(days=30), fim=HOJE + timedelta(days=200))
+        # A mais recente da lista, mas ainda não começou: não pode ser o padrão.
+        self.futura = Ciclo.objects.create(nome="Futura", inicio=HOJE + timedelta(days=300), fim=HOJE + timedelta(days=500))
+
+    def test_um_so_seletor_de_turma_antes_das_abas(self):
+        for url in (LISTA, FREQ):
+            with self.subTest(url=url):
+                resposta = self.client.get(url)
+                html = resposta.content.decode()
+                self.assertEqual(len(_seletores_de_turma(resposta)), 1)
+                self.assertLess(html.index('<select name="ciclo"'), html.index('aria-label="Telas de perseverantes"'))
+
+    def test_as_duas_abas_abrem_na_turma_em_andamento(self):
+        for url in (LISTA, FREQ):
+            with self.subTest(url=url):
+                html = self.client.get(url).content.decode()
+                self.assertIn(f'<option value="{self.atual.pk}" selected>', html)
+
+    def test_frequencia_sem_turma_em_andamento_abre_na_mais_recente(self):
+        self.atual.delete()
+        resposta = self.client.get(FREQ)
+        self.assertEqual(resposta.context["ciclo_id"], self.futura.pk)
+
+    def test_lista_sem_turma_em_andamento_pede_para_escolher(self):
+        self.atual.delete()
+        html = self.client.get(LISTA).content.decode()
+        self.assertInHTML('<option value="">Selecione uma turma</option>', html)
+        filtro = html[html.index('aria-label="Filtrar por responsável"'):]
+        self.assertNotIn('name="ciclo"', filtro)
+
+    def test_trocar_a_turma_fica_na_aba_e_mantem_responsavel_e_ordem(self):
+        for url in (LISTA, FREQ):
+            with self.subTest(url=url):
+                html = self.client.get(url, {"ciclo": self.antiga.pk, "responsavel": "sem", "ordem": "-nome"}).content.decode()
+                seletor = html[html.index('<form method="get" action='):html.index('aria-label="Telas de perseverantes"')]
+                self.assertIn(f'action="{url}"', seletor)
+                self.assertIn('data-atalho="busca"', seletor)
+                self.assertIn('<input type="hidden" name="responsavel" value="sem">', seletor)
+                self.assertIn('<input type="hidden" name="ordem" value="-nome">', seletor)
+
+    def test_filtro_de_responsavel_mantem_a_turma(self):
+        for url in (LISTA, FREQ):
+            with self.subTest(url=url):
+                html = self.client.get(url, {"ciclo": self.antiga.pk}).content.decode()
+                filtro = html[html.index('aria-label="Filtrar por responsável"'):]
+                self.assertIn(f'<input type="hidden" name="ciclo" value="{self.antiga.pk}">', filtro)

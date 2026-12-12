@@ -22,8 +22,8 @@
         {% include "core/vazio.html" with titulo="Nenhuma turma cadastrada" texto="O coordenador ainda não abriu nenhuma turma." icone="ciclo" %}
       {% endif %}
     {% else %}
-    <form method="get" class="filtro" aria-label="Consultar por turma">
-      {{ filtro.as_p }}
+    <form method="get" class="filtro" aria-label="Filtrar por responsável">
+      {% if ciclo %}<input type="hidden" name="ciclo" value="{{ ciclo.id }}">{% endif %}
       <div class="campo-filtro">
         <label for="responsavel">Responsável</label>
         <select name="responsavel" id="responsavel">
