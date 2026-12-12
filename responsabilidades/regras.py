@@ -52,7 +52,6 @@ class Resultado:
 class Plano:
     """O que gravar: quem fechar, quem abrir com qual formador e o estado de antes."""
 
-    mudam: list
     sem_mudanca: list
     fechar: list
     abrir: list
@@ -64,25 +63,15 @@ class Plano:
 
 def ids(valores):
     """Converte para int, sem repetir e na ordem dada. Valor inválido é erro de entrada."""
-    vistos = []
-    for valor in valores or []:
-        try:
-            numero = int(valor)
-        except (TypeError, ValueError):
-            raise ValidationError("Identificador inválido.")
-        if numero not in vistos:
-            vistos.append(numero)
-    return vistos
+    try:
+        return list(dict.fromkeys(int(valor) for valor in valores or []))
+    except (TypeError, ValueError):
+        raise ValidationError("Identificador inválido.")
 
 
 def id_ou_nada(valor):
     """O formador de um `anteriores`: int ou None ("" e None são "sem responsável")."""
-    if valor in (None, ""):
-        return None
-    try:
-        return int(valor)
-    except (TypeError, ValueError):
-        raise ValidationError("Identificador inválido.")
+    return None if valor in (None, "") else ids([valor])[0]
 
 
 # ---------- Quem muda ao atribuir, remover ou restaurar ----------
@@ -95,19 +84,18 @@ def planejar_mudancas(atuais, destinos):
     O mesmo responsável não muda nada; senão fecha o aberto (se houver) e abre outro (se o destino
     não for "sem responsável"). RN007: a troca é um fato novo, nunca a sobrescrita do anterior.
     """
-    mudam, sem_mudanca, fechar, abrir, anteriores = [], [], [], [], {}
+    sem_mudanca, fechar, abrir, anteriores = [], [], [], {}
     for perseverante_id, destino in destinos.items():
         atual = atuais.get(perseverante_id)
         if atual == destino:
             sem_mudanca.append(perseverante_id)
             continue
-        mudam.append(perseverante_id)
         anteriores[perseverante_id] = atual
         if atual is not None:
             fechar.append(perseverante_id)
         if destino is not None:
             abrir.append((perseverante_id, destino))
-    return Plano(mudam, sem_mudanca, fechar, abrir, anteriores)
+    return Plano(sem_mudanca, fechar, abrir, anteriores)
 
 
 def conferir_perseverantes(pedidos, da_turma, exigir_ativos=True):
@@ -153,11 +141,11 @@ def avisos_da_distribuicao(formadores, perseverantes, frentes, frentes_por_forma
         if perseverante.pk not in responsaveis:
             avisos.append(Aviso(PERSEVERANTE_SEM_RESPONSAVEL, f"{perseverante.nome} está sem responsável.", perseverante))
 
-    carga = carga_por_formador(perseverantes, responsaveis)
+    por_formador = _perseverantes_por_formador(perseverantes, responsaveis)
     for formador in formadores:
-        if not formador.ativo and carga.get(formador.pk):
+        if not formador.ativo and formador.pk in por_formador:
             texto = (f"{formador.nome} está inativo e ainda acompanha "
-                     f"{_plural(carga[formador.pk], 'perseverante', 'perseverantes')}.")
+                     f"{_plural(len(por_formador[formador.pk]), 'perseverante', 'perseverantes')}.")
             avisos.append(Aviso(FORMADOR_INATIVO_COM_PERSEVERANTES, texto, formador))
 
     for formador in formadores:
@@ -171,14 +159,14 @@ def avisos_da_distribuicao(formadores, perseverantes, frentes, frentes_por_forma
     return avisos
 
 
-def carga_por_formador(perseverantes, responsaveis):
-    """{formador_id: quantos dos perseverantes dados ele acompanha}. Calculado, nunca guardado (RN005)."""
-    carga = {}
+def _perseverantes_por_formador(perseverantes, responsaveis):
+    """{formador_id: [Perseverante]}: a carga é o tamanho da lista, calculada e nunca guardada (RN005)."""
+    por_formador = {}
     for perseverante in perseverantes:
         formador = responsaveis.get(perseverante.pk)
         if formador is not None:
-            carga[formador.pk] = carga.get(formador.pk, 0) + 1
-    return carga
+            por_formador.setdefault(formador.pk, []).append(perseverante)
+    return por_formador
 
 
 def _frentes_com_formador_ativo(formadores, frentes_por_formador):
@@ -188,12 +176,7 @@ def _frentes_com_formador_ativo(formadores, frentes_por_formador):
 
 def montar_distribuicao(ciclo, formadores, perseverantes, frentes, frentes_por_formador, responsaveis):
     """O dicionário de distribuicao_do_ciclo, a partir dos dados já buscados (mesmas entradas dos avisos)."""
-    por_formador = {}
-    for perseverante in perseverantes:
-        formador = responsaveis.get(perseverante.pk)
-        if formador is not None:
-            por_formador.setdefault(formador.pk, []).append(perseverante)
-
+    por_formador = _perseverantes_por_formador(perseverantes, responsaveis)
     linhas = [
         {
             "formador": formador,

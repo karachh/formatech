@@ -32,7 +32,7 @@
   // Cartões que de fato mudam ao soltar nesta área (os que já estão nela ficam de fora).
   function quemMuda(cartoes, area) {
     var destino = area.dataset.destino;
-    return cartoes.filter(function (c) { return c.dataset.origem === undefined || c.dataset.origem !== destino; });
+    return cartoes.filter(function (c) { return c.dataset.origem !== destino; });
   }
 
   function areaSob(x, y) {
@@ -170,8 +170,6 @@
     if (evento.key !== "Escape" || !atual || !atual.arrastando) return;
     evento.preventDefault();
     evento.stopImmediatePropagation(); // o Esc cancela o arrasto, não limpa a seleção do lote
-    if (atual.alvo) atual.alvo.classList.remove("solta-alvo");
-    atual.alvo = null;
     terminar();
   }, true);
 

@@ -190,7 +190,7 @@ def desfazer_distribuicao(request):
     else:
         servicos.restaurar_responsaveis(dados["anteriores"], hoje)   # o serviço faz o inverso
         messages.success(request, "Desfeito.")
-    return redirect(proximo_seguro(request.POST.get("next")))
+    return redirect(...)  # o `next` validado, como no lote (veja abaixo)
 ```
 
 - `oferecer(request, texto, url, dados)` guarda na sessão um registro com um **token novo**, o texto, a url e os dados, e registra `messages.success(texto)`. Devolve o token. Os `dados` precisam ser **JSON simples** (números, textos, listas, dicionários): datas viram texto ISO e as chaves de dicionário viram texto (`{12: 4}` volta como `{"12": 4}`). Se não forem JSON, dá erro já no `oferecer`.

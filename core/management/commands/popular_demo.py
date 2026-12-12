@@ -63,7 +63,8 @@ FRENTES_DOS_FORMADORES = [
     [],
 ]
 
-# Quantos perseverantes cada formador acompanha, na ordem de PERSEVERANTES.
+# Quantos perseverantes cada formador recebe no início da turma, na ordem de PERSEVERANTES
+# (depois, um passa do 2º para o 1º: veja a troca no fim de _distribuicao).
 # Sobram 2 ativos sem responsável, de propósito (o último perseverante é o inativo).
 CARGA_DOS_FORMADORES = [3, 2, 2, 1, 1, 0]
 

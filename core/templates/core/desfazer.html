@@ -1,11 +1,11 @@
 {% comment %}
 Botão "Desfazer" de uma mensagem criada por core.desfazer.oferecer() (uso em core/README-componentes.md).
 Recebe `mensagem`. Só aparece se a mensagem for de desfazer e o registro ainda estiver na sessão (uso único, 10 minutos).
-{% endcomment %}{% if mensagem.extra_tags and mensagem.extra_tags|slice:":9" == "desfazer " %}{% with token=mensagem.extra_tags|slice:"9:" %}{% for registro in request.session.desfazer %}{% if registro.token == token %}
+{% endcomment %}{% load desfazer %}{% registro_desfazer mensagem as registro %}{% if registro %}
 <form method="post" action="{{ registro.url }}" class="form-desfazer">
   {% csrf_token %}
-  <input type="hidden" name="token" value="{{ token }}">
+  <input type="hidden" name="token" value="{{ registro.token }}">
   <input type="hidden" name="next" value="{{ request.get_full_path }}">
   <button type="submit" class="clara pequeno"><svg class="i" aria-hidden="true"><use href="#i-desfazer"/></svg>Desfazer</button>
 </form>
-{% endif %}{% endfor %}{% endwith %}{% endif %}
+{% endif %}

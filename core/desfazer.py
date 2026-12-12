@@ -39,6 +39,14 @@ def oferecer(request, texto, url, dados):
     return token
 
 
+def registro_da_mensagem(request, mensagem):
+    """O registro ainda válido do botão Desfazer desta mensagem, ou None."""
+    marca, _, token = (mensagem.extra_tags or "").partition(" ")
+    if marca != MARCA:
+        return None
+    return next((r for r in _validos(request.session.get(CHAVE, []), _agora()) if r["token"] == token), None)
+
+
 def consumir(request, token):
     """Devolve os dados do token e apaga o registro. None se não existe, já foi usado ou expirou."""
     agora = _agora()

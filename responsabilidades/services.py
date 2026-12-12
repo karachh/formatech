@@ -147,12 +147,10 @@ def restaurar_responsaveis(anteriores, hoje):
 
 
 def _mudar(pedidos, destinos, hoje, exigir_ativos, ignorar_inexistentes=False):
-    if not pedidos:
-        if ignorar_inexistentes:
-            return Resultado()
+    if not pedidos and not ignorar_inexistentes:
         raise ValidationError("Escolha ao menos um perseverante.")
     da_turma = _perseverantes_da_turma(pedidos, ignorar_inexistentes)
-    if da_turma is None:  # todos foram excluídos antes do desfazer
+    if da_turma is None:  # nada a restaurar, ou todos foram excluídos antes do desfazer
         return Resultado()
     if ignorar_inexistentes:
         pedidos = [p for p in pedidos if p in da_turma]
@@ -169,7 +167,7 @@ def _mudar(pedidos, destinos, hoje, exigir_ativos, ignorar_inexistentes=False):
     except repositories.FimAntesDoInicio:
         raise ValidationError(MENSAGEM_DATA_ANTES_DO_INICIO)
     return Resultado(
-        atribuidos=[da_turma[p] for p in plano.mudam],
+        atribuidos=[da_turma[p] for p in plano.anteriores],
         sem_mudanca=[da_turma[p] for p in plano.sem_mudanca],
         anteriores=plano.anteriores,
     )

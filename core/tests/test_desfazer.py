@@ -114,6 +114,14 @@ class IncludeDesfazerTests(SimpleTestCase):
         desfazer.consumir(request, token)
         self.assertNotIn("<form", self._render(request, mensagem))
 
+    def test_registro_expirado_nao_tem_botao(self):
+        request = _request()
+        with mock.patch("core.desfazer._agora", return_value=1000.0):
+            desfazer.oferecer(request, "Feito.", "/d/", 1)
+        mensagem = list(get_messages(request))[0]
+        with mock.patch("core.desfazer._agora", return_value=1000.0 + desfazer.VALIDADE):
+            self.assertNotIn("<form", self._render(request, mensagem))
+
 
 @override_settings(ROOT_URLCONF="core.tests.urls_desfazer")
 class BaseComDesfazerTests(TestCase):

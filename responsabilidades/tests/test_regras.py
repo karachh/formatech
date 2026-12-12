@@ -10,7 +10,7 @@ from responsabilidades.models import Frente
 class PlanejarMudancasTests(SimpleTestCase):
     def test_mesmo_responsavel_nao_muda_nada(self):
         plano = regras.planejar_mudancas({1: 10}, {1: 10})
-        self.assertEqual((plano.mudam, plano.sem_mudanca, plano.fechar, plano.abrir), ([], [1], [], []))
+        self.assertEqual((plano.sem_mudanca, plano.fechar, plano.abrir), ([1], [], []))
         self.assertEqual(plano.anteriores, {})
 
     def test_sem_responsavel_so_abre(self):
@@ -23,12 +23,11 @@ class PlanejarMudancasTests(SimpleTestCase):
 
     def test_remover_so_fecha(self):
         plano = regras.planejar_mudancas({1: 10, 2: None}, {1: None, 2: None})
-        self.assertEqual((plano.mudam, plano.sem_mudanca), ([1], [2]))
+        self.assertEqual((list(plano.anteriores), plano.sem_mudanca), ([1], [2]))
         self.assertEqual((plano.fechar, plano.abrir), ([1], []))
 
     def test_lote_misturado(self):
         plano = regras.planejar_mudancas({1: 10, 2: 20}, {1: 10, 2: 10, 3: 10})
-        self.assertEqual(plano.mudam, [2, 3])
         self.assertEqual(plano.anteriores, {2: 20, 3: None})
 
 

@@ -1,7 +1,6 @@
-from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from core.repositories import salvar
+from core.repositories import gravar, salvar
 
 from .models import Acompanhamento, AtribuicaoFrente, Frente
 
@@ -24,18 +23,6 @@ _EXCECOES = {
     "atribuicao_frente_unica": MudancaSimultanea,
     "acompanhamento_fim_depois_inicio": FimAntesDoInicio,
 }
-
-
-def _gravar(funcao):
-    """Roda `funcao` num savepoint e troca as violações conhecidas pelas exceções acima."""
-    try:
-        with transaction.atomic():
-            return funcao()
-    except IntegrityError as erro:
-        restricao = getattr(getattr(erro.__cause__, "diag", None), "constraint_name", None)
-        if restricao in _EXCECOES:
-            raise _EXCECOES[restricao] from erro
-        raise
 
 
 # ---------- Frentes ----------
@@ -76,13 +63,13 @@ def ids_de_frentes_do_formador(formador_id, ciclo_id):
 
 
 def trocar_frentes_do_formador(formador_id, ciclo_id, incluir, excluir):
-    def gravar():
+    def _gravar():
         AtribuicaoFrente.objects.filter(formador_id=formador_id, ciclo_id=ciclo_id, frente_id__in=excluir).delete()
         AtribuicaoFrente.objects.bulk_create(
             AtribuicaoFrente(formador_id=formador_id, ciclo_id=ciclo_id, frente_id=frente_id) for frente_id in incluir
         )
 
-    _gravar(gravar)
+    gravar(_gravar, _EXCECOES)
 
 
 def frentes_do_formador(formador_id, ciclo_id):
@@ -118,7 +105,7 @@ def responsaveis_abertos(perseverante_ids):
 def mudar_responsaveis(fechar, abrir, data):
     """Fecha os abertos de `fechar` com fim=data e abre um para cada (perseverante_id, formador_id)."""
 
-    def gravar():
+    def _gravar():
         # update() não aciona o auto_now: o atualizado_em vai junto (RN008).
         _abertos().filter(perseverante_id__in=fechar).update(fim=data, atualizado_em=timezone.now())
         Acompanhamento.objects.bulk_create(
@@ -126,7 +113,7 @@ def mudar_responsaveis(fechar, abrir, data):
             for perseverante_id, formador_id in abrir
         )
 
-    _gravar(gravar)
+    gravar(_gravar, _EXCECOES)
 
 
 def buscar_responsavel(perseverante_id):
