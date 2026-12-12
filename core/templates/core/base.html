@@ -16,6 +16,7 @@
   <script src="{% static 'core/atalhos.js' %}" defer></script>
   <script src="{% static 'core/lote.js' %}" defer></script>
   <script src="{% static 'core/linha.js' %}" defer></script>
+  <script src="{% static 'core/arrastar.js' %}" defer></script>
 </head>
 <body>
 {% include "core/icones.html" %}
@@ -88,9 +89,10 @@
       {% if messages %}
         <ul class="recados" role="status">
           {% for mensagem in messages %}
-            <li class="recado{% if mensagem.tags == 'error' %} erro{% elif mensagem.tags == 'warning' %} aviso{% endif %}">
-              <span class="marco" aria-hidden="true"><svg class="i"><use href="#{% if mensagem.tags == 'error' %}i-atencao{% elif mensagem.tags == 'warning' %}i-placa{% else %}i-ok{% endif %}"/></svg></span>
+            <li class="recado{% if mensagem.level_tag == 'error' %} erro{% elif mensagem.level_tag == 'warning' %} aviso{% endif %}">
+              <span class="marco" aria-hidden="true"><svg class="i"><use href="#{% if mensagem.level_tag == 'error' %}i-atencao{% elif mensagem.level_tag == 'warning' %}i-placa{% else %}i-ok{% endif %}"/></svg></span>
               <p>{{ mensagem }}</p>
+              {% include "core/desfazer.html" %}
             </li>
           {% endfor %}
         </ul>

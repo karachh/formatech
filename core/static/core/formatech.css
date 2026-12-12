@@ -1015,6 +1015,64 @@ tr[data-linha-form] > td { background: var(--veu-forte); padding: 10px 12px; }
 .vazio-tela.filtro { background: transparent; box-shadow: inset 0 0 0 1.5px var(--linha); }
 .lobo > h2 + .vazio-tela, .cabeca + .vazio-tela { margin-top: 0; }
 
+/* Desfazer: o botão fica dentro do recado, à direita do texto */
+.recado:has(.form-desfazer) { align-items: center; }
+.recado:has(.form-desfazer) p { padding-top: 0; flex: 1; }
+.form-desfazer { margin: 0 0 0 auto; flex: none; }
+.form-desfazer button { min-height: 34px; padding: 5px 14px 5px 10px; gap: 6px; }
+.form-desfazer svg { width: 16px; height: 16px; }
+
+/* Quadro: colunas lado a lado (rolam na horizontal) com cartões; no celular, uma lista empilhada */
+.quadro {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(240px, 1fr);
+  gap: 12px; align-items: start; overflow-x: auto; padding-bottom: 6px;
+}
+.quadro-coluna {
+  display: flex; flex-direction: column; gap: 8px; min-height: 120px;
+  padding: 12px; border-radius: 22px; background: var(--veu);
+  transition: background-color .15s ease, box-shadow .15s ease;
+}
+.quadro-coluna.destaque { background: var(--placa); }
+.quadro-coluna > header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 2px 4px 4px; }
+.quadro-coluna > header h3 { margin: 0; font: 700 16px/1.25 var(--fonte-titulo); }
+.quadro-coluna > header small { color: var(--tinta-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.quadro-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.quadro-cartao {
+  display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 16px;
+  background: var(--superficie); box-shadow: inset 0 0 0 1.5px var(--linha);
+}
+.quadro-cartao:has(input[name="ids"]:checked) { box-shadow: inset 0 0 0 2px var(--tinta); background: var(--veu-forte); }
+.quadro-cartao input[type="checkbox"] { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--acao); }
+.quadro-cartao .quadro-nome { flex: 1; min-width: 0; font-weight: 650; overflow-wrap: anywhere; }
+.quadro-cartao select { min-height: 34px; padding-block: 4px; font-size: 14px; width: auto; max-width: 100%; }
+@media (max-width: 880px) {
+  .quadro { grid-auto-flow: row; grid-auto-columns: auto; overflow-x: visible; }
+  .quadro-coluna { min-height: 0; }
+  .quadro-cartao { flex-wrap: wrap; }
+}
+
+/* Arrastar: só com mouse (arrastar.js); no toque, o cartão é um cartão comum */
+.cartao-arrastavel .alca { display: none; color: var(--tinta-2); flex: none; }
+@media (pointer: fine) {
+  .cartao-arrastavel { cursor: grab; user-select: none; }
+  .cartao-arrastavel .alca { display: inline-grid; place-items: center; }
+  .cartao-arrastavel:hover .alca { color: var(--tinta); }
+}
+.cartao-arrastavel.arrastando { opacity: .4; }
+.arrastar-ativo, .arrastar-ativo * { cursor: grabbing !important; user-select: none; }
+.solta-alvo { background: var(--campo); box-shadow: inset 0 0 0 2px var(--campo-forte); }
+.arrastar-fantasma {
+  position: fixed; top: 0; left: 0; z-index: 50; margin: 0; pointer-events: none;
+  box-shadow: var(--sombra), inset 0 0 0 2px var(--tinta); background: var(--superficie);
+  opacity: .95; rotate: -1.5deg;
+}
+.arrastar-conta {
+  position: absolute; top: -10px; right: -10px; min-width: 26px; height: 26px; padding: 0 7px;
+  display: grid; place-items: center; border-radius: 999px;
+  background: var(--acao); color: var(--acao-texto); font: 700 13px/1 var(--fonte-titulo);
+}
+@media (prefers-reduced-motion: reduce) { .arrastar-fantasma { rotate: none; } }
+
 
 
 /* =====================================================================
@@ -1123,3 +1181,74 @@ tr[data-linha-form] > td { background: var(--veu-forte); padding: 10px 12px; }
 
 /* Início: contagem na pendência das listas */
 .pend-conta { font-variant-numeric: tabular-nums; }
+
+
+
+/* =====================================================================
+   Seções das frentes paralelas (PLANO-RESPONSABILIDADES.md).
+   Cada terminal escreve SÓ dentro da sua seção, sem apagar os comentários.
+   ===================================================================== */
+
+
+
+/* === T3: distribuição === */
+
+/*
+
+
+
+
+   (folga entre as seções: não escreva aqui)
+
+
+
+*/
+
+
+
+/* === T4: início e listas === */
+
+/*
+
+
+
+
+   (folga entre as seções: não escreva aqui)
+
+
+
+*/
+
+
+
+/* === T5: cadastros e presença === */
+
+/*
+
+
+
+
+   (folga entre as seções: não escreva aqui)
+
+
+
+*/
+
+
+
+/* === T6: grade === */
+
+/*
+
+
+
+
+   (folga entre as seções: não escreva aqui)
+
+
+
+*/
+
+
+
+/* === T7: selos e desfazer === */
