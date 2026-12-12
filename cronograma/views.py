@@ -13,8 +13,10 @@ from django.views.decorators.http import require_GET, require_POST
 from acesso.decorators import coordenador_required, formador_required
 from cadastros.forms import CicloFiltroForm
 from cadastros.models import Ciclo, Formador, Tema
+from core import desfazer
 from core.ordenacao import ordenar
 
+from . import desfazer as desfazer_cronograma
 from . import services
 from .forms import (
     AgendamentoForm,
@@ -61,8 +63,7 @@ def _consulta(request, **trocas):
 
 
 # As visões do cronograma: os mesmos dados, de jeitos diferentes (?visao=).
-# Uma terceira, "grade" (formadores × datas, IDEIAS.md), entra aqui quando existir.
-VISOES = [("lista", "Lista"), ("calendario", "Calendário")]
+VISOES = [("lista", "Lista"), ("calendario", "Calendário"), ("grade", "Grade")]
 
 
 def _data_da_consulta(valor):
@@ -133,7 +134,39 @@ def cronograma(request):
         cal["url_proximo"] = _consulta(request, mes=cal["proximo"]["valor"], data=None, tema=None)
         cal["url_hoje"] = _consulta(request, mes=None, data=None, tema=None)
         contexto["calendario"] = cal
+    if visao == "grade" and ciclo:
+        contexto["grade"] = services.grade_do_ciclo(ciclo)
     return render(request, "cronograma/cronograma.html", contexto)
+
+
+@coordenador_required
+@require_POST
+def soltar_formador(request):
+    """Formador arrastado para uma data da grade. Aviso (RN001) aparece depois de gravar."""
+    destino = _destino(request)
+    ids, formacao_id = _ids_do_post(request), request.POST.get("destino", "")
+    if not ids or not formacao_id.isdigit():
+        messages.warning(request, "Solte um formador sobre uma data da grade.")
+        return redirect(destino)
+    try:
+        anterior_id = services.buscar_formacao(int(formacao_id)).formador_id
+        formacao, avisos, acao = services.soltar_formador(int(formacao_id), ids[0])
+    except Formacao.DoesNotExist:
+        messages.error(request, "Formação não encontrada.")
+    except ValidationError as erro:
+        messages.error(request, " ".join(erro.messages))
+    else:
+        quando = f"{formacao.data:%d/%m/%Y}"
+        if acao == "escalado":
+            texto = f"Formador “{formacao.formador}” escalado em {quando}."
+            dados = desfazer_cronograma.dados_de_escalacao(formacao.pk, formacao.formador_id)
+        else:
+            texto = f"Formador trocado para “{formacao.formador}” em {quando}."
+            dados = desfazer_cronograma.dados_de_troca(formacao.pk, anterior_id, formacao.formador_id)
+        desfazer.oferecer(request, texto, reverse("cronograma:desfazer"), dados)
+        for aviso in avisos:
+            messages.warning(request, f"Aviso: {aviso.mensagem}")
+    return redirect(destino)
 
 
 @coordenador_required
@@ -183,7 +216,12 @@ def escalar_formador(request, formacao_id):
         except ValidationError as erro:
             form.add_error(None, erro)
         else:
-            messages.success(request, f"Formador “{formacao.formador}” escalado.")
+            desfazer.oferecer(
+                request,
+                f"Formador “{formacao.formador}” escalado.",
+                reverse("cronograma:desfazer"),
+                desfazer_cronograma.dados_de_escalacao(formacao.pk, formacao.formador_id),
+            )
             for aviso in avisos:
                 messages.warning(request, f"Aviso: {aviso.mensagem}")
             return redirect(_url_do_cronograma(services.ciclo_da_formacao(formacao)))
@@ -196,7 +234,13 @@ def escalar_formador(request, formacao_id):
     return render(
         request,
         "cronograma/escalar_formador.html",
-        {"form": form, "formacao": formacao, "dados": dados},
+        {
+            "form": form,
+            "formacao": formacao,
+            "dados": dados,
+            "seletor": services.selos_do_seletor(formacao),
+            "marcado": str(form["formador_id"].value() or ""),
+        },
     )
 
 
@@ -244,11 +288,15 @@ def alterar_situacao_em_lote(request):
 
     situacao = form.cleaned_data["situacao"]
     alteradas = nao_encontradas = 0
+    anteriores = {}
     try:
         with transaction.atomic():  # NFR001: ou todas mudam, ou nenhuma.
             for formacao_id in ids:
                 try:
+                    antes = services.buscar_formacao(formacao_id).situacao
                     services.alterar_situacao(formacao_id, situacao)
+                    if antes != situacao:
+                        anteriores[formacao_id] = antes
                 except Formacao.DoesNotExist:
                     nao_encontradas += 1
                 else:
@@ -260,7 +308,13 @@ def alterar_situacao_em_lote(request):
     if alteradas:
         rotulo = Formacao.Situacao(situacao).label.lower()
         marcadas = "marcada" if alteradas == 1 else "marcadas"
-        messages.success(request, f"{_formacoes(alteradas)} {marcadas} como {rotulo}{'' if alteradas == 1 else 's'}.")
+        texto = f"{_formacoes(alteradas)} {marcadas} como {rotulo}{'' if alteradas == 1 else 's'}."
+        if anteriores:
+            desfazer.oferecer(
+                request, texto, reverse("cronograma:desfazer"), desfazer_cronograma.dados_de_situacao(situacao, anteriores)
+            )
+        else:
+            messages.success(request, texto)
     if nao_encontradas:
         messages.warning(
             request,
@@ -403,10 +457,18 @@ def meu_cronograma(request):
     formacoes = services.listar_formacoes_do_ciclo(ciclo) if ciclo else []
     minhas = services.datas_do_formador(formador, formacoes) if formador else []
     formacoes, ordem = ordenar(formacoes, request.GET.get("ordem"), COLUNAS_MEU_CRONOGRAMA)
+    visao = request.GET.get("visao") if request.GET.get("visao") == "grade" else "lista"
     return render(
         request,
         "cronograma/meu_cronograma.html",
         {
+            "visao": visao,
+            "visoes": [
+                {"chave": chave, "rotulo": rotulo, "url": _consulta(request, visao=chave), "atual": chave == visao}
+                for chave, rotulo in VISOES
+                if chave != "calendario"
+            ],
+            "grade": services.grade_do_ciclo(ciclo) if visao == "grade" and ciclo else None,
             "filtro": filtro,
             "ciclo": ciclo,
             "formador": formador,
@@ -426,17 +488,48 @@ def trocar_formador(request, formacao_id):
 
     form = EscalacaoForm(request.POST or None, formadores=services.listar_formadores_ativos())
     if request.method == "POST" and form.is_valid():
+        anterior_id = formacao.formador_id
         try:
             formacao, avisos = services.trocar_formador(formacao_id, form.cleaned_data["formador_id"])
         except ValidationError as erro:
             form.add_error(None, erro)
         else:
-            messages.success(request, f"Formador trocado para “{formacao.formador}”.")
+            desfazer.oferecer(
+                request,
+                f"Formador trocado para “{formacao.formador}”.",
+                reverse("cronograma:desfazer"),
+                desfazer_cronograma.dados_de_troca(formacao.pk, anterior_id, formacao.formador_id),
+            )
             for aviso in avisos:
                 messages.warning(request, f"Aviso: {aviso.mensagem}")
             return redirect(_url_do_cronograma(services.ciclo_da_formacao(formacao)))
     return render(
         request,
         "cronograma/trocar_formador.html",
-        {"form": form, "formacao": formacao, "trocas": services.trocas_da_formacao(formacao_id)},
+        {
+            "form": form,
+            "formacao": formacao,
+            "trocas": services.trocas_da_formacao(formacao_id),
+            "seletor": [s for s in services.selos_do_seletor(formacao) if s.formador.pk != formacao.formador_id],
+            "marcado": str(form["formador_id"].value() or ""),
+        },
     )
+
+
+@coordenador_required
+@require_POST
+def desfazer_acao(request):
+    """Desfaz a última ação do cronograma do token; o token só vale uma vez."""
+    destino = _destino(request)
+    dados = desfazer.consumir(request, request.POST.get("token"))
+    if dados is None:
+        messages.warning(request, "Não dá mais para desfazer.")
+        return redirect(destino)
+    try:
+        with transaction.atomic():  # NFR001
+            texto = desfazer_cronograma.desfazer(dados)
+    except desfazer_cronograma.NaoDaMaisParaDesfazer as erro:
+        messages.warning(request, erro.mensagem)
+    else:
+        messages.success(request, texto)
+    return redirect(destino)

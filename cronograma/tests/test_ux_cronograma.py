@@ -187,7 +187,7 @@ class VisoesTests(Cenario, TestCase):
         self.assertNotContains(resposta, "data-lote")
 
     def test_visao_desconhecida_cai_na_lista(self):
-        resposta = self.client.get(URL, {"ciclo": self.ciclo.pk, "visao": "grade"})
+        resposta = self.client.get(URL, {"ciclo": self.ciclo.pk, "visao": "mapa"})
         self.assertEqual(resposta.context["visao"], "lista")
 
     def test_links_das_visoes_preservam_turma_e_ordem(self):

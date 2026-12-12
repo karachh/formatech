@@ -17,6 +17,7 @@ Monolito modular em camadas. Cada app do Django é um módulo de domínio:
 | `cadastros` | `Ciclo`, `Perseverante`, `Formador`, `Tema` | cadastros de base |
 | `cronograma` | `Formacao`, `TrocaFormador` | agenda, escala, avisos, cobertura, carga, exportação |
 | `presenca` | `Presenca` | presença em lote e frequência |
+| `responsabilidades` | `Frente`, `AtribuicaoFrente`, `Acompanhamento` | frentes de cada formador por turma e acompanhamento dos perseverantes (quem é o responsável de quem) |
 | `relatorios` | (nenhuma) | painel inicial e relatório de fechamento (Excel/PDF) |
 
 Dentro de cada app de domínio (o `core` não tem camadas e o `relatorios` não tem `models.py`):
@@ -30,6 +31,8 @@ Dentro de cada app de domínio (o `core` não tem camadas e o `relatorios` não 
 
 Um módulo usa outro pelo `services.py` dele, nunca pelo repositório.
 
+**Direção da dependência:** `cadastros` não importa `responsabilidades`. A dependência vai só de `responsabilidades` para `cadastros` (o contrário causa importação circular). Quem precisa de dados dos dois, como as telas de cadastro, chama o serviço de `responsabilidades` na view.
+
 ## Regras que afetam o código
 
 Os códigos aparecem nos comentários e nos testes.
@@ -41,9 +44,11 @@ Os códigos aparecem nos comentários e nos testes.
 | RN005 / RN006 | Nada que possa ser calculado é armazenado: sem contadores nem campos de "total". |
 | RN007 | Troca de formador é registrada como fato (`TrocaFormador`), não sobrescrita. |
 | RN008 | Todo modelo herda de `RegistroBase` (`criado_em`, `atualizado_em`). |
-| NFR001 | Gravação em lote (presença) acontece dentro de `transaction.atomic()`. |
+| RN009 | Um perseverante tem no máximo um responsável aberto (`Acompanhamento` sem `fim`): restrição no banco. Trocar o responsável fecha o acompanhamento anterior e abre outro. |
+| RN010 | Avisos de distribuição (perseverante sem responsável, formador sem frente etc.) são **aviso, nunca bloqueio**. É a RN001 aplicada a este módulo. |
+| NFR001 | Gravação em lote (presença, distribuição) acontece dentro de `transaction.atomic()`. |
 | NFM001 | A regra de negócio roda sem banco: o serviço não chama `full_clean()`, quem garante a restrição é o banco. |
-| NFC002 | A exclusão a pedido do perseverante apaga o registro e as presenças dele. |
+| NFC002 | A exclusão a pedido do perseverante apaga o registro, as presenças e os acompanhamentos dele. |
 
 - **Restrições estruturais ficam no modelo**, em `Meta.constraints` (`CheckConstraint`, `UniqueConstraint`, `ExclusionConstraint`). A tela só traduz o erro do banco numa mensagem amigável.
 - **Nomes em português**, curtos e sem prefixo de tipo (`inicio`, `fim`, `situacao`, `formador`).

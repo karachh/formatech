@@ -23,6 +23,14 @@
     {% else %}
     <form method="get" class="filtro" aria-label="Consultar por turma">
       {{ filtro.as_p }}
+      <div class="campo-filtro">
+        <label for="responsavel">Responsável</label>
+        <select name="responsavel" id="responsavel">
+          <option value="todos"{% if responsavel != "sem" and responsavel != "meus" %} selected{% endif %}>Todos</option>
+          <option value="sem"{% if responsavel == "sem" %} selected{% endif %}>Sem responsável</option>
+          {% if tem_meus %}<option value="meus"{% if responsavel == "meus" %} selected{% endif %}>Só os meus</option>{% endif %}
+        </select>
+      </div>
       {% if request.GET.ordem %}<input type="hidden" name="ordem" value="{{ request.GET.ordem }}">{% endif %}
       <button type="submit" class="clara">Filtrar</button>
     </form>
@@ -37,12 +45,13 @@
         {% endif %}
         <div class="tabela-rolo" tabindex="0" role="region" aria-labelledby="t-lista">
           <table>
-            <thead><tr>{% if pode_editar %}<th scope="col" class="c-sel"><input type="checkbox" data-lote-todos aria-label="Selecionar todos"></th>{% endif %}{% coluna "nome" "Nome" classe="c-nome" %}{% coluna "situacao" "Situação" %}{% if pode_editar %}<th scope="col"><span class="so-leitor">Ações</span></th>{% endif %}</tr></thead>
+            <thead><tr>{% if pode_editar %}<th scope="col" class="c-sel"><input type="checkbox" data-lote-todos aria-label="Selecionar todos"></th>{% endif %}{% coluna "nome" "Nome" classe="c-nome" %}{% coluna "responsavel" "Responsável" %}{% coluna "situacao" "Situação" %}{% if pode_editar %}<th scope="col"><span class="so-leitor">Ações</span></th>{% endif %}</tr></thead>
             <tbody>
               {% for participante in perseverantes %}
                 <tr>
                   {% if pode_editar %}<td class="c-sel"><input type="checkbox" name="ids" value="{{ participante.id }}" aria-label="Selecionar {{ participante.nome }}"></td>{% endif %}
                   <td>{{ participante.nome }}</td>
+                  <td>{{ participante.responsavel.nome|default:"—" }}</td>
                   <td>{% if participante.ativo %}<span class="etq ativo">Ativo</span>{% else %}<span class="etq inativo">Inativo</span>{% endif %}</td>
                   {% if pode_editar %}
                   <td>
@@ -66,6 +75,10 @@
             </div>
           </form>
         {% endif %}
+      {% elif responsavel == "meus" %}
+        {% include "core/vazio.html" with tipo="filtro" titulo="Você ainda não tem perseverantes" acao_rotulo="Ver todos" acao_url=url_ver_todos %}
+      {% elif responsavel == "sem" %}
+        {% include "core/vazio.html" with tipo="filtro" titulo="Todos os perseverantes têm responsável" acao_rotulo="Ver todos" acao_url=url_ver_todos %}
       {% elif pode_editar %}
         {% include "core/vazio.html" with titulo="Nenhum perseverante nesta turma" texto="Cadastre o primeiro perseverante da turma para lançar presença." acao_rotulo="Cadastrar perseverante" acao_dialogo="dlg-cad" icone="turma" %}
       {% else %}

@@ -1,0 +1,99 @@
+{% if not dados.formadores %}
+  {% url 'cadastros:formadores' as url_formadores %}
+  {% include "core/vazio.html" with titulo="Nenhum formador cadastrado" texto="Cadastre os formadores para escolher as frentes de cada um." acao_rotulo="Cadastrar formador" acao_url=url_formadores icone="pessoa" %}
+{% elif not dados.frentes %}
+  {% if dados.editavel %}
+    {% include "core/vazio.html" with titulo="Nenhuma frente ativa" texto="Cadastre as frentes de serviço (ex.: Ruah) para marcar quem atua em cada uma." acao_rotulo="Cadastrar frente" acao_dialogo="dlg-frente" icone="equipe" %}
+  {% else %}
+    {% include "core/vazio.html" with titulo="Nenhuma frente ativa" texto="Não há frentes ativas para mostrar." icone="equipe" %}
+  {% endif %}
+{% else %}
+  <h3 id="t-matriz" class="sub-titulo">Frentes de cada formador</h3>
+  <div class="tabela-rolo" tabindex="0" role="region" aria-labelledby="t-matriz">
+    <table class="tabela-frentes">
+      <thead><tr>
+        <th scope="col" class="c-nome">Formador</th>
+        {% for item in dados.frentes %}<th scope="col">{{ item.frente.nome }}</th>{% endfor %}
+        {% if dados.editavel %}<th scope="col"><span class="so-leitor">Ações</span></th>{% endif %}
+      </tr></thead>
+      <tbody>
+        {% for linha in linhas_frentes %}
+          <tr id="formador-{{ linha.formador.id }}">
+            <th scope="row" class="c-nome">{{ linha.formador.nome }}</th>
+            {% for celula in linha.celulas %}
+              <td class="c-marca">
+                {% if dados.editavel %}
+                  <input type="checkbox" form="f-frentes-{{ linha.formador.id }}" name="frente_ids" value="{{ celula.frente.id }}"{% if celula.marcada %} checked{% endif %} aria-label="{{ linha.formador.nome }} atua em {{ celula.frente.nome }}">
+                {% elif celula.marcada %}Sim<span class="so-leitor"> ({{ linha.formador.nome }} atua em {{ celula.frente.nome }})</span>{% else %}<span aria-hidden="true">—</span><span class="so-leitor">Não</span>{% endif %}
+              </td>
+            {% endfor %}
+            {% if dados.editavel %}<td><button type="submit" class="pequeno" form="f-frentes-{{ linha.formador.id }}">Salvar<span class="so-leitor"> frentes de {{ linha.formador.nome }}</span></button></td>{% endif %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if dados.editavel %}
+    {% for linha in linhas_frentes %}
+      <form id="f-frentes-{{ linha.formador.id }}" method="post" action="{% url 'responsabilidades:salvar_frentes' linha.formador.id %}" hidden>
+        {% csrf_token %}
+        <input type="hidden" name="ciclo" value="{{ ciclo_id }}">
+        <input type="hidden" name="next" value="{{ request.get_full_path }}#formador-{{ linha.formador.id }}">
+      </form>
+    {% endfor %}
+  {% endif %}
+{% endif %}
+
+{% if lista_frentes %}
+  <h3 id="t-lista-frentes" class="sub-titulo">Frentes cadastradas</h3>
+  <div class="tabela-rolo" tabindex="0" role="region" aria-labelledby="t-lista-frentes">
+    <table>
+      <thead><tr><th scope="col" class="c-nome">Frente</th><th scope="col">Descrição</th><th scope="col">Situação</th><th scope="col">Formadores</th>{% if dados.editavel %}<th scope="col"><span class="so-leitor">Ações</span></th>{% endif %}</tr></thead>
+      <tbody>
+        {% for item in lista_frentes %}
+          <tr data-linha id="frente-{{ item.frente.id }}">
+            <td>{{ item.frente.nome }}</td>
+            <td>{{ item.frente.descricao|default:"—" }}</td>
+            <td>{% if item.frente.ativa %}<span class="etq ativo">Ativa</span>{% else %}<span class="etq inativo">Inativa</span>{% endif %}</td>
+            <td>{{ item.formadores|default_if_none:"—" }}</td>
+            {% if dados.editavel %}
+              <td>
+                <div class="acoes-linha">
+                  <a href="{{ request.path }}?ciclo={{ ciclo_id }}&amp;aba=frentes&amp;editar={{ item.frente.id }}#frente-{{ item.frente.id }}" data-linha-editar>Editar<span class="so-leitor"> {{ item.frente.nome }}</span></a>
+                  {% if item.frente.ativa %}
+                    <button type="submit" class="clara pequeno" form="f-frente-{{ item.frente.id }}" formaction="{% url 'responsabilidades:inativar_frente' item.frente.id %}">Inativar<span class="so-leitor"> {{ item.frente.nome }}</span></button>
+                  {% else %}
+                    <button type="submit" class="clara pequeno" form="f-frente-{{ item.frente.id }}" formaction="{% url 'responsabilidades:reativar_frente' item.frente.id %}">Reativar<span class="so-leitor"> {{ item.frente.nome }}</span></button>
+                  {% endif %}
+                </div>
+              </td>
+            {% endif %}
+          </tr>
+          {% if dados.editavel %}
+            <tr data-linha-form{% if item.frente.id == editar_id %} data-aberto{% else %} hidden{% endif %}>
+              <td colspan="5">
+                <div class="form-linha">
+                  <label>Nome <input form="f-frente-{{ item.frente.id }}" name="nome" value="{{ item.frente.nome }}" maxlength="100" required></label>
+                  <label>Descrição <input form="f-frente-{{ item.frente.id }}" name="descricao" value="{{ item.frente.descricao }}" maxlength="200"></label>
+                  <div class="acoes">
+                    <button type="button" class="clara pequeno" data-linha-cancelar>Cancelar</button>
+                    <button type="submit" class="pequeno" form="f-frente-{{ item.frente.id }}" formaction="{% url 'responsabilidades:editar_frente' item.frente.id %}">Salvar</button>
+                  </div>
+                </div>
+              </td>
+            </tr>
+          {% endif %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if dados.editavel %}
+    {% for item in lista_frentes %}
+      <form id="f-frente-{{ item.frente.id }}" method="post" action="{% url 'responsabilidades:editar_frente' item.frente.id %}" hidden>
+        {% csrf_token %}
+        <input type="hidden" name="ciclo" value="{{ ciclo_id }}">
+        <input type="hidden" name="next" value="{{ request.path }}?ciclo={{ ciclo_id }}&amp;aba=frentes#frente-{{ item.frente.id }}">
+      </form>
+    {% endfor %}
+  {% endif %}
+{% endif %}

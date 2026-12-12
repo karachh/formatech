@@ -7,7 +7,7 @@ from django.utils import timezone
 from cadastros import services as cadastros
 from cadastros.models import Formador, Tema
 
-from . import avisos, repositories
+from . import avisos, grade, repositories, selos
 from .exportacao import ExportadorTexto
 from .models import Formacao
 
@@ -134,6 +134,15 @@ def avisos_da_formacao(formacao):
 def _avisos_da_escalacao(formacao, formador):
     historico = repositories.listar_historico_temas_por_formador(formador.pk)
     return avisos.verificar_avisos(formacao, formador, historico)
+
+
+def selos_do_seletor(formacao):
+    """Selos de cada formador ativo para esta formação, antes de escolher (RN001: só avisa)."""
+    formadores = listar_formadores_ativos()
+    ciclo = ciclo_da_formacao(formacao)
+    da_turma = listar_formacoes_do_ciclo(ciclo) if ciclo else [formacao]
+    historicos = repositories.listar_historicos_de_temas([f.pk for f in formadores])
+    return selos.montar_selos(formacao, formadores, da_turma, historicos)
 
 
 def alterar_situacao(formacao_id, situacao):
@@ -360,3 +369,28 @@ def calendario_do_mes(valor_mes, hoje):
 def proximas_formacoes(hoje, limite=6):
     """As próximas formações previstas a partir de hoje, com quantos dias faltam (calculado, RN006)."""
     return [(formacao, (formacao.data - hoje).days) for formacao in repositories.listar_proximas_previstas(hoje, limite)]
+
+
+# ---------- Grade (formadores × formações) ----------
+
+def grade_do_ciclo(ciclo):
+    """A matriz da turma. Selo da RN001 só nas previstas: a realizada já está no próprio histórico."""
+    formacoes = listar_formacoes_do_ciclo(ciclo)
+    avisos_por_formacao = {
+        f.pk: avisos_da_formacao(f)
+        for f in formacoes
+        if f.formador_id is not None and f.situacao == Formacao.Situacao.PREVISTA
+    }
+    return grade.montar_grade(formacoes, listar_formadores_ativos(), avisos_por_formacao)
+
+
+def soltar_formador(formacao_id, formador_id):
+    """Formador solto numa data: escala se a formação está sem formador, senão troca (RN007).
+
+    Devolve (formação, avisos, "escalado" ou "trocado"). Avisos nunca bloqueiam (RN001).
+    """
+    if repositories.buscar_formacao(formacao_id).formador_id is None:
+        formacao, avisos_ = escalar_formador(formacao_id, formador_id)
+        return formacao, avisos_, "escalado"
+    formacao, avisos_ = trocar_formador(formacao_id, formador_id)
+    return formacao, avisos_, "trocado"

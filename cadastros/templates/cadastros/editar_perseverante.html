@@ -22,4 +22,17 @@
     </div>
   </form>
 </section>
+
+<section class="lobo lago" aria-labelledby="t-historico">
+  <h2 id="t-historico"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-equipe"/></svg></span>Quem acompanhou</h2>
+  {% if historico %}
+    <ul class="lista-historico">
+      {% for acompanhamento in historico %}
+        <li><strong>{{ acompanhamento.formador.nome }}</strong>: de {{ acompanhamento.inicio|date:"d/m/Y" }} {% if acompanhamento.fim %}a {{ acompanhamento.fim|date:"d/m/Y" }}{% else %}até agora{% endif %}</li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="nota rente">Ainda sem responsável.</p>
+  {% endif %}
+</section>
 {% endblock %}

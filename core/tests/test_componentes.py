@@ -78,7 +78,7 @@ class AtalhosDoMenuTests(SimpleTestCase):
 
     def test_coordenador_tem_os_atalhos_das_telas_principais(self):
         teclas = dict(self._menu(Usuario.Perfil.COORDENADOR)["atalhos_ir"])
-        self.assertEqual(teclas, {"i": "Início", "c": "Cronograma", "p": "Perseverantes", "f": "Frequência"})
+        self.assertEqual(teclas, {"i": "Início", "c": "Cronograma", "p": "Perseverantes", "f": "Frequência", "d": "Distribuição"})
 
     def test_formador_vai_para_o_proprio_cronograma(self):
         contexto = self._menu(Usuario.Perfil.FORMADOR)

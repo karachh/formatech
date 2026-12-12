@@ -12,7 +12,7 @@
     <p class="resumo">Formador atual: <strong>{{ formacao.formador.nome|default:"A escalar" }}</strong></p>
     <form method="post" class="formulario">
       {% csrf_token %}
-      {{ form.as_p }}
+      {% include "cronograma/_seletor_formador.html" %}
       <div class="acoes">
         <button type="submit">Trocar</button>
         <a class="capsula clara" href="{% url 'cronograma:cronograma' %}">Cancelar</a>

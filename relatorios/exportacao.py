@@ -46,6 +46,17 @@ def _linhas_frequencia(relatorio):
     return linhas, None
 
 
+def _linhas_frentes(relatorio):
+    """[(frente, "Ana, Beto")] das frentes ativas da turma."""
+    return [
+        (
+            linha["frente"].nome,
+            ", ".join(formador.nome for formador in linha["formadores"]) or "Nenhum formador",
+        )
+        for linha in relatorio["distribuicao"]["frentes"]
+    ]
+
+
 def gerar_planilha(relatorio):
     arquivo = BytesIO()
     pasta = Workbook()
@@ -116,6 +127,23 @@ def gerar_planilha(relatorio):
         "Número de trocas de formador",
         ("Trocas",),
         [(relatorio["trocas"],)],
+    )
+
+    linha = _adicionar_secao(
+        planilha,
+        linha,
+        "Distribuição da turma: frentes",
+        ("Frente", "Formadores"),
+        _linhas_frentes(relatorio),
+        "Nenhuma frente cadastrada.",
+    )
+    linha = _adicionar_secao(
+        planilha,
+        linha,
+        "Distribuição da turma: perseverantes",
+        ("Perseverante", "Responsável"),
+        relatorio["responsaveis"],
+        "Nenhum perseverante ativo nesta turma.",
     )
 
     linhas_frequencia, vazio = _linhas_frequencia(relatorio)
@@ -274,6 +302,24 @@ def gerar_pdf(relatorio):
             Paragraph(str(relatorio["trocas"]), estilos["BodyText"]),
             Spacer(1, 4 * mm),
         ]
+    )
+    _adicionar_tabela_pdf(
+        conteudo,
+        estilos,
+        "Distribuição da turma: frentes",
+        ("Frente", "Formadores"),
+        _linhas_frentes(relatorio),
+        (largura * 0.30, largura * 0.70),
+        "Nenhuma frente cadastrada.",
+    )
+    _adicionar_tabela_pdf(
+        conteudo,
+        estilos,
+        "Distribuição da turma: perseverantes",
+        ("Perseverante", "Responsável"),
+        relatorio["responsaveis"],
+        (largura * 0.50, largura * 0.50),
+        "Nenhum perseverante ativo nesta turma.",
     )
     linhas_frequencia, mensagem = _linhas_frequencia(relatorio)
     _adicionar_tabela_pdf(

@@ -19,6 +19,13 @@
   </form>
 {% endif %}
 
+{% if formador and ciclo %}
+  <p class="filtro-meus">
+    {% if so_meus %}Mostrando só os meus perseverantes. <a href="?ciclo={{ ciclo.id }}&amp;meus=0">Ver todos</a>
+    {% else %}Mostrando todos os perseverantes. <a href="?ciclo={{ ciclo.id }}&amp;meus=1">Só os meus</a>{% endif %}
+  </p>
+{% endif %}
+
 {% if not ciclo %}
   {% url 'cadastros:ciclos' as url_ciclos %}
   {% include "core/vazio.html" with titulo="Nenhuma turma cadastrada" texto="As listas são calculadas por turma. Abra a turma do ano para começar." acao_rotulo="Abrir uma turma" acao_url=url_ciclos icone="ciclo" %}
@@ -39,24 +46,36 @@
         <div class="tabela-rolo" tabindex="0" role="region" aria-labelledby="t-{{ lista.chave }}">
           <table>
             {% if lista.chave == "faltas-seguidas" %}
-              <thead><tr><th scope="col">Perseverante</th><th scope="col">Faltas seguidas</th><th scope="col"><span class="so-leitor">Ações</span></th></tr></thead>
+              <thead><tr><th scope="col">Perseverante</th><th scope="col">Faltas seguidas</th><th scope="col">Responsável</th><th scope="col"><span class="so-leitor">Ações</span></th></tr></thead>
               <tbody>
-                {% for perseverante, faltas in lista.itens %}
+                {% for perseverante, faltas, responsavel in lista.itens %}
                   <tr>
                     <td>{{ perseverante.nome }}</td>
                     <td>{{ faltas }}</td>
-                    <td><div class="acoes-linha"><a href="{% url 'cadastros:editar_perseverante' perseverante.id %}">Ver perseverante</a><a href="{% url 'presenca:frequencia' %}?ciclo={{ ciclo.id }}">Frequência</a></div></td>
+                    <td>{{ responsavel.nome|default:"Sem responsável" }}</td>
+                    <td><div class="acoes-linha">{% if eh_coordenador %}<a href="{% url 'cadastros:editar_perseverante' perseverante.id %}">Ver perseverante</a>{% endif %}<a href="{% url 'presenca:frequencia' %}?ciclo={{ ciclo.id }}">Frequência</a></div></td>
                   </tr>
                 {% endfor %}
               </tbody>
             {% elif lista.chave == "frequencia-baixa" %}
-              <thead><tr><th scope="col">Perseverante</th><th scope="col">Presença</th><th scope="col"><span class="so-leitor">Ações</span></th></tr></thead>
+              <thead><tr><th scope="col">Perseverante</th><th scope="col">Presença</th><th scope="col">Responsável</th><th scope="col"><span class="so-leitor">Ações</span></th></tr></thead>
               <tbody>
-                {% for perseverante, percentual in lista.itens %}
+                {% for perseverante, percentual, responsavel in lista.itens %}
                   <tr>
                     <td>{{ perseverante.nome }}</td>
                     <td>{{ percentual }}%</td>
-                    <td><div class="acoes-linha"><a href="{% url 'cadastros:editar_perseverante' perseverante.id %}">Ver perseverante</a><a href="{% url 'presenca:frequencia' %}?ciclo={{ ciclo.id }}">Frequência</a></div></td>
+                    <td>{{ responsavel.nome|default:"Sem responsável" }}</td>
+                    <td><div class="acoes-linha">{% if eh_coordenador %}<a href="{% url 'cadastros:editar_perseverante' perseverante.id %}">Ver perseverante</a>{% endif %}<a href="{% url 'presenca:frequencia' %}?ciclo={{ ciclo.id }}">Frequência</a></div></td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            {% elif lista.chave == "sem-responsavel" %}
+              <thead><tr><th scope="col">Perseverante</th><th scope="col"><span class="so-leitor">Ações</span></th></tr></thead>
+              <tbody>
+                {% for perseverante in lista.itens %}
+                  <tr>
+                    <td>{{ perseverante.nome }}</td>
+                    <td><div class="acoes-linha">{% if eh_coordenador %}<a href="{% url 'cadastros:editar_perseverante' perseverante.id %}">Ver perseverante</a>{% endif %}{% if eh_coordenador %}{% url 'responsabilidades:distribuicao' as url_dist %}{% if url_dist %}<a href="{{ url_dist }}?ciclo={{ ciclo.id }}&amp;aba=perseverantes">Distribuir</a>{% endif %}{% endif %}</div></td>
                   </tr>
                 {% endfor %}
               </tbody>
@@ -87,7 +106,11 @@
           </table>
         </div>
       {% else %}
-        {% include "core/vazio.html" with titulo="Ninguém nesta lista" icone="ok" %}
+        {% if so_meus and lista.chave != "sem-responsavel" %}
+          {% include "core/vazio.html" with titulo="Nenhum perseverante seu nesta lista" icone="ok" %}
+        {% else %}
+          {% include "core/vazio.html" with titulo="Ninguém nesta lista" icone="ok" %}
+        {% endif %}
       {% endif %}
     </section>
   {% endfor %}

@@ -4,6 +4,7 @@ from django.shortcuts import render
 from django.utils import timezone
 
 from acesso.decorators import coordenador_required
+from acesso.models import Usuario
 from cadastros.models import Ciclo
 
 from . import services
@@ -64,19 +65,35 @@ def pdf(request):
     return _baixar(request, gerar_pdf, "application/pdf", "pdf")
 
 
-@coordenador_required
 def listas(request):
-    """Listas por regra da turma escolhida (padrão: a turma de hoje)."""
+    """Listas por regra da turma escolhida (padrão: a turma de hoje).
+
+    O coordenador vê todas; o formador, só as de perseverantes, com "só os meus" (?meus=1|0).
+    """
     try:
         ciclo = services.ciclo_das_listas(request.GET.get("ciclo"), timezone.localdate())
     except (Ciclo.DoesNotExist, ValueError):
         raise Http404("Turma inválida.")
+    eh_coordenador = request.user.perfil == Usuario.Perfil.COORDENADOR
+    formador = services.formador_do_usuario(request.user.pk)
+    padrao = "0" if eh_coordenador else "1"
+    so_meus = formador is not None and request.GET.get("meus", padrao) == "1"
+    listas = []
+    if ciclo:
+        listas = services.listas_da_turma(
+            ciclo,
+            chaves=None if eh_coordenador else services.LISTAS_DO_FORMADOR,
+            formador_id=formador.pk if so_meus else None,
+        )
     return render(
         request,
         "relatorios/listas.html",
         {
             "ciclos": services.listar_ciclos(),
             "ciclo": ciclo,
-            "listas": services.listas_da_turma(ciclo) if ciclo else [],
+            "listas": listas,
+            "formador": formador,
+            "so_meus": so_meus,
+            "eh_coordenador": eh_coordenador,
         },
     )

@@ -10,7 +10,7 @@
   <section class="lobo lilas col-5" aria-labelledby="t-quem">
     <h2 id="t-quem"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-pessoa"/></svg></span>Quem vai ministrar?</h2>
     <form method="get" class="formulario">
-      {{ form.as_p }}
+      {% include "cronograma/_seletor_formador.html" %}
       <div class="acoes"><button type="submit" class="clara">Consultar</button></div>
     </form>
   </section>

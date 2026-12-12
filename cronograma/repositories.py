@@ -1,7 +1,7 @@
 from django.db import transaction
 from django.db.models import Count
 
-from cadastros.models import Tema
+from cadastros.models import Formador, Tema
 
 from .models import Formacao, TrocaFormador
 
@@ -45,6 +45,37 @@ def listar_historico_temas_por_formador(formador_id):
         .select_related("tema")
         .order_by("-data", "-pk")
     )
+
+
+def listar_historicos_de_temas(formador_ids):
+    """{formador_id: realizadas com tema, da mais recente para a mais antiga}, numa consulta só."""
+    historicos = {}
+    realizadas = (
+        _formacoes_realizadas()
+        .filter(formador_id__in=formador_ids, tema__isnull=False)
+        .select_related("tema")
+        .order_by("-data", "-pk")
+    )
+    for formacao in realizadas:
+        historicos.setdefault(formacao.formador_id, []).append(formacao)
+    return historicos
+
+
+def buscar_formacao_para_alterar(formacao_id):
+    """Trava a linha até o fim da transação (usar dentro de transaction.atomic())."""
+    return (
+        Formacao.objects.select_for_update(of=("self",))
+        .select_related("tema", "formador")
+        .get(pk=formacao_id)
+    )
+
+
+def buscar_formador_ativo(formador_id):
+    return Formador.objects.filter(pk=formador_id, ativo=True).first()
+
+
+def listar_formacoes_para_alterar(formacao_ids):
+    return list(Formacao.objects.select_for_update().filter(pk__in=formacao_ids).order_by("pk"))
 
 
 def listar_historico_formadores_por_tema(tema_id):

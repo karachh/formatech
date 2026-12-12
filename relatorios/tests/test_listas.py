@@ -10,6 +10,7 @@ from cronograma import services as cronograma
 from cronograma.models import Formacao
 from presenca.models import Presenca
 from relatorios import services
+from responsabilidades import services as responsabilidades
 
 URL = reverse("relatorios:listas")
 
@@ -61,10 +62,10 @@ class ListasDaTurmaTests(TestCase):
         self.listas = por_chave(services.listas_da_turma(self.t.ciclo))
 
     def test_faltas_seguidas(self):
-        self.assertEqual(self.listas[services.LISTA_FALTAS_SEGUIDAS], [(self.t.bia, 2)])
+        self.assertEqual(self.listas[services.LISTA_FALTAS_SEGUIDAS], [(self.t.bia, 2, None)])
 
     def test_frequencia_abaixo_de_75(self):
-        self.assertEqual(self.listas[services.LISTA_FREQUENCIA_BAIXA], [(self.t.bia, 33), (self.t.eva, 33)])
+        self.assertEqual(self.listas[services.LISTA_FREQUENCIA_BAIXA], [(self.t.bia, 33, None), (self.t.eva, 33, None)])
 
     def test_formadores_ativos_sem_formacao_realizada(self):
         self.assertEqual(self.listas[services.LISTA_FORMADORES_SEM_FORMACAO], [(self.t.beto, self.t.prevista_beto)])
@@ -76,7 +77,7 @@ class ListasDaTurmaTests(TestCase):
         # A última realizada não tem presença: as faltas de Bia continuam seguidas.
         Presenca.objects.create(formacao=self.t.sem_presenca, perseverante=self.t.bia, situacao="ausente")
         listas = por_chave(services.listas_da_turma(self.t.ciclo))
-        self.assertEqual(listas[services.LISTA_FALTAS_SEGUIDAS], [(self.t.bia, 3)])
+        self.assertEqual(listas[services.LISTA_FALTAS_SEGUIDAS], [(self.t.bia, 3, None)])
         self.assertEqual(listas[services.LISTA_SEM_PRESENCA], [])
 
     def test_formacao_prevista_e_cancelada_nao_entram_nas_faltas(self):
@@ -86,7 +87,7 @@ class ListasDaTurmaTests(TestCase):
         Presenca.objects.create(formacao=cancelada, perseverante=self.t.davi, situacao="ausente")
         prevista = Formacao.objects.create(data=date(2027, 3, 16), descricao="Prevista")
         Presenca.objects.create(formacao=prevista, perseverante=self.t.davi, situacao="ausente")
-        self.assertEqual(por_chave(services.listas_da_turma(self.t.ciclo))[services.LISTA_FALTAS_SEGUIDAS], [(self.t.bia, 2)])
+        self.assertEqual(por_chave(services.listas_da_turma(self.t.ciclo))[services.LISTA_FALTAS_SEGUIDAS], [(self.t.bia, 2, None)])
 
     def test_nada_e_guardado(self):
         # RN005/RN006: calcular as listas não grava nada.
@@ -110,7 +111,6 @@ class TelaListasTests(TestCase):
         self.assertContains(resposta, reverse("cadastros:editar_perseverante", args=[self.t.bia.pk]))
         self.assertContains(resposta, reverse("presenca:lancar_presenca", args=[self.t.sem_presenca.pk]))
         self.assertContains(resposta, "33%")
-        self.assertNotContains(resposta, "Davi")
         self.assertNotContains(resposta, "Fabio")
         self.assertNotContains(resposta, "Ninguém nesta lista")
 
@@ -143,10 +143,9 @@ class TelaListasTests(TestCase):
         resposta = self.client.get(reverse("acesso:home"))
         self.assertContains(resposta, f'href="{URL}"')
 
-    def test_formador_nao_ve_listas(self):
+    def test_formador_nao_tem_listas_no_menu(self):
         formador = Usuario.objects.create_user(username="f", password="x", perfil=Usuario.Perfil.FORMADOR)
         self.client.force_login(formador)
-        self.assertEqual(self.client.get(URL).status_code, 403)
         self.assertNotContains(self.client.get(reverse("acesso:home")), f'href="{URL}"')
 
 
@@ -191,6 +190,10 @@ class InicioPrecisaDeAtencaoTests(TestCase):
             data=self.hoje - timedelta(days=7), formador=ana, situacao=Formacao.Situacao.REALIZADA, descricao="F"
         )
         bia = Perseverante.objects.create(nome="Bia", ciclo=ciclo)
+        responsabilidades.atribuir_perseverantes(ana.pk, [bia.pk], self.hoje)
+        responsabilidades.definir_frentes_do_formador(
+            ana.pk, ciclo.pk, [responsabilidades.cadastrar_frente("Ruah").pk]
+        )
         Presenca.objects.create(formacao=formacao, perseverante=bia, situacao="presente")
 
         painel = services.painel_do_coordenador(self.hoje)

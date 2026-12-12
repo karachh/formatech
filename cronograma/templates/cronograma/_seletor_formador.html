@@ -1,0 +1,24 @@
+{# Os selos são aviso, nunca bloqueio (RN001): todo formador continua escolhível. #}
+{% if form.non_field_errors %}{{ form.non_field_errors }}{% endif %}
+{% if form.formador_id.errors %}{{ form.formador_id.errors }}{% endif %}
+<fieldset class="seletor-formador">
+  <legend>Formador</legend>
+  <ul class="seletor-lista">
+    {% for item in seletor %}
+      <li>
+        <label class="seletor-item">
+          <input type="radio" name="formador_id" value="{{ item.formador.pk }}"{% if item.formador.pk|stringformat:"s" == marcado %} checked{% endif %} required>
+          <span class="seletor-nome">{{ item.formador.nome }}</span>
+          <span class="seletor-selos">
+            {% for selo in item.selos %}<span class="selo-aviso" title="{{ selo.mensagem }}">{{ selo.rotulo }}</span>{% endfor %}
+          </span>
+          <small class="seletor-fatos">
+            {{ item.carga }} na turma{% if item.tem_tema %} · {% if item.ultima_vez %}deu este tema em {{ item.ultima_vez|date:"d/m" }}{% else %}nunca deu este tema{% endif %}{% endif %}
+          </small>
+        </label>
+      </li>
+    {% empty %}
+      <li class="nota-form">Nenhum formador ativo cadastrado.</li>
+    {% endfor %}
+  </ul>
+</fieldset>

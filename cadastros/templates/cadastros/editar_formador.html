@@ -22,4 +22,17 @@
     </div>
   </form>
 </section>
+
+<section class="lobo lago" aria-labelledby="t-frentes">
+  <h2 id="t-frentes"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-equipe"/></svg></span>Frentes{% if ciclo_atual %} em {{ ciclo_atual.nome }}{% endif %}</h2>
+  {% if frentes %}
+    <ul class="lista-frentes">{% for frente in frentes %}<li><span class="etq-frente">{{ frente.nome }}</span></li>{% endfor %}</ul>
+  {% else %}
+    <p class="nota rente">{% if ciclo_atual %}Este formador ainda não tem frente nesta turma.{% else %}Não há turma em andamento.{% endif %}</p>
+  {% endif %}
+  {% if user.is_coordenador %}
+    {% url 'responsabilidades:distribuicao' as url_distribuicao %}
+    {% if url_distribuicao %}<p class="nota rente"><a href="{{ url_distribuicao }}">Mudar na Distribuição</a></p>{% endif %}
+  {% endif %}
+</section>
 {% endblock %}

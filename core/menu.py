@@ -20,6 +20,7 @@ COORDENADOR = [
         ("Perseverantes", "cadastros:perseverantes", "turma", ("cadastros:editar_perseverante",)),
         ("Nomes para GP", "cadastros:indicados", "convite", ()),
         ("Formadores", "cadastros:formadores", "pessoa", ("cadastros:editar_formador",)),
+        ("Distribuição", "responsabilidades:distribuicao", "equipe", ()),
         ("Temas", "cadastros:temas", "livro", ("cadastros:editar_tema",)),
         ("Usuários", "acesso:usuarios", "chave", ("acesso:editar_usuario", "acesso:redefinir_senha")),
     ]),
@@ -54,6 +55,7 @@ ATALHOS_IR = {
     "cronograma:meu_cronograma": "c",
     "cadastros:perseverantes": "p",
     "presenca:frequencia": "f",
+    "responsabilidades:distribuicao": "d",
 }
 
 
