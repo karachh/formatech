@@ -45,7 +45,8 @@
 {% endif %}
 
 {% if lista_frentes %}
-  <h3 id="t-lista-frentes" class="sub-titulo">Frentes cadastradas</h3>
+<details class="gerenciar-frentes"{% if editar_id %} open{% endif %}>
+  <summary id="t-lista-frentes">Gerenciar frentes <span class="contagem">({{ lista_frentes|length }})</span></summary>
   <div class="tabela-rolo" tabindex="0" role="region" aria-labelledby="t-lista-frentes">
     <table>
       <thead><tr><th scope="col" class="c-nome">Frente</th><th scope="col">Descrição</th><th scope="col">Situação</th><th scope="col">Formadores</th>{% if dados.editavel %}<th scope="col"><span class="so-leitor">Ações</span></th>{% endif %}</tr></thead>
@@ -96,4 +97,5 @@
       </form>
     {% endfor %}
   {% endif %}
+</details>
 {% endif %}

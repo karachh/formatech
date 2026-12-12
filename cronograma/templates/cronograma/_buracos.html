@@ -4,12 +4,14 @@ Recebe buracos, ciclo e aqui (a URL atual, para voltar depois de editar). Com JS
 abre o diálogo do cronograma com o tema já escolhido; sem JS, vai para o cronograma com ?tema=.
 {% endcomment %}
 {% if buracos %}
-  <section class="buracos" aria-labelledby="t-buracos">
-    <p id="t-buracos" class="buracos-titulo">
+  {# Começa recolhido: a setinha do <summary> abre a lista, sem JS. #}
+  <details class="buracos">
+    <summary class="buracos-titulo">
       <span class="seta" aria-hidden="true"><svg class="i"><use href="#i-placa"/></svg></span>
       <span><strong>A escala{% if ciclo %} de {{ ciclo.nome }}{% endif %} tem {{ buracos|length }} buraco{{ buracos|length|pluralize }}.</strong>
       <small>É só um aviso: dá para publicar assim mesmo.</small></span>
-    </p>
+      <svg class="i abrir" aria-hidden="true"><use href="#i-proximo"/></svg>
+    </summary>
     <ul class="buracos-lista">
       {% for buraco in buracos %}
         <li class="{{ buraco.codigo }}">
@@ -26,7 +28,7 @@ abre o diálogo do cronograma com o tema já escolhido; sem JS, vai para o crono
         </li>
       {% endfor %}
     </ul>
-  </section>
+  </details>
 {% elif ciclo %}
   <p class="escala-completa"><svg class="i" aria-hidden="true"><use href="#i-ok"/></svg>Escala completa{% if ciclo %} em {{ ciclo.nome }}{% endif %}: todas as formações têm formador e nenhum tema da apostila ficou sem data.</p>
 {% endif %}

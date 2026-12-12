@@ -10,7 +10,7 @@ Substitui a planilha, o papel e as mensagens de grupo na organização anual da 
 - **Frentes e acompanhamento:** o coordenador define as frentes de cada formador e o responsável de cada perseverante, por turma, com histórico. Arrastar cartões é opcional; o seletor e o lote bastam. O formador consulta os dele. Distribuição incompleta gera aviso, não bloqueio.
 - Cronograma do ciclo, com escala de formadores e **avisos que não bloqueiam** (ex.: formador que já ministrou aquele tema).
 - Troca de formador com histórico.
-- Cronograma também em **grade** (formadores × datas), avisos ao lado de cada nome antes de escalar e **Desfazer** depois de escalar, trocar, mudar situação ou distribuir.
+- Avisos ao lado de cada nome antes de escalar e **Desfazer** depois de escalar, trocar, mudar situação ou distribuir.
 - Presença em lote, uma tela por encontro, marcando só as exceções.
 - Consultas: cobertura da apostila, histórico de temas por formador, carga por formador e frequência da turma.
 - Exportação do cronograma do mês em texto, para colar no grupo de mensagens.

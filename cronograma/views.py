@@ -63,7 +63,7 @@ def _consulta(request, **trocas):
 
 
 # As visões do cronograma: os mesmos dados, de jeitos diferentes (?visao=).
-VISOES = [("lista", "Lista"), ("calendario", "Calendário"), ("grade", "Grade")]
+VISOES = [("lista", "Lista"), ("calendario", "Calendário")]
 
 
 def _data_da_consulta(valor):
@@ -134,39 +134,7 @@ def cronograma(request):
         cal["url_proximo"] = _consulta(request, mes=cal["proximo"]["valor"], data=None, tema=None)
         cal["url_hoje"] = _consulta(request, mes=None, data=None, tema=None)
         contexto["calendario"] = cal
-    if visao == "grade" and ciclo:
-        contexto["grade"] = services.grade_do_ciclo(ciclo)
     return render(request, "cronograma/cronograma.html", contexto)
-
-
-@coordenador_required
-@require_POST
-def soltar_formador(request):
-    """Formador arrastado para uma data da grade. Aviso (RN001) aparece depois de gravar."""
-    destino = _destino(request)
-    ids, formacao_id = _ids_do_post(request), request.POST.get("destino", "")
-    if not ids or not formacao_id.isdigit():
-        messages.warning(request, "Solte um formador sobre uma data da grade.")
-        return redirect(destino)
-    try:
-        anterior_id = services.buscar_formacao(int(formacao_id)).formador_id
-        formacao, avisos, acao = services.soltar_formador(int(formacao_id), ids[0])
-    except Formacao.DoesNotExist:
-        messages.error(request, "Formação não encontrada.")
-    except ValidationError as erro:
-        messages.error(request, " ".join(erro.messages))
-    else:
-        quando = f"{formacao.data:%d/%m/%Y}"
-        if acao == "escalado":
-            texto = f"Formador “{formacao.formador}” escalado em {quando}."
-            dados = desfazer_cronograma.dados_de_escalacao(formacao.pk, formacao.formador_id)
-        else:
-            texto = f"Formador trocado para “{formacao.formador}” em {quando}."
-            dados = desfazer_cronograma.dados_de_troca(formacao.pk, anterior_id, formacao.formador_id)
-        desfazer.oferecer(request, texto, reverse("cronograma:desfazer"), dados)
-        for aviso in avisos:
-            messages.warning(request, f"Aviso: {aviso.mensagem}")
-    return redirect(destino)
 
 
 @coordenador_required
@@ -457,18 +425,10 @@ def meu_cronograma(request):
     formacoes = services.listar_formacoes_do_ciclo(ciclo) if ciclo else []
     minhas = services.datas_do_formador(formador, formacoes) if formador else []
     formacoes, ordem = ordenar(formacoes, request.GET.get("ordem"), COLUNAS_MEU_CRONOGRAMA)
-    visao = request.GET.get("visao") if request.GET.get("visao") == "grade" else "lista"
     return render(
         request,
         "cronograma/meu_cronograma.html",
         {
-            "visao": visao,
-            "visoes": [
-                {"chave": chave, "rotulo": rotulo, "url": _consulta(request, visao=chave), "atual": chave == visao}
-                for chave, rotulo in VISOES
-                if chave != "calendario"
-            ],
-            "grade": services.grade_do_ciclo(ciclo) if visao == "grade" and ciclo else None,
             "filtro": filtro,
             "ciclo": ciclo,
             "formador": formador,

@@ -25,7 +25,6 @@ COORDENADOR = [
         ("Usuários", "acesso:usuarios", "chave", ("acesso:editar_usuario", "acesso:redefinir_senha")),
     ]),
     ("Consultas e saídas", [
-        ("Listas", "relatorios:listas", "atencao", ()),
         ("Histórico de temas", "cronograma:historico", "historico", ()),
         ("Carga por formador", "cronograma:carga", "carga", ()),
         ("Relatório de fechamento", "relatorios:fechamento", "relatorio", ()),

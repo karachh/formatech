@@ -48,16 +48,12 @@ def _ids(valores):
     return list(dict.fromkeys(int(v) for v in valores if str(v).isdigit()))
 
 
-def _link_do_aviso(aviso, ciclo_id):
-    """Para onde o link "Resolver" de cada tipo de aviso (RN010) leva."""
-    alvo = aviso.alvo
-    if aviso.tipo == "perseverante_sem_responsavel":
-        return _url(ciclo_id) + f"#perseverante-{alvo.pk}"
-    if aviso.tipo == "formador_inativo_com_perseverantes":
-        return _url(ciclo_id) + f"#coluna-{alvo.pk}"
-    if aviso.tipo == "formador_sem_frente":
-        return _url(ciclo_id, "frentes") + f"#formador-{alvo.pk}"
-    return _url(ciclo_id, "frentes") + f"#frente-{alvo.pk}"
+def _nomes(perseverantes, limite=3):
+    """"Ana", "Ana e Bia", "Ana, Bia e Caio" ou "Ana, Bia, Caio e mais 2"."""
+    nomes = [p.nome for p in perseverantes]
+    if len(nomes) > limite:
+        return f"{', '.join(nomes[:limite])} e mais {len(nomes) - limite}"
+    return " e ".join([", ".join(nomes[:-1]), nomes[-1]]) if len(nomes) > 1 else nomes[0]
 
 
 def _distribuicao_da_consulta(request):
@@ -86,7 +82,6 @@ def _renderizar(request, form_frente=None, aba=None):
         marcadas = services.frentes_por_formador(ciclo_id)
         contexto.update(
             abas=[{"rotulo": r, "url": _url(ciclo_id, a), "atual": a == aba} for a, r in ABAS],
-            avisos=[{"texto": a.texto, "url": _link_do_aviso(a, ciclo_id)} for a in dados["avisos"]],
             formadores_ativos=ativos,
             total_perseverantes=len(dados["sem_responsavel"]) + sum(l["carga"] for l in dados["formadores"]),
             linhas_frentes=[
@@ -138,11 +133,10 @@ def _mudar_responsavel(request, ids, destino):
     except ValidationError as erro:
         messages.error(request, " ".join(erro.messages))
         return
-    n = len(resultado.atribuidos)
-    if not n:
+    if not resultado.atribuidos:
         messages.warning(request, "Nada mudou: os perseverantes escolhidos já estavam assim.")
         return
-    texto = f"{n} perseverante{'s' if n != 1 else ''} agora {complemento}."
+    texto = f"{_nomes(resultado.atribuidos)} agora {complemento}."
     desfazer.oferecer(
         request, texto, reverse("responsabilidades:desfazer"), {"anteriores": resultado.anteriores}
     )
@@ -182,7 +176,7 @@ def lote(request):
     if request.POST.get("acao") == "remover":
         _mudar_responsavel(request, request.POST.getlist("ids"), SEM_RESPONSAVEL)
     elif not request.POST.get("formador_lote"):
-        messages.warning(request, "Escolha o formador na barra.")
+        messages.warning(request, "Para atribuir, escolha o formador em “Atribuir a”.")
     else:
         _mudar_responsavel(request, request.POST.getlist("ids"), request.POST.get("formador_lote"))
     return redirect(_proximo(request, reverse("responsabilidades:distribuicao")))

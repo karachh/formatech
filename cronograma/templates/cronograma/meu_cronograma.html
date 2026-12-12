@@ -11,22 +11,10 @@
 {% else %}
   <form method="get" class="filtro">
     {{ filtro.as_p }}
-    {% if visao == "grade" %}<input type="hidden" name="visao" value="grade">{% endif %}
     <button type="submit" class="clara">Filtrar</button>
   </form>
 
-  {% if ciclo and visao == "grade" %}
-    <nav class="visoes" aria-label="Ver o cronograma como">
-      {% for v in visoes %}<a href="{{ v.url }}"{% if v.atual %} aria-current="page"{% endif %}>{{ v.rotulo }}</a>{% endfor %}
-    </nav>
-    <section class="lobo lago costa-c" aria-labelledby="t-grade">
-      <h2 id="t-grade"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-mural"/></svg></span>Grade de {{ ciclo.nome }}</h2>
-      {% include "cronograma/_grade.html" with editavel=False %}
-    </section>
-  {% elif ciclo %}
-    <nav class="visoes" aria-label="Ver o cronograma como">
-      {% for v in visoes %}<a href="{{ v.url }}"{% if v.atual %} aria-current="page"{% endif %}>{{ v.rotulo }}</a>{% endfor %}
-    </nav>
+  {% if ciclo %}
     <div class="grade">
       <section class="lobo tenda col-4" aria-labelledby="t-minhas">
         <h2 id="t-minhas"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-tenda"/></svg></span>Minhas datas em {{ ciclo.nome }}</h2>

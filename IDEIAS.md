@@ -2,13 +2,14 @@
 
 Ideias que saíram da pesquisa de sistemas parecidos (Planning Center, Breeze, Homebase, Canvas, Notion, Linear) e que **não entram agora**. Cada uma diz de onde veio, o que muda no FORMATECH e o que ela exige.
 
-Já feitas e fora desta lista: a visão em grade do cronograma, os selos de aviso no seletor de formador e a "última vez que deu este tema".
+Já feitas e fora desta lista: os selos de aviso no seletor de formador e a "última vez que deu este tema".
 
 ---
 
 | Ideia | De onde veio | O que muda | Exige |
 |---|---|---|---|
-| **Indisponibilidade do formador** | Planning Center (blockout dates) | O formador marca "não posso em 14/03" no "Meu cronograma", e o coordenador vê isso na hora de escalar (e como riscado na grade). | Modelo novo `Indisponibilidade` (herda `RegistroBase`) e uma migração. |
+| **Visão em grade** | Planning Center (matrix view) | Formadores nas linhas e datas nas colunas, com a carga no fim e as datas sem formador destacadas. Chegou a ser feita e saiu em 12/12/2026: a Lista e o Calendário bastaram. | Só cálculo e template; nada novo no banco. |
+| **Indisponibilidade do formador** | Planning Center (blockout dates) | O formador marca "não posso em 14/03" no "Meu cronograma", e o coordenador vê isso na hora de escalar. | Modelo novo `Indisponibilidade` (herda `RegistroBase`) e uma migração. |
 | **Sugestão de formador** | Auto-schedule do Planning Center | Ao escalar, mostra os 3 mais indicados: quem nunca deu o tema e quem está com menos carga. Só sugere, nunca escala sozinho (RN001). | Só cálculo em `cronograma/services.py`. |
 | **Copiar a turma anterior** | Homebase, Shiftrio ("copy last week") | Ao abrir uma turma vazia, cria as formações como rascunho a partir da turma anterior, com datas deslocadas e sem formador. | Serviço de cópia e confirmação na tela. |
 | **Vaga aberta** | Shiftrio (open shifts) | A formação sem formador aparece para todos os formadores, e quem se oferece entra. Fica registrado como fato (RN007). | Um modelo para a candidatura ou reaproveitamento de `TrocaFormador`. |

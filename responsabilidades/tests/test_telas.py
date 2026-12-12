@@ -112,45 +112,26 @@ class FiltroETelaTests(TelaBase):
         self.assertContains(self.client.get(self.url), "Escolha uma turma")
 
 
-class AvisosTests(TelaBase):
-    def test_avisos_com_link_para_resolver(self):
-        pagina = self.ver().content.decode()
-        self.assertIn("Ana está sem responsável.", pagina)
-        self.assertIn(f"#perseverante-{self.ana.pk}", pagina)
-        self.assertIn("não tem frente nesta turma", pagina)
-        self.assertIn(f"aba=frentes#formador-{self.marina.pk}", pagina)
+class SemAvisosTests(TelaBase):
+    def test_distribuicao_nao_mostra_avisos_nem_tudo_distribuido(self):
+        pagina = self.ver().content.decode()  # as pendências ficam só no início
+        self.assertNotIn("está sem responsável", pagina)
         self.assertNotIn("Tudo distribuído", pagina)
-
-    def test_link_de_cada_tipo_de_aviso(self):
-        services.atribuir_perseverantes(self.joao.pk, [self.ana.pk], HOJE)
-        cadastros.inativar_formador(self.joao.pk)  # RN010: inativo com perseverantes
-        links = [a["url"] for a in self.ver().context["avisos"]]
-        self.assertIn(f"#coluna-{self.joao.pk}", " ".join(links))  # formador_inativo_com_perseverantes
-        self.assertIn(f"#formador-{self.marina.pk}", " ".join(links))  # formador_sem_frente
-        self.assertIn(f"#frente-{self.ruah.pk}", " ".join(links))  # frente_sem_formador
-        self.assertIn(f"#perseverante-{self.bia.pk}", " ".join(links))  # perseverante_sem_responsavel
-
-    def test_tudo_distribuido_quando_nao_ha_aviso(self):
-        services.atribuir_perseverantes(self.marina.pk, [self.ana.pk, self.bia.pk, self.caio.pk], HOJE)
-        services.definir_frentes_do_formador(self.marina.pk, self.turma.pk, [self.ruah.pk, self.servos.pk])
-        services.definir_frentes_do_formador(self.joao.pk, self.turma.pk, [self.ruah.pk])
-        pagina = self.ver().content.decode()
-        self.assertIn("Tudo distribuído", pagina)
-        self.assertNotIn('class="avisos-dist"', pagina)
+        self.assertNotIn("avisos-dist", pagina)
 
 
 class PerseverantesTests(TelaBase):
     def test_atribuir_pelo_cartao(self):
         resposta = self.mover_cartao(self.ana, self.marina.pk)
         self.assertEqual(self.responsavel(self.ana), self.marina)
-        self.assertIn("1 perseverante agora com Marina.", mensagens(resposta))
+        self.assertIn("Ana agora com Marina.", mensagens(resposta))
         self.assertContains(resposta, "Desfazer")
 
     def test_remover_pelo_cartao(self):
         services.atribuir_perseverantes(self.marina.pk, [self.ana.pk], HOJE)
         resposta = self.mover_cartao(self.ana, "nenhum")
         self.assertIsNone(self.responsavel(self.ana))
-        self.assertIn("1 perseverante agora sem responsável.", mensagens(resposta))
+        self.assertIn("Ana agora sem responsável.", mensagens(resposta))
 
     def test_mover_para_o_mesmo_responsavel_nao_muda_nada(self):
         services.atribuir_perseverantes(self.marina.pk, [self.ana.pk], HOJE)
@@ -167,7 +148,7 @@ class PerseverantesTests(TelaBase):
         resposta = self.client.post(self.mover, {"ids": [self.ana.pk, self.bia.pk], "destino": self.joao.pk}, follow=True)
         self.assertEqual(self.responsavel(self.ana), self.joao)
         self.assertEqual(self.responsavel(self.bia), self.joao)
-        self.assertIn("2 perseverantes agora com João.", mensagens(resposta))
+        self.assertIn("Ana e Bia agora com João.", mensagens(resposta))
 
     def test_arrastar_para_sem_responsavel(self):
         services.atribuir_perseverantes(self.joao.pk, [self.ana.pk], HOJE)
@@ -207,7 +188,15 @@ class PerseverantesTests(TelaBase):
         self.assertEqual(self.responsavel(self.ana), self.marina)
         self.assertEqual(self.responsavel(self.bia), self.marina)
         self.assertIsNone(self.responsavel(self.caio))
-        self.assertIn("2 perseverantes agora com Marina.", mensagens(resposta))
+        self.assertIn("Ana e Bia agora com Marina.", mensagens(resposta))
+
+    def test_mensagem_com_mais_de_tres_nomes_resume(self):
+        extras = [Perseverante.objects.create(nome=n, ciclo=self.turma) for n in ("Davi", "Eva")]
+        ids = [self.ana.pk, self.bia.pk, self.caio.pk] + [p.pk for p in extras]
+        resposta = self.client.post(
+            reverse("responsabilidades:lote"), {"ids": ids, "formador_lote": self.marina.pk, "acao": "atribuir"}, follow=True
+        )
+        self.assertIn("Ana, Bia, Caio e mais 2 agora com Marina.", mensagens(resposta))
 
     def test_lote_remove_o_responsavel(self):
         services.atribuir_perseverantes(self.marina.pk, [self.ana.pk, self.bia.pk], HOJE)
@@ -218,7 +207,7 @@ class PerseverantesTests(TelaBase):
     def test_lote_sem_formador_ou_sem_marcados_avisa(self):
         url = reverse("responsabilidades:lote")
         resposta = self.client.post(url, {"ids": [self.ana.pk], "acao": "atribuir"}, follow=True)
-        self.assertIn("Escolha o formador na barra.", mensagens(resposta))
+        self.assertIn("Para atribuir, escolha o formador em “Atribuir a”.", mensagens(resposta))
         resposta = self.client.post(url, {"formador_lote": self.marina.pk, "acao": "atribuir"}, follow=True)
         self.assertIn("Nenhum perseverante selecionado.", mensagens(resposta))
         self.assertIsNone(self.responsavel(self.ana))
@@ -339,6 +328,13 @@ class TurmaEncerradaTests(TelaBase):
 
 
 class FrentesTests(TelaBase):
+    def test_gerenciar_frentes_comeca_recolhido_e_abre_ao_editar(self):
+        url = reverse("responsabilidades:distribuicao")
+        fechado = self.client.get(url, {"ciclo": self.turma.pk, "aba": "frentes"}).content.decode()
+        self.assertIn('<details class="gerenciar-frentes">', fechado)
+        aberto = self.client.get(url, {"ciclo": self.turma.pk, "aba": "frentes", "editar": self.ruah.pk})
+        self.assertContains(aberto, '<details class="gerenciar-frentes" open>')
+
     def test_tabela_com_formadores_nas_linhas_e_frentes_nas_colunas(self):
         services.definir_frentes_do_formador(self.marina.pk, self.turma.pk, [self.ruah.pk])
         pagina = self.ver("frentes").content.decode()

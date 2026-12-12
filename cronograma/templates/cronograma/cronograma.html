@@ -20,7 +20,7 @@
       <button type="submit" class="clara">Filtrar</button>
     </form>
     {% if ciclo %}
-      {# Lista | Calendário | Grade: os mesmos dados de jeitos diferentes. #}
+      {# Lista | Calendário: os mesmos dados de jeitos diferentes. #}
       <nav class="visoes" aria-label="Ver o cronograma como">
         {% for v in visoes %}<a href="{{ v.url }}"{% if v.atual %} aria-current="page"{% endif %}>{{ v.rotulo }}</a>{% endfor %}
       </nav>
@@ -51,8 +51,6 @@
         </nav>
       </div>
       {% include "cronograma/_calendario.html" with cal=calendario %}
-    {% elif visao == "grade" %}
-      {% if formacoes %}{% include "cronograma/_grade.html" with editavel=True %}{% endif %}
     {% elif formacoes %}
       <form method="post" data-lote>
         {% csrf_token %}

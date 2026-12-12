@@ -34,16 +34,6 @@
       <p class="aviso-turma" role="note">Esta turma está encerrada: a distribuição dela é só consulta.</p>
     {% endif %}
 
-    {% if avisos %}
-      <ul class="avisos-dist" aria-label="Avisos de distribuição">
-        {% for aviso in avisos %}
-          <li><svg class="i" aria-hidden="true"><use href="#i-placa"/></svg><span>{{ aviso.texto }}</span><a href="{{ aviso.url }}">Resolver<span class="so-leitor">: {{ aviso.texto }}</span></a></li>
-        {% endfor %}
-      </ul>
-    {% else %}
-      <p class="tudo-distribuido">Tudo distribuído: ninguém sem responsável e nenhuma frente sem formador.</p>
-    {% endif %}
-
     {% if aba == "frentes" %}
       {% include "responsabilidades/_frentes.html" %}
     {% else %}

@@ -146,6 +146,7 @@ class BuracosDaTurmaTests(Cenario, TestCase):
         formacao = self.formacao(6, tema=self.kerigma)
         resposta = self.client.get(URL, {"ciclo": self.ciclo.pk})
         self.assertContains(resposta, "A escala de Perseverança 2027 tem 1 buraco.")
+        self.assertContains(resposta, '<details class="buracos">')  # recolhido: a setinha abre
         self.assertContains(resposta, reverse("cronograma:escalar_formador", args=[formacao.pk]))
         self.assertNotContains(resposta, "Escala completa")
 
@@ -187,7 +188,7 @@ class VisoesTests(Cenario, TestCase):
         self.assertNotContains(resposta, "data-lote")
 
     def test_visao_desconhecida_cai_na_lista(self):
-        resposta = self.client.get(URL, {"ciclo": self.ciclo.pk, "visao": "mapa"})
+        resposta = self.client.get(URL, {"ciclo": self.ciclo.pk, "visao": "grade"})
         self.assertEqual(resposta.context["visao"], "lista")
 
     def test_links_das_visoes_preservam_turma_e_ordem(self):
