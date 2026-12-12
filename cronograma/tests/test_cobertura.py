@@ -93,3 +93,16 @@ class CoberturaTelaTests(TestCase):
         self.entrar(Usuario.Perfil.COORDENADOR)
         for valor in ("abc", "999999"):
             self.assertEqual(self.client.get(URL, {"ciclo": valor}).status_code, 404)
+
+    def test_lista_longa_recolhe_depois_do_oitavo_tema(self):
+        for n in range(2, 11):
+            Tema.objects.create(nome=f"Tema {n:02d}", tipo="apostila", rotulo="1")
+        self.entrar(Usuario.Perfil.COORDENADOR)
+        resposta = self.client.get(URL, {"ciclo": self.ciclo.pk})
+        self.assertContains(resposta, "Não alocados (10)")
+        self.assertContains(resposta, "Mostrar mais 2")
+        self.assertContains(resposta, '<details class="mais-temas">', count=1)
+
+    def test_lista_curta_nao_recolhe(self):
+        self.entrar(Usuario.Perfil.COORDENADOR)
+        self.assertNotContains(self.client.get(URL, {"ciclo": self.ciclo.pk}), "mais-temas")

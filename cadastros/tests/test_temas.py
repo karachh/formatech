@@ -75,6 +75,14 @@ class TelaTemasTests(ComoCoordenador, TestCase):
         tema.refresh_from_db()
         self.assertEqual(tema.tipo, "opcional")
 
+    def test_lista_vem_na_ordem_da_apostila(self):
+        services.cadastrar_tema("Convidado", "opcional")
+        services.cadastrar_tema("Batismo", "apostila", "2")
+        services.cadastrar_tema("Kerigma", "apostila", "1")
+        resposta = self.client.get(URL)
+        self.assertEqual([t.nome for t in resposta.context["temas"]], ["Kerigma", "Batismo", "Convidado"])
+        self.assertEqual(resposta.context["ordem_aplicada"], "rotulo")
+
     def test_tema_inexistente_da_404(self):
         self.assertEqual(self.client.get(reverse("cadastros:editar_tema", args=[999_999])).status_code, 404)
 

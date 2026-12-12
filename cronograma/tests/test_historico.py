@@ -214,8 +214,19 @@ class HistoricoTelaTests(TestCase):
         self.client.force_login(self.usuario_formador)
         self.assertContains(self.client.get(URL), "ainda não está ligado a um formador")
 
-    def test_menu_dos_dois_perfis_aponta_para_o_historico(self):
-        home = reverse("acesso:home")
-        for usuario in (self.coordenador, self.usuario_formador):
-            self.client.force_login(usuario)
-            self.assertContains(self.client.get(home), f'href="{URL}"')
+    def test_formador_acha_o_historico_no_menu(self):
+        self.client.force_login(self.usuario_formador)
+        self.assertContains(self.client.get(reverse("acesso:home")), f'href="{URL}"')
+
+    def test_coordenador_acha_o_historico_nas_abas_de_formadores(self):
+        self.client.force_login(self.coordenador)
+        resposta = self.client.get(reverse("cadastros:formadores"))
+        self.assertContains(resposta, f'href="{URL}"')
+        self.assertContains(resposta, f'href="{reverse("cronograma:carga")}"')
+
+    def test_historico_acende_formadores_no_menu(self):
+        self.client.force_login(self.coordenador)
+        resposta = self.client.get(URL)
+        ativo = [i["rotulo"] for g in resposta.context["menu"] for i in g["itens"] if i["ativo"]]
+        self.assertEqual(ativo, ["Formadores"])
+        self.assertContains(resposta, 'aria-current="page">Histórico de temas</a>', html=False)

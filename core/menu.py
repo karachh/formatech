@@ -19,14 +19,14 @@ COORDENADOR = [
         ("Turmas", "cadastros:ciclos", "ciclo", ("cadastros:editar_ciclo",)),
         ("Perseverantes", "cadastros:perseverantes", "turma", ("cadastros:editar_perseverante",)),
         ("Nomes para GP", "cadastros:indicados", "convite", ()),
-        ("Formadores", "cadastros:formadores", "pessoa", ("cadastros:editar_formador",)),
+        ("Formadores", "cadastros:formadores", "pessoa", (
+            "cadastros:editar_formador", "cronograma:carga", "cronograma:historico",
+        )),
         ("Distribuição", "responsabilidades:distribuicao", "equipe", ()),
         ("Temas", "cadastros:temas", "livro", ("cadastros:editar_tema",)),
         ("Usuários", "acesso:usuarios", "chave", ("acesso:editar_usuario", "acesso:redefinir_senha")),
     ]),
     ("Consultas e saídas", [
-        ("Histórico de temas", "cronograma:historico", "historico", ()),
-        ("Carga por formador", "cronograma:carga", "carga", ()),
         ("Relatório de fechamento", "relatorios:fechamento", "relatorio", ()),
         ("Exportação", "cronograma:exportar", "exportar", ()),
     ]),

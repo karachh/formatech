@@ -196,7 +196,8 @@ def temas(request):
         else:
             messages.success(request, f"Tema “{tema}” cadastrado.")
             return redirect("cadastros:temas")
-    lista, ordem = _ordenada(request, services.listar_temas(), COLUNAS_TEMAS)
+    # Por padrão, na ordem da apostila; os opcionais (sem rótulo) vão para o fim.
+    lista, ordem = _ordenada(request, services.listar_temas(), COLUNAS_TEMAS, padrao="rotulo")
     return render(
         request,
         "cadastros/temas.html",

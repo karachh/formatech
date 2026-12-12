@@ -1,0 +1,8 @@
+{# Mostra os 8 primeiros temas; o resto fica recolhido, para a lista longa não virar um bloco gigante. #}
+<ul class="lista-temas {{ classe }}">{% for tema in temas|slice:":8" %}<li>{{ tema.nome }}</li>{% endfor %}</ul>
+{% if temas|length > 8 %}
+  <details class="mais-temas">
+    <summary><span class="ver-mais">Mostrar mais {{ temas|length|add:"-8" }}</span><span class="ver-menos">Mostrar menos</span></summary>
+    <ul class="lista-temas {{ classe }}">{% for tema in temas|slice:"8:" %}<li>{{ tema.nome }}</li>{% endfor %}</ul>
+  </details>
+{% endif %}

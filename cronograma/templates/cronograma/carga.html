@@ -6,6 +6,7 @@
 {% block sub %}<p class="sub">Quantas formações cada formador aplicou na turma.</p>{% endblock %}
 
 {% block conteudo %}
+{% include "cadastros/_abas_formadores.html" with aba="carga" %}
 {% include "cronograma/_filtro_ciclo.html" with selecionado=ciclo.id %}
 
 {% if not ciclo %}

@@ -17,7 +17,7 @@
     <section class="lobo placa col-4" aria-labelledby="t-nao">
       <h2 id="t-nao"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-placa"/></svg></span>Não alocados ({{ cobertura.nao_alocados|length }})</h2>
       {% if cobertura.nao_alocados %}
-        <ul class="lista-temas nao-alocados">{% for tema in cobertura.nao_alocados %}<li><strong>{{ tema.nome }}</strong></li>{% endfor %}</ul>
+        {% include "cronograma/_lista_temas.html" with temas=cobertura.nao_alocados classe="nao-alocados" %}
       {% else %}
         <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-ok"/></svg>Nenhum tema sem data marcada.</p>
       {% endif %}
@@ -26,7 +26,7 @@
     <section class="lobo lago col-4 costa-c" aria-labelledby="t-agend">
       <h2 id="t-agend"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-mural"/></svg></span>Agendados ({{ cobertura.agendados|length }})</h2>
       {% if cobertura.agendados %}
-        <ul class="lista-temas">{% for tema in cobertura.agendados %}<li>{{ tema.nome }}</li>{% endfor %}</ul>
+        {% include "cronograma/_lista_temas.html" with temas=cobertura.agendados classe="" %}
       {% else %}
         <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhum tema agendado.</p>
       {% endif %}
@@ -35,7 +35,7 @@
     <section class="lobo campo col-4 costa-b" aria-labelledby="t-real">
       <h2 id="t-real"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-ok"/></svg></span>Realizados ({{ cobertura.realizados|length }})</h2>
       {% if cobertura.realizados %}
-        <ul class="lista-temas realizados">{% for tema in cobertura.realizados %}<li>{{ tema.nome }}</li>{% endfor %}</ul>
+        {% include "cronograma/_lista_temas.html" with temas=cobertura.realizados classe="realizados" %}
       {% else %}
         <p class="clareira"><svg class="i" aria-hidden="true"><use href="#i-clareira"/></svg>Nenhum tema realizado.</p>
       {% endif %}

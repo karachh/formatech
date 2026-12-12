@@ -1,0 +1,6 @@
+{# As telas do módulo Formadores. A carga e o histórico moram no cronograma, que é quem tem as formações. #}
+<nav class="visoes abas-modulo" aria-label="Telas de formadores">
+  <a href="{% url 'cadastros:formadores' %}"{% if aba == "cadastro" %} aria-current="page"{% endif %}>Cadastro</a>
+  <a href="{% url 'cronograma:carga' %}"{% if aba == "carga" %} aria-current="page"{% endif %}>Carga</a>
+  <a href="{% url 'cronograma:historico' %}"{% if aba == "historico" %} aria-current="page"{% endif %}>Histórico de temas</a>
+</nav>
