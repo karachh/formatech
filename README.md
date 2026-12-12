@@ -2,22 +2,36 @@
 
 Sistema web para organizar as formações do Ministério de Formação de um grupo de oração jovem da Renovação Carismática Católica (RCC).
 
-Substitui a planilha, o papel e as mensagens de grupo na organização anual da "Perseverança", a turma que segue uma trilha de formações para se tornar servo do ministério. O núcleo é a **alocação de formadores**: quem já ministrou quais temas, quantas formações cada um deu, quem está escalado em cada data e qual parte da apostila ainda não foi coberta no ciclo.
+Substitui a planilha, o papel e as mensagens de grupo na organização anual da "Perseverança", a turma que segue uma trilha de formações para se tornar servo do ministério. O núcleo é a **alocação de formadores**: quem já ministrou quais temas, quantas formações cada um deu, quem está escalado em cada data e qual parte da apostila ainda não foi coberta na turma.
 
 ## Funcionalidades
 
-- Cadastro de ciclos, perseverantes, formadores e temas da apostila.
+- Cadastro de turmas, perseverantes, formadores e temas da apostila.
 - **Frentes e acompanhamento:** o coordenador define as frentes de cada formador e o responsável de cada perseverante, por turma, com histórico. Arrastar cartões é opcional; o seletor e o lote bastam. O formador consulta os dele. Distribuição incompleta gera aviso, não bloqueio.
-- Cronograma do ciclo, com escala de formadores e **avisos que não bloqueiam** (ex.: formador que já ministrou aquele tema).
+- Cronograma da turma, com escala de formadores e **avisos que não bloqueiam** (ex.: formador que já ministrou aquele tema).
 - Troca de formador com histórico.
 - Avisos ao lado de cada nome antes de escalar e **Desfazer** depois de escalar, trocar, mudar situação ou distribuir.
 - Presença em lote, uma tela por encontro, marcando só as exceções.
 - Consultas: cobertura da apostila (visão do Cronograma), carga e histórico de temas (abas de Formadores) e frequência (aba de Perseverantes).
 - Exportação do cronograma do mês em texto, para colar no grupo de mensagens (botão no Cronograma).
 - Relatório de fechamento em Excel e PDF, aberto pela turma encerrada em Turmas.
-- Dois perfis: coordenador (acesso completo, inclusive criar e desativar usuários) e formador (consulta a própria escala).
+- Dois perfis: coordenador (acesso completo, inclusive criar e desativar usuários) e formador (consulta a própria escala, as frentes e os perseverantes dele).
 
 Uma decisão orienta o sistema: **regras de qualidade da escala são conselho, nunca lei**. O sistema avisa, mas a decisão final é sempre humana.
+
+### Telas
+
+| Coordenador | O que mora nela |
+|---|---|
+| Início | próxima formação, pendências, frequência, carga e calendário |
+| Cronograma | visões Lista, Calendário e Cobertura; agendar, escalar, trocar, presença e exportar o mês |
+| Turmas | cadastro e, na turma encerrada, o relatório de fechamento |
+| Perseverantes | abas Lista e Frequência, com uma turma escolhida para as duas |
+| Formadores | abas Cadastro, Carga e Histórico de temas |
+| Distribuição | frentes de cada formador e responsável de cada perseverante |
+| Temas, Nomes para GP, Usuários | cadastros simples |
+
+O formador vê três: Início, Cronograma (com os temas que já ministrou) e Perseverantes.
 
 ## Arquitetura
 

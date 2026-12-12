@@ -200,18 +200,10 @@ def desfazer_distribuicao(request):
 
 **Sem JS:** é um `<form method="post">` comum, funciona igual. Se o registro expirou ou já foi usado, a mensagem aparece sem o botão.
 
-## Ícones novos
+## Ícones
 
-`equipe` (frentes e distribuição), `desfazer` e `arrastar` (seis pontinhos, para a alça), usados como os outros: `<svg class="i" aria-hidden="true"><use href="#i-equipe"/></svg>`.
+Ficam em `core/templates/core/icones.html` e se usam pelo id: `<svg class="i" aria-hidden="true"><use href="#i-equipe"/></svg>`. Entre eles, `equipe` (frentes e distribuição), `desfazer` e `arrastar` (seis pontinhos, para a alça).
 
-## Seções do `formatech.css`
+## Testes ao mesmo tempo
 
-No fim do arquivo há uma seção por terminal (`/* === T3: distribuição === */` até `T7`). Cada um escreve **só** entre o título da sua seção e o bloco de folga que vem antes da próxima.
-
-## Testes em paralelo
-
-Cada worktree roda os testes com o próprio banco de teste:
-
-```powershell
-$env:DB_TEST_NAME = "test_formatech_a"; ..\formatech\.venv\Scripts\python.exe manage.py test
-```
+Duas execuções de `manage.py test` no mesmo Postgres apagam o banco de teste uma da outra. Dê a cada uma um nome próprio com `DB_TEST_NAME` (veja o `.env.example`).

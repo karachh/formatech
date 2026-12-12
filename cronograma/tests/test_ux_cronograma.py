@@ -1,4 +1,4 @@
-"""Faixa A do PLANO-UX: buracos da escala, visões, "+" do calendário, lote e edição na linha."""
+"""Buracos da escala, visões, "+" do calendário, lote e edição na linha."""
 from datetime import date
 from types import SimpleNamespace
 from unittest import mock
