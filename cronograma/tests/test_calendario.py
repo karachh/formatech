@@ -24,8 +24,20 @@ class CalendarioTests(TestCase):
         cal = services.calendario_do_mes("2026-12", HOJE)
         self.assertEqual(cal["titulo"], "dezembro de 2026")
         self.assertEqual(cal["semanas"][0][0]["data"], date(2026, 11, 29))  # domingo
-        self.assertEqual(cal["semanas"][-1][-1]["data"], date(2027, 1, 2))  # sábado
+        self.assertEqual(cal["semanas"][-1][-1]["data"], date(2027, 1, 9))  # sábado da 6ª semana
         self.assertFalse(cal["semanas"][0][0]["do_mes"])
+
+    def test_todo_mes_tem_seis_semanas_para_a_altura_nao_mudar(self):
+        # fevereiro de 2026 cabe em 4 semanas; agosto de 2026 (31 dias, começa no sábado) precisa de 6.
+        for valor in ("2026-02", "2026-08", "2026-12"):
+            with self.subTest(valor):
+                self.assertEqual(len(services.calendario_do_mes(valor, HOJE)["semanas"]), 6)
+
+    def test_meses_para_ir_direto(self):
+        cal = services.calendario_do_mes("2027-03", HOJE)
+        self.assertEqual((cal["ano"], cal["mes"]), (2027, "03"))
+        self.assertEqual(cal["meses"][0], ("01", "jan"))
+        self.assertEqual(cal["meses"][-1], ("12", "dez"))
 
     def test_cada_dia_traz_as_formacoes_inclusive_canceladas(self):
         dias = {dia["data"]: dia for semana in services.calendario_do_mes("2026-12", HOJE)["semanas"] for dia in semana}
@@ -62,8 +74,16 @@ class TelaInicialComCalendarioTests(TestCase):
         self.assertContains(resposta, 'popovertarget="formacao-')
         self.assertContains(resposta, "Editar formação")
 
+    def test_titulo_abre_o_seletor_de_mes(self):
+        self.entrar(Usuario.Perfil.COORDENADOR)
+        resposta = self.client.get(reverse("acesso:home"), {"mes": "2027-01"})
+        self.assertContains(resposta, 'popovertarget="cal-meses"')
+        self.assertContains(resposta, 'name="mes" value="2027-05"')
+        self.assertContains(resposta, 'value="2027-01" data-mes="01" aria-current="date"')
+
     def test_formador_ve_o_calendario_sem_atalhos_de_edicao(self):
         self.entrar(Usuario.Perfil.FORMADOR)
         resposta = self.client.get(reverse("acesso:home"), {"mes": "2027-01"})
         self.assertContains(resposta, "Retiro de janeiro")
         self.assertNotContains(resposta, "Editar formação")
+        self.assertNotContains(resposta, "/excluir/")

@@ -96,20 +96,8 @@ DATABASES['default']['CONN_HEALTH_CHECKS'] = True
 if env('DB_TEST_NAME', default=''):
     DATABASES['default']['TEST'] = {'NAME': env('DB_TEST_NAME')}
 
-AUTH_PASSWORD_VALIDATORS = [
-    {
-        'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
-    },
-    {
-        'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
-    },
-    {
-        'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator',
-    },
-    {
-        'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator',
-    },
-]
+# Sem validadores: a coordenação cadastra formadores com senha simples (ex.: 123).
+AUTH_PASSWORD_VALIDATORS = []
 
 LANGUAGE_CODE = 'pt-br'
 

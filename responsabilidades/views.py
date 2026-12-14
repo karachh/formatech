@@ -261,3 +261,9 @@ def inativar_frente(request, frente_id):
 @require_POST
 def reativar_frente(request, frente_id):
     return _mudar_situacao(request, frente_id, services.reativar_frente, "Frente “{}” reativada.")
+
+
+@coordenador_required
+@require_POST
+def excluir_frente(request, frente_id):
+    return _mudar_situacao(request, frente_id, services.excluir_frente, "Frente “{}” excluída.")

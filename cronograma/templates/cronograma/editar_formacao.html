@@ -18,4 +18,14 @@
     </div>
   </form>
 </section>
+
+<section class="lobo" aria-labelledby="t-excluir">
+  <h2 id="t-excluir">Excluir formação</h2>
+  <p class="resumo">Para formação agendada por engano. Se ela aconteceu ou não vai acontecer, prefira marcar como realizada ou cancelada: assim ela continua no histórico.</p>
+  <form method="post" action="{% url 'cronograma:excluir_formacao' formacao.id %}">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ voltar }}">
+    <div class="acoes"><button type="submit" class="perigo" data-confirmar="Excluir a formação de {{ formacao.data|date:'d/m/Y' }}? Use só para formação agendada por engano; não pode ser desfeito." data-confirmar-rotulo="Excluir">Excluir formação</button></div>
+  </form>
+</section>
 {% endblock %}

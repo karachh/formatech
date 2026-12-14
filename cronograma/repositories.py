@@ -1,5 +1,5 @@
 from django.db import transaction
-from django.db.models import Count
+from django.db.models import Count, ProtectedError
 
 from cadastros.models import Formador, Tema
 
@@ -22,6 +22,20 @@ def buscar_formacao(formacao_id):
 def salvar_formacao(formacao):
     formacao.save()
     return formacao
+
+
+class FormacaoComPresencas(Exception):
+    pass
+
+
+def excluir_formacao(formacao):
+    # As trocas só descrevem esta formação e saem junto; a presença tem PROTECT e barra a exclusão.
+    try:
+        with transaction.atomic():
+            TrocaFormador.objects.filter(formacao=formacao).delete()
+            formacao.delete()
+    except ProtectedError as erro:
+        raise FormacaoComPresencas from erro
 
 
 def _formacoes_realizadas():

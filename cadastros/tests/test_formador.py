@@ -323,3 +323,26 @@ class VinculoDeUsuarioTests(ComoCoordenador, TestCase):
         self.postar(url)
         formador.refresh_from_db()
         self.assertIsNone(formador.usuario)
+
+
+class ExcluirFormadorTests(ComoCoordenador, TestCase):
+    def setUp(self):
+        super().setUp()
+        self.formador = Formador.objects.create(nome="Ana", inicio_servico=date(2025, 1, 10))
+
+    def excluir(self):
+        return self.client.post(reverse("cadastros:excluir_formador", args=[self.formador.pk]), follow=True)
+
+    def test_exclui_formador_sem_historico(self):
+        self.assertContains(self.excluir(), "Formador “Ana” excluído.")
+        self.assertFalse(Formador.objects.filter(pk=self.formador.pk).exists())
+
+    def test_formador_escalado_nao_e_excluido(self):
+        from cronograma.models import Formacao
+
+        Formacao.objects.create(data=date(2026, 3, 1), formador=self.formador)
+        self.assertContains(self.excluir(), "Use Inativar.")
+        self.assertTrue(Formador.objects.filter(pk=self.formador.pk).exists())
+
+    def test_lista_mostra_botao_excluir(self):
+        self.assertContains(self.client.get(URL), reverse("cadastros:excluir_formador", args=[self.formador.pk]))

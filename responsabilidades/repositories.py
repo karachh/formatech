@@ -1,6 +1,6 @@
 from django.utils import timezone
 
-from core.repositories import gravar, salvar
+from core.repositories import excluir, gravar, salvar
 
 from .models import Acompanhamento, AtribuicaoFrente, Frente
 
@@ -44,6 +44,10 @@ def existe_frente(nome):
 
 def salvar_frente(frente):
     return salvar(frente, "frente_nome_unico", NomeDeFrenteEmUso)
+
+
+def excluir_frente(frente):
+    excluir(frente)
 
 
 def listar_frentes_ativas_por_ids(frente_ids):

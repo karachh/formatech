@@ -117,3 +117,17 @@ def redefinir_senha(request, usuario_id):
             return redirect("acesso:usuarios")
     form = EditarUsuarioForm(initial={"perfil": usuario.perfil, "ativo": usuario.is_active})
     return _tela_de_edicao(request, usuario, form, senha_form)
+
+
+@coordenador_required
+@require_POST
+def excluir_usuario(request, usuario_id):
+    try:
+        usuario = services.excluir_usuario(usuario_id, quem_exclui_id=request.user.pk)
+    except Usuario.DoesNotExist:
+        raise Http404("Usuário não encontrado.")
+    except ValidationError as erro:
+        messages.error(request, erro.message)
+    else:
+        messages.success(request, f"Usuário “{usuario}” excluído.")
+    return redirect("acesso:usuarios")

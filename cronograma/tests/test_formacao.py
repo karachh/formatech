@@ -453,3 +453,56 @@ class AlterarSituacaoCronogramaTests(ComoCoordenador, ComDados, TestCase):
         self.assertRedirects(resposta_com_token, f"{URL}?ciclo={self.ciclo.pk}")
         self.encontro.refresh_from_db()
         self.assertEqual(self.encontro.situacao, Formacao.Situacao.REALIZADA)
+
+
+class ExcluirFormacaoTests(ComoCoordenador, ComDados, TestCase):
+    def url(self, formacao):
+        return reverse("cronograma:excluir_formacao", args=[formacao.pk])
+
+    def test_exclui_e_volta_para_o_cronograma_da_turma(self):
+        formacao = self.formacao(date(2027, 3, 6))
+        resposta = self.client.post(self.url(formacao))
+        self.assertRedirects(resposta, f"{URL}?ciclo={self.ciclo.pk}", fetch_redirect_response=False)
+        self.assertFalse(Formacao.objects.filter(pk=formacao.pk).exists())
+
+    def test_leva_junto_as_trocas_de_formador(self):
+        formacao = self.formacao(date(2027, 3, 6), formador=self.formador)
+        outro = Formador.objects.create(nome="Bia", inicio_servico=date(2021, 1, 1))
+        services.trocar_formador(formacao.pk, outro.pk)
+        services.excluir_formacao(formacao.pk)
+        self.assertFalse(Formacao.objects.filter(pk=formacao.pk).exists())
+
+    def test_com_presenca_recusa_e_sugere_cancelar(self):
+        from cadastros.models import Perseverante
+        from presenca.models import Presenca
+
+        formacao = self.formacao(date(2027, 3, 6))
+        perseverante = Perseverante.objects.create(nome="Caio", ciclo=self.ciclo)
+        Presenca.objects.create(formacao=formacao, perseverante=perseverante, situacao="presente")
+        resposta = self.client.post(self.url(formacao), follow=True)
+        self.assertContains(resposta, "tem presenças lançadas")
+        self.assertContains(resposta, "marque como cancelada")
+        self.assertTrue(Formacao.objects.filter(pk=formacao.pk).exists())
+
+    def test_volta_para_o_next(self):
+        formacao = self.formacao(date(2027, 3, 6))
+        resposta = self.client.post(self.url(formacao), {"next": "/?mes=2027-03"})
+        self.assertRedirects(resposta, "/?mes=2027-03", fetch_redirect_response=False)
+
+    def test_get_nao_exclui(self):
+        formacao = self.formacao(date(2027, 3, 6))
+        self.assertEqual(self.client.get(self.url(formacao)).status_code, 405)
+        self.assertTrue(Formacao.objects.filter(pk=formacao.pk).exists())
+
+    def test_formador_recebe_403(self):
+        formacao = self.formacao(date(2027, 3, 6))
+        formador = Usuario.objects.create_user(username="form", password="x", perfil=Usuario.Perfil.FORMADOR)
+        self.client.force_login(formador)
+        self.assertEqual(self.client.post(self.url(formacao)).status_code, 403)
+        self.assertTrue(Formacao.objects.filter(pk=formacao.pk).exists())
+
+    def test_botao_de_excluir_na_lista_e_na_edicao(self):
+        formacao = self.formacao(date(2027, 3, 6))
+        self.assertContains(self.client.get(URL, {"ciclo": self.ciclo.pk}), self.url(formacao))
+        editar = reverse("cronograma:editar_formacao", args=[formacao.pk])
+        self.assertContains(self.client.get(editar), self.url(formacao))

@@ -118,3 +118,25 @@ class AgruparTemasTests(SimpleTestCase):
 
     def test_lista_vazia(self):
         self.assertEqual(services.agrupar_temas_por_apostila([]), [])
+
+
+class ExcluirTemaTests(ComoCoordenador, TestCase):
+    def setUp(self):
+        super().setUp()
+        self.tema = Tema.objects.create(nome="Kerigma", tipo=Tema.Tipo.APOSTILA)
+
+    def excluir(self):
+        return self.client.post(reverse("cadastros:excluir_tema", args=[self.tema.pk]), follow=True)
+
+    def test_exclui_tema_sem_formacao(self):
+        self.assertContains(self.excluir(), "Tema “Kerigma” excluído.")
+        self.assertFalse(Tema.objects.filter(pk=self.tema.pk).exists())
+
+    def test_tema_no_cronograma_nao_e_excluido(self):
+        from datetime import date
+
+        from cronograma.models import Formacao
+
+        Formacao.objects.create(data=date(2026, 3, 1), tema=self.tema)
+        self.assertContains(self.excluir(), "já está em formações do cronograma")
+        self.assertTrue(Tema.objects.filter(pk=self.tema.pk).exists())

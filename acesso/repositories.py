@@ -1,6 +1,6 @@
 from django.contrib.auth import authenticate
 
-from core.repositories import salvar
+from core.repositories import excluir, salvar
 
 from .models import Usuario
 
@@ -30,3 +30,8 @@ def buscar_usuario(usuario_id):
 
 def salvar_usuario(usuario):
     return salvar(usuario, "acesso_usuario_username_key", LoginEmUso)
+
+
+def excluir_usuario(usuario):
+    # O formador ligado a este login fica sem login (SET_NULL), não é apagado.
+    excluir(usuario)

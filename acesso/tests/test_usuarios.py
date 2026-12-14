@@ -58,11 +58,10 @@ class UsuariosTests(TestCase):
         self.assertContains(resposta, services.MENSAGEM_SENHAS_DIFERENTES)
         self.assertFalse(Usuario.objects.filter(username="bia").exists())
 
-    def test_senha_fraca_e_recusada_pelos_validadores(self):
-        resposta = self.criar(senha="123", confirmacao="123")
-        self.assertEqual(resposta.status_code, 200)
-        self.assertTrue(resposta.context["form"].errors)
-        self.assertFalse(Usuario.objects.filter(username="bia").exists())
+    def test_aceita_senha_simples(self):
+        self.criar(senha="123", confirmacao="123")
+        self.client.logout()
+        self.assertTrue(self.client.login(username="bia", password="123"))
 
     def test_login_repetido_vira_mensagem(self):
         resposta = self.criar(username="ana")
@@ -109,3 +108,25 @@ class UsuariosTests(TestCase):
 
     def test_usuario_inexistente_da_404(self):
         self.assertEqual(self.client.get(reverse("acesso:editar_usuario", args=[999_999])).status_code, 404)
+
+
+class ExcluirUsuarioTests(TestCase):
+    def setUp(self):
+        self.coordenador = Usuario.objects.create_user(
+            username="coord", password=SENHA, perfil=Usuario.Perfil.COORDENADOR
+        )
+        self.ana = Usuario.objects.create_user(username="ana", password=SENHA, perfil=Usuario.Perfil.FORMADOR)
+        self.client.force_login(self.coordenador)
+
+    def test_exclui_login_e_mantem_o_formador(self):
+        formador = Formador.objects.create(nome="Ana Souza", inicio_servico=date(2025, 1, 1), usuario=self.ana)
+        resposta = self.client.post(reverse("acesso:excluir_usuario", args=[self.ana.pk]), follow=True)
+        self.assertContains(resposta, "Usuário “ana” excluído.")
+        self.assertFalse(Usuario.objects.filter(pk=self.ana.pk).exists())
+        formador.refresh_from_db()
+        self.assertIsNone(formador.usuario_id)
+
+    def test_nao_exclui_o_proprio_login(self):
+        resposta = self.client.post(reverse("acesso:excluir_usuario", args=[self.coordenador.pk]), follow=True)
+        self.assertContains(resposta, "Você não pode excluir o próprio login.")
+        self.assertTrue(Usuario.objects.filter(pk=self.coordenador.pk).exists())

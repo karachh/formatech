@@ -21,6 +21,11 @@
           <a class="capsula tenda-btn pequeno" href="{% url 'presenca:lancar_presenca' formacao.id %}">Presença <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-lancar"/></svg></span></a>
         {% endif %}
         <a class="capsula clara pequeno" href="{% url 'cronograma:editar_formacao' formacao.id %}">Editar formação <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-seta"/></svg></span></a>
+        <form method="post" action="{% url 'cronograma:excluir_formacao' formacao.id %}">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <button type="submit" class="perigo pequeno" data-confirmar="Excluir a formação de {{ formacao.data|date:'d/m/Y' }}? Use só para formação agendada por engano; não pode ser desfeito." data-confirmar-rotulo="Excluir">Excluir</button>
+        </form>
       </div>
     {% endif %}
   </div>

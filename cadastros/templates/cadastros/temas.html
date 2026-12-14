@@ -25,7 +25,16 @@
                     <td>{{ tema.nome }}</td>
                     <td>{{ tema.get_tipo_display }}</td>
                     <td>{{ tema.rotulo }}</td>
-                    <td><div class="acoes-linha"><a href="{% url 'cadastros:editar_tema' tema.id %}" data-linha-editar>Editar<span class="so-leitor"> {{ tema.nome }}</span></a></div></td>
+                    <td>
+                      <div class="acoes-linha">
+                        <a href="{% url 'cadastros:editar_tema' tema.id %}" data-linha-editar>Editar<span class="so-leitor"> {{ tema.nome }}</span></a>
+                        <form method="post" action="{% url 'cadastros:excluir_tema' tema.id %}">
+                          {% csrf_token %}
+                          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                          <button type="submit" class="perigo pequeno" data-confirmar="Excluir o tema “{{ tema.nome }}”? Não pode ser desfeito." data-confirmar-rotulo="Excluir">Excluir<span class="so-leitor"> {{ tema.nome }}</span></button>
+                        </form>
+                      </div>
+                    </td>
                   </tr>
                   <tr data-linha-form hidden>
                     <td colspan="4">

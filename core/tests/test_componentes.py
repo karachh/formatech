@@ -106,9 +106,9 @@ class AtalhosDoMenuTests(SimpleTestCase):
             "Distribuição", "Temas", "Nomes para GP", "Usuários",
         ])
 
-    def test_menu_do_formador_tem_tres_telas(self):
+    def test_menu_do_formador_tem_quatro_telas(self):
         rotulos = [i["rotulo"] for g in self._menu(Usuario.Perfil.FORMADOR)["menu"] for i in g["itens"]]
-        self.assertEqual(rotulos, ["Início", "Cronograma", "Perseverantes"])
+        self.assertEqual(rotulos, ["Início", "Cronograma", "Perseverantes", "Nomes para GP"])
 
 
 class ComentariosDeTemplateTests(SimpleTestCase):
@@ -193,7 +193,8 @@ class BaseComAtalhosTests(TestCase):
     def test_login_nao_tem_pintura_do_menu(self):
         html = self.client.get(reverse("acesso:login")).content.decode()
         self.assertNotIn("--fundo-santo", html)
-        self.assertNotIn("santo-credito", html)
+        self.assertNotIn("Caravaggio, São Jerônimo", html)
+
 
     def test_pagina_logada_tem_ajuda_de_atalhos_e_confirmacao(self):
         usuario = Usuario.objects.create_user(username="coord", password=SENHA, perfil=Usuario.Perfil.COORDENADOR)

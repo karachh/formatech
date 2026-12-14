@@ -1,6 +1,7 @@
 from django.core.exceptions import ValidationError
 
 from acesso import services as acesso
+from core.repositories import RegistroEmUso
 
 from . import repositories
 from .models import (
@@ -135,6 +136,19 @@ def editar_tema(tema_id, nome, tipo, rotulo=""):
     return _validar_e_salvar_tema(tema)
 
 
+def excluir_tema(tema_id):
+    """Apaga um tema cadastrado por engano. Se já está no cronograma, recusa."""
+    tema = repositories.buscar_tema(tema_id)
+    try:
+        repositories.excluir_tema(tema)
+    except RegistroEmUso:
+        raise ValidationError(
+            f"O tema “{tema}” não pode ser excluído: já está em formações do cronograma. "
+            "Troque o tema dessas formações antes."
+        )
+    return tema
+
+
 def carregar_temas(linhas):
     """Carga inicial: cria os temas que ainda não existem. Devolve quantos foram criados."""
     criados = 0
@@ -209,6 +223,19 @@ def inativar_formador(formador_id):
     if not formador.ativo:
         raise ValidationError(f"O formador “{formador}” já está inativo.")
     return repositories.inativar_formador(formador)
+
+
+def excluir_formador(formador_id):
+    """Apaga um formador cadastrado por engano. Com histórico, recusa: o caminho é inativar."""
+    formador = repositories.buscar_formador(formador_id)
+    try:
+        repositories.excluir_formador(formador)
+    except RegistroEmUso:
+        raise ValidationError(
+            f"O formador “{formador}” não pode ser excluído: já tem formação, troca, frente "
+            "ou perseverante ligado a ele. Use Inativar."
+        )
+    return formador
 
 
 def listar_perseverantes(ciclo_id):
