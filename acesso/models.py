@@ -11,6 +11,7 @@ class Usuario(RegistroBase, AbstractUser):
         FORMADOR = "formador", "Formador"
 
     perfil = models.CharField(max_length=20, choices=Perfil, default=Perfil.FORMADOR)
+    nome = models.CharField(max_length=150, blank=True)
 
     # O createsuperuser pergunta o perfil; sem isso, o primeiro usuário nasceria formador.
     REQUIRED_FIELDS = ["email", "perfil"]
@@ -20,6 +21,11 @@ class Usuario(RegistroBase, AbstractUser):
             # choices só vale nos formulários; o CHECK impede outro valor gravado por fora.
             models.CheckConstraint(condition=Q(perfil__in=["coordenador", "formador"]), name="usuario_perfil_valido"),
         ]
+
+    @property
+    def primeiro_nome(self):
+        """Primeira palavra do nome para saudar; sem nome cadastrado, o login."""
+        return (self.nome.split() or [self.username])[0]
 
     @property
     def is_coordenador(self):

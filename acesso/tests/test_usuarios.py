@@ -130,3 +130,32 @@ class ExcluirUsuarioTests(TestCase):
         resposta = self.client.post(reverse("acesso:excluir_usuario", args=[self.coordenador.pk]), follow=True)
         self.assertContains(resposta, "Você não pode excluir o próprio login.")
         self.assertTrue(Usuario.objects.filter(pk=self.coordenador.pk).exists())
+
+
+class NomeDoUsuarioTests(TestCase):
+    def setUp(self):
+        self.coordenador = Usuario.objects.create_user(
+            username="caua.karach", password=SENHA, perfil=Usuario.Perfil.COORDENADOR
+        )
+        self.client.force_login(self.coordenador)
+
+    def test_saudacao_usa_so_o_primeiro_nome(self):
+        self.coordenador.nome = "Cauã Karach"
+        self.coordenador.save()
+        resposta = self.client.get(reverse("acesso:home"))
+        self.assertContains(resposta, "Paz e bem, Cauã")
+        self.assertNotContains(resposta, "Paz e bem, Cauã Karach")
+
+    def test_sem_nome_a_saudacao_usa_o_login(self):
+        self.assertContains(self.client.get(reverse("acesso:home")), "Paz e bem, caua.karach")
+
+    def test_cria_usuario_com_nome(self):
+        dados = {"username": "bia", "nome": "  Beatriz Lima ", "perfil": "formador", "senha": SENHA, "confirmacao": SENHA}
+        self.client.post(URL, dados)
+        self.assertEqual(Usuario.objects.get(username="bia").nome, "Beatriz Lima")
+
+    def test_edita_o_nome_pela_tela(self):
+        dados = {"nome": "Cauã Karach", "perfil": "coordenador", "ativo": "on"}
+        self.client.post(editar(self.coordenador), dados)
+        self.coordenador.refresh_from_db()
+        self.assertEqual(self.coordenador.nome, "Cauã Karach")
