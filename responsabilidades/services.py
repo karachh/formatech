@@ -68,8 +68,14 @@ def excluir_frente(frente_id):
     return frente
 
 
-def carregar_frentes(nomes):
-    """Carga inicial: cria as frentes que ainda não existem. Devolve quantas foram criadas."""
+def carregar_frentes(nomes, se_vazio=False):
+    """Carga inicial: cria as frentes que ainda não existem. Devolve quantas foram criadas.
+
+    se_vazio: só carrega se não houver nenhuma frente, nem inativa (o deploy usa isso para não
+    recriar a cada publicação uma frente que o coordenador renomeou ou excluiu).
+    """
+    if se_vazio and repositories.listar_frentes(incluir_inativas=True):
+        return 0
     criadas = 0
     for nome in nomes:
         nome = (nome or "").strip()
@@ -177,8 +183,13 @@ def excluir_ministerio(ministerio_id):
     return ministerio
 
 
-def carregar_ministerios(nomes):
-    """Carga inicial: cria os ministérios que ainda não existem. Devolve quantos foram criados."""
+def carregar_ministerios(nomes, se_vazio=False):
+    """Carga inicial: cria os ministérios que ainda não existem. Devolve quantos foram criados.
+
+    se_vazio: só carrega se não houver nenhum ministério, nem inativo (veja carregar_frentes).
+    """
+    if se_vazio and repositories.listar_ministerios(incluir_inativos=True):
+        return 0
     criados = 0
     for nome in nomes:
         nome = (nome or "").strip()

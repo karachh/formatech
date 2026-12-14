@@ -14,6 +14,11 @@ FRENTES = [
 class Command(BaseCommand):
     help = "Cria as frentes iniciais da perseverança (não duplica)."
 
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--se-vazio", action="store_true", help="Só carrega se ainda não houver nenhuma frente cadastrada."
+        )
+
     def handle(self, *args, **opcoes):
-        criadas = services.carregar_frentes(FRENTES)
+        criadas = services.carregar_frentes(FRENTES, se_vazio=opcoes["se_vazio"])
         self.stdout.write(self.style.SUCCESS(f"{criadas} frente(s) criada(s)."))

@@ -229,3 +229,21 @@ class EnderecoAntigoTests(TelaBase):
         self.client.force_login(self.usuario_formador)
         resposta = self.client.get("/distribuicao/", follow=True)
         self.assertEqual(resposta.status_code, 403)
+
+
+class CarregarSeVazioTests(TestCase):
+    """--se-vazio (usado no deploy): a carga só acontece na primeira vez, para não recriar o que foi renomeado."""
+
+    def rodar(self, comando):
+        saida = StringIO()
+        call_command(comando, "--se-vazio", stdout=saida)
+        return saida.getvalue()
+
+    def test_tabela_vazia_carrega(self):
+        self.assertIn("7 ministério(s) criado(s)", self.rodar("carregar_ministerios"))
+        self.assertIn("5 frente(s) criada(s)", self.rodar("carregar_frentes"))
+
+    def test_com_algum_cadastro_nem_inativo_nao_carrega(self):
+        Ministerio.objects.create(nome="Música", ativo=False)
+        self.assertIn("0 ministério(s) criado(s)", self.rodar("carregar_ministerios"))
+        self.assertEqual(list(Ministerio.objects.values_list("nome", flat=True)), ["Música"])

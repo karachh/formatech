@@ -1,0 +1,21 @@
+# A Vercel lê este arquivo no deploy. As dependências repetem as do requirements.txt
+# (core/tests/test_deploy.py confere que os dois batem).
+[project]
+name = "formatech"
+version = "0.1.0"
+requires-python = ">=3.10"
+dependencies = [
+    "Django==5.2.17",
+    "psycopg[binary]==3.3.6",
+    "django-environ==0.14.0",
+    "openpyxl==3.1.5",
+    "reportlab==4.5.0",
+    "whitenoise==6.12.0",
+]
+
+[tool.uv]
+# Aplicação, não pacote: instala só as dependências.
+package = false
+
+[tool.vercel.scripts]
+build = "python build.py"
