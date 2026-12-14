@@ -159,3 +159,10 @@ class NomeDoUsuarioTests(TestCase):
         self.client.post(editar(self.coordenador), dados)
         self.coordenador.refresh_from_db()
         self.assertEqual(self.coordenador.nome, "Cauã Karach")
+
+    def test_lista_mostra_a_coluna_nome(self):
+        self.coordenador.nome = "Cauã Karach"
+        self.coordenador.save()
+        resposta = self.client.get(URL)
+        self.assertContains(resposta, "<td>Cauã Karach</td>", html=True)
+        self.assertContains(resposta, "<td>—</td>", html=True)

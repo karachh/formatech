@@ -63,6 +63,7 @@ def usuarios(request):
 
 
 COLUNAS_USUARIOS = {
+    "nome": lambda usuario: usuario.nome,
     "login": lambda usuario: usuario.username,
     "perfil": lambda usuario: usuario.get_perfil_display(),
     "situacao": lambda usuario: usuario.is_active,
