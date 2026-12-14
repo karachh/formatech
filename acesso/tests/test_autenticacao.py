@@ -67,7 +67,7 @@ class AutenticacaoTests(TestCase):
         self.client.force_login(self.formador)
         resposta = self.client.get(reverse("acesso:home"))
         itens = [i["rotulo"] for g in resposta.context["menu"] for i in g["itens"]]
-        self.assertEqual(itens, ["Início", "Cronograma", "Perseverantes"])
+        self.assertEqual(itens, ["Início", "Cronograma", "Perseverantes", "Nomes para GP"])
 
     def test_formador_consulta_turmas_mas_nao_abre_nem_encerra(self):
         self.client.force_login(self.formador)

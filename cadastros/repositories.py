@@ -1,6 +1,6 @@
 from django.db.models import ProtectedError
 
-from core.repositories import salvar
+from core.repositories import excluir, salvar
 
 from .models import Ciclo, Formador, Indicado, Perseverante, Tema
 
@@ -88,6 +88,14 @@ def salvar_formador(formador):
 def buscar_formador_do_usuario(usuario_id):
     """O formador vinculado ao login, ou None."""
     return Formador.objects.filter(usuario_id=usuario_id).first()
+
+
+def excluir_tema(tema):
+    excluir(tema)
+
+
+def excluir_formador(formador):
+    excluir(formador)
 
 
 def inativar_formador(formador):

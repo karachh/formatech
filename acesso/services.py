@@ -46,6 +46,15 @@ def editar_usuario(usuario_id, perfil, ativo, quem_edita_id):
     return _validar_e_salvar(usuario)
 
 
+def excluir_usuario(usuario_id, quem_exclui_id):
+    """Apaga um login criado por engano. O formador ligado a ele continua, só sem login."""
+    usuario = repositories.buscar_usuario(usuario_id)
+    if usuario.pk == quem_exclui_id:
+        raise ValidationError("Você não pode excluir o próprio login.")
+    repositories.excluir_usuario(usuario)
+    return usuario
+
+
 def redefinir_senha(usuario_id, senha, confirmacao):
     usuario = repositories.buscar_usuario(usuario_id)
     _definir_senha(usuario, senha, confirmacao)
@@ -55,7 +64,7 @@ def redefinir_senha(usuario_id, senha, confirmacao):
 def _definir_senha(usuario, senha, confirmacao):
     if senha != confirmacao:
         raise ValidationError({"confirmacao": MENSAGEM_SENHAS_DIFERENTES})
-    # Os validadores de AUTH_PASSWORD_VALIDATORS (tamanho, senha comum, parecida com o login...).
+    # Roda o que estiver em AUTH_PASSWORD_VALIDATORS (hoje, nada).
     password_validation.validate_password(senha, usuario)
     usuario.set_password(senha)
 

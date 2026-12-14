@@ -1,5 +1,5 @@
 import calendar
-from datetime import date
+from datetime import date, timedelta
 
 from django.core.exceptions import ValidationError
 from django.utils import timezone
@@ -97,6 +97,22 @@ def editar_formacao(formacao_id, data, tema_id, descricao=""):
     formacao.tema = _buscar_tema(tema_id)
     formacao.descricao = (descricao or "").strip()
     return _validar_e_salvar(formacao)
+
+
+def excluir_formacao(formacao_id):
+    """Apaga uma formação agendada por engano, com as trocas de formador dela.
+
+    Com presença lançada, recusa: a presença é registro do perseverante. Nesse caso o caminho é cancelar.
+    """
+    formacao = repositories.buscar_formacao(formacao_id)
+    try:
+        repositories.excluir_formacao(formacao)
+    except repositories.FormacaoComPresencas:
+        raise ValidationError(
+            f"A formação de {formacao.data:%d/%m/%Y} tem presenças lançadas e não pode ser excluída. "
+            "Para tirá-la da cobertura e da exportação, marque como cancelada."
+        )
+    return formacao
 
 
 def dados_para_escalacao(formacao_id, formador_id):
@@ -342,6 +358,9 @@ def calendario_do_mes(valor_mes, hoje):
     """
     ano, mes = mes_da_exportacao(valor_mes) if valor_mes else (hoje.year, hoje.month)
     semanas = calendar.Calendar(firstweekday=6).monthdatescalendar(ano, mes)
+    # Sempre 6 semanas: a altura do calendário não muda de um mês para outro.
+    while len(semanas) < 6:
+        semanas.append([dia + timedelta(days=7) for dia in semanas[-1]])
     formacoes = repositories.listar_formacoes_entre(semanas[0][0], semanas[-1][-1])
     por_dia = {}
     for formacao in formacoes:
@@ -350,6 +369,9 @@ def calendario_do_mes(valor_mes, hoje):
     anterior, proximo = _mes_vizinho(ano, mes, -1), _mes_vizinho(ano, mes, 1)
     return {
         "titulo": f"{MESES[mes - 1]} de {ano}",
+        "ano": ano,
+        "mes": f"{mes:02d}",
+        "meses": [(f"{numero:02d}", nome[:3]) for numero, nome in enumerate(MESES, start=1)],
         "do_mes_atual": (ano, mes) == (hoje.year, hoje.month),
         "anterior": {"valor": f"{anterior[0]:04d}-{anterior[1]:02d}", "nome": f"{MESES[anterior[1] - 1]} de {anterior[0]}"},
         "proximo": {"valor": f"{proximo[0]:04d}-{proximo[1]:02d}", "nome": f"{MESES[proximo[1] - 1]} de {proximo[0]}"},

@@ -46,14 +46,15 @@
 
     {% if visao == "calendario" %}
       <div class="cabeca cal-cabeca" id="calendario">
-        <h3 id="cal-t">{{ calendario.titulo|capfirst }}</h3>
+        <h3 id="cal-t"><button type="button" class="cal-mes-btn" popovertarget="cal-meses" aria-haspopup="dialog">{{ calendario.titulo|capfirst }}<svg class="i" aria-hidden="true"><use href="#i-proximo"/></svg><span class="so-leitor"> (escolher outro mês)</span></button></h3>
         <nav class="cal-nav" aria-label="Trocar o mês do calendário">
-          <a class="cal-seta" href="{{ calendario.url_anterior }}#calendario"><svg class="i" aria-hidden="true"><use href="#i-anterior"/></svg><span class="so-leitor">Mês anterior: {{ calendario.anterior.nome }}</span></a>
           {% if not calendario.do_mes_atual %}<a class="cal-hoje" href="{{ calendario.url_hoje }}#calendario">Voltar para hoje</a>{% endif %}
+          <a class="cal-seta" href="{{ calendario.url_anterior }}#calendario"><svg class="i" aria-hidden="true"><use href="#i-anterior"/></svg><span class="so-leitor">Mês anterior: {{ calendario.anterior.nome }}</span></a>
           <a class="cal-seta" href="{{ calendario.url_proximo }}#calendario"><svg class="i" aria-hidden="true"><use href="#i-proximo"/></svg><span class="so-leitor">Próximo mês: {{ calendario.proximo.nome }}</span></a>
         </nav>
       </div>
       {% include "cronograma/_calendario.html" with cal=calendario %}
+      {% include "cronograma/_seletor_mes.html" with cal=calendario %}
     {% elif formacoes %}
       <form method="post" data-lote>
         {% csrf_token %}
@@ -81,6 +82,7 @@
                       {% else %}
                         <a href="{% url 'cronograma:trocar_formador' formacao.id %}">Trocar formador</a>
                       {% endif %}
+                      <button type="submit" class="perigo pequeno" formaction="{% url 'cronograma:excluir_formacao' formacao.id %}" data-confirmar="Excluir a formação de {{ formacao.data|date:'d/m/Y' }}? Use só para formação agendada por engano; não pode ser desfeito." data-confirmar-rotulo="Excluir">Excluir<span class="so-leitor"> formação de {{ formacao.data|date:"d/m/Y" }}</span></button>
                     </div>
                   </td>
                 </tr>

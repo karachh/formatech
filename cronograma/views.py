@@ -140,6 +140,8 @@ def cronograma(request):
         cal["url_anterior"] = _consulta(request, mes=cal["anterior"]["valor"], data=None, tema=None)
         cal["url_proximo"] = _consulta(request, mes=cal["proximo"]["valor"], data=None, tema=None)
         cal["url_hoje"] = _consulta(request, mes=None, data=None, tema=None)
+        # O seletor de mês é um form GET: leva junto turma, visão e ordem.
+        cal["manter"] = [(chave, valor) for chave, valor in request.GET.items() if chave not in ("mes", "data", "tema")]
         contexto["calendario"] = cal
     return render(request, "cronograma/cronograma.html", contexto)
 
@@ -169,6 +171,24 @@ def editar_formacao(request, formacao_id):
         "cronograma/editar_formacao.html",
         {"form": form, "formacao": formacao, "voltar": _destino(request)},
     )
+
+
+@coordenador_required
+@require_POST
+def excluir_formacao(request, formacao_id):
+    try:
+        formacao = services.buscar_formacao(formacao_id)
+    except Formacao.DoesNotExist:
+        raise Http404("Formação não encontrada.")
+    ciclo = services.ciclo_da_formacao(formacao)
+    padrao = _url_do_cronograma(ciclo) if ciclo else None
+    try:
+        services.excluir_formacao(formacao_id)
+    except ValidationError as erro:
+        messages.error(request, erro.message)
+    else:
+        messages.success(request, f"Formação de {formacao.data:%d/%m/%Y} excluída.")
+    return redirect(_destino(request, padrao))
 
 
 @coordenador_required

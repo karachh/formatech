@@ -73,8 +73,26 @@ class TelaIndicadosTests(ComoCoordenador, TestCase):
         self.assertContains(self.client.get(URL, {"encontro": "ignis"}), "Nenhum resultado para este filtro")
 
 
-class AcessoIndicadosTests(TestCase):
-    def test_formador_nao_entra(self):
+class TelaIndicadosDoFormadorTests(TestCase):
+    def setUp(self):
         formador = Usuario.objects.create_user(username="ana", password="x", perfil=Usuario.Perfil.FORMADOR)
         self.client.force_login(formador)
-        self.assertEqual(self.client.get(URL).status_code, 403)
+        self.rafa = Indicado.objects.create(nome="Rafa", ruah=True, observacoes="veio no RUAH")
+
+    def test_formador_ve_a_lista_sem_editar(self):
+        resposta = self.client.get(URL)
+        self.assertContains(resposta, "veio no RUAH")
+        self.assertNotContains(resposta, reverse("cadastros:excluir_indicado", args=[self.rafa.pk]))
+
+    def test_formador_adiciona_nome(self):
+        resposta = self.client.post(URL, {"nome": "Bia", "solis": "on"}, follow=True)
+        self.assertContains(resposta, "“Bia” adicionado aos nomes para GP.")
+        self.assertTrue(Indicado.objects.get(nome="Bia").solis)
+
+    def test_formador_nao_edita_nem_exclui(self):
+        url = reverse("cadastros:editar_indicado", args=[self.rafa.pk])
+        self.assertEqual(self.client.post(url, {"nome": "Outro"}).status_code, 403)
+        self.assertEqual(self.client.post(reverse("cadastros:excluir_indicado", args=[self.rafa.pk])).status_code, 403)
+
+    def test_menu_do_formador_tem_nomes_para_gp(self):
+        self.assertContains(self.client.get(reverse("acesso:home")), URL)

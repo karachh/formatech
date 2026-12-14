@@ -14,4 +14,5 @@ urlpatterns = [
     path("distribuicao/frentes/<int:frente_id>/editar/", views.editar_frente, name="editar_frente"),
     path("distribuicao/frentes/<int:frente_id>/inativar/", views.inativar_frente, name="inativar_frente"),
     path("distribuicao/frentes/<int:frente_id>/reativar/", views.reativar_frente, name="reativar_frente"),
+    path("distribuicao/frentes/<int:frente_id>/excluir/", views.excluir_frente, name="excluir_frente"),
 ]

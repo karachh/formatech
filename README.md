@@ -31,7 +31,7 @@ Uma decisão orienta o sistema: **regras de qualidade da escala são conselho, n
 | Distribuição | frentes de cada formador e responsável de cada perseverante |
 | Temas, Nomes para GP, Usuários | cadastros simples |
 
-O formador vê três: Início, Cronograma (com os temas que já ministrou) e Perseverantes.
+O formador vê quatro: Início, Cronograma (com os temas que já ministrou), Perseverantes e Nomes para GP (consulta e adiciona; editar e excluir são do coordenador).
 
 ## Arquitetura
 

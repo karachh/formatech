@@ -419,10 +419,11 @@ option { background: var(--superficie); color: var(--tinta); }
   select, ::picker(select) { appearance: base-select; }
   select::picker-icon { display: none; }
   ::picker(select) {
+    width: anchor-size(width); max-height: min(360px, 60vh); overflow-y: auto;
     margin-top: 4px; padding: 4px; border: 1px solid var(--moldura); border-radius: var(--raio-p);
     background: var(--superficie); color: var(--tinta); box-shadow: var(--sombra);
   }
-  option { padding: 8px 12px; border-radius: 4px; font: 500 15px/1.3 var(--fonte-texto); }
+  option { white-space: normal; padding: 8px 12px; border-radius: 4px; font: 500 15px/1.3 var(--fonte-texto); }
   option::checkmark { color: var(--tenda-forte); }
   option:hover, option:focus-visible { background: var(--tenda); color: var(--tinta); outline: 0; }
   option:checked { color: var(--tenda-forte); font-weight: 700; }
@@ -944,6 +945,21 @@ button.cal-evento.cancelada .cal-titulo { text-decoration: line-through; }
 button.cal-evento.minha, button.cal-evento.minha:hover { background: var(--tenda-forte); color: var(--tenda-forte-texto); }
 
 .cal-legenda { margin-top: 12px; }
+
+/* Título do mês: abre o cartão para ir direto a um mês. */
+button.cal-mes-btn {
+  min-height: 0; padding: 2px 6px; margin-left: -6px; gap: 8px;
+  background: transparent; color: inherit; font: inherit; border-radius: var(--raio-p);
+}
+button.cal-mes-btn:hover { background: var(--veu); }
+.cal-mes-btn svg { width: 18px; height: 18px; stroke-width: 2.4; transform: rotate(90deg); color: var(--tenda-forte); }
+.cal-meses { width: min(360px, calc(100vw - 32px)); background: var(--superficie); }
+button.cal-seta { padding: 0; min-height: 0; }
+.cal-meses-ano { display: flex; align-items: center; justify-content: space-between; margin: 14px 0 12px; }
+.cal-meses-ano h3 { margin: 0; font-size: 24px; font-variant-numeric: tabular-nums; }
+.cal-meses-grade { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.cal-meses-grade button { padding-inline: 0; text-transform: capitalize; }
+.cal-meses-grade button[aria-current] { background: var(--tenda-forte); color: var(--tenda-forte-texto); box-shadow: none; }
 .cal-legenda i { border: 0; border-radius: 4px; width: 14px; height: 10px; }
 .cal-legenda i.prevista { background: var(--lago-forte); }
 .cal-legenda i.realizada { background: var(--tenda); box-shadow: inset 0 0 0 1px var(--tenda-forte); }
@@ -977,18 +993,18 @@ button.cal-evento.minha, button.cal-evento.minha:hover { background: var(--tenda
 }
 
 /* Cartão da formação: abre por cima da tela (popover nativo, sem JavaScript). */
-.cartao-formacao {
+.cartao-formacao, .cal-meses {
   inset: 0; margin: auto; width: min(440px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto;
   padding: 24px 26px 26px; border: 1px solid var(--moldura); border-radius: var(--raio);
   background: var(--tenda); color: var(--tinta); box-shadow: var(--sombra);
   opacity: 1; transform: none;
   transition: opacity .22s ease, transform .4s var(--curva), overlay .4s allow-discrete, display .4s allow-discrete;
 }
-.cartao-formacao:not(:popover-open) { opacity: 0; transform: translateY(8px) scale(.97); }
+.cartao-formacao:not(:popover-open), .cal-meses:not(:popover-open) { opacity: 0; transform: translateY(8px) scale(.97); }
 @starting-style {
-  .cartao-formacao:popover-open { opacity: 0; transform: translateY(14px) scale(.96); }
+  .cartao-formacao:popover-open, .cal-meses:popover-open { opacity: 0; transform: translateY(14px) scale(.96); }
 }
-.cartao-formacao::backdrop { background: rgba(12, 8, 5, .55); }
+.cartao-formacao::backdrop, .cal-meses::backdrop { background: rgba(12, 8, 5, .55); }
 .cartao-formacao.realizada { background: var(--tenda); }
 .cartao-formacao.cancelada { background: var(--superficie); }
 .cartao-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
@@ -1022,7 +1038,7 @@ button.cartao-fechar:hover { background: var(--veu); box-shadow: inset 0 0 0 1px
   .tabela-cartoes table { min-width: 0; }
   .tabela-cartoes thead tr { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 6px; }
   .tabela-cartoes thead th, .tabela-gp th.c-encontro { padding: 0; width: auto; }
-  .tabela-cartoes thead th:last-child { display: none; }
+  .tabela-cartoes thead th.c-acoes { display: none; }
   .tabela-cartoes thead .ordenar { margin: 0; padding: 7px 12px; min-height: 36px; background: var(--veu); }
   .tabela-cartoes tbody tr { display: flex; flex-wrap: wrap; gap: 6px; padding: 14px 0; border-top: 1px solid var(--linha); }
   .tabela-cartoes tbody tr:hover { background: none; }

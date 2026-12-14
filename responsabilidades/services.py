@@ -8,6 +8,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 
 from cadastros import services as cadastros
+from core.repositories import RegistroEmUso
 from cadastros.models import Ciclo, Formador, Perseverante
 
 from . import regras, repositories
@@ -55,6 +56,16 @@ def reativar_frente(frente_id):
         raise ValidationError(f"A frente “{frente}” já está ativa.")
     frente.ativa = True
     return repositories.salvar_frente(frente)
+
+
+def excluir_frente(frente_id):
+    """Apaga uma frente cadastrada por engano. Se já foi atribuída a alguém, recusa: o caminho é inativar."""
+    frente = repositories.buscar_frente(frente_id)
+    try:
+        repositories.excluir_frente(frente)
+    except RegistroEmUso:
+        raise ValidationError(f"A frente “{frente}” não pode ser excluída: já foi atribuída a formadores. Use Inativar.")
+    return frente
 
 
 def carregar_frentes(nomes):

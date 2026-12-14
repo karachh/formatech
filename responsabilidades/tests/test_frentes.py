@@ -102,3 +102,15 @@ class FrentesDoFormadorTests(ComTurma, TestCase):
             services.definir_frentes_do_formador(999, self.turma.pk, [])
         with self.assertRaises(ValidationError):
             services.definir_frentes_do_formador(self.marina.pk, 999, [])
+
+
+class ExcluirFrenteTests(ComTurma, TestCase):
+    def test_exclui_frente_sem_atribuicao(self):
+        services.excluir_frente(self.ruah.pk)
+        self.assertFalse(Frente.objects.filter(pk=self.ruah.pk).exists())
+
+    def test_frente_atribuida_nao_e_excluida(self):
+        AtribuicaoFrente.objects.create(formador=self.marina, frente=self.ruah, ciclo=self.turma)
+        with self.assertRaisesMessage(ValidationError, "Use Inativar."):
+            services.excluir_frente(self.ruah.pk)
+        self.assertTrue(Frente.objects.filter(pk=self.ruah.pk).exists())

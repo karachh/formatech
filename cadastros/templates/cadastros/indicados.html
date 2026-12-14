@@ -6,6 +6,8 @@
 {% block sub %}<p class="sub">Pessoas que talvez sejam convidadas para a perseverança.</p>{% endblock %}
 
 {% block conteudo %}
+{# Formador consulta e adiciona; editar e excluir são do coordenador (travado nas views). #}
+{% with pode_editar=user.is_coordenador %}
 <div class="grade">
   <section class="lobo lago costa-c" aria-labelledby="t-lista">
     <div class="cabeca">
@@ -32,7 +34,36 @@
       </div>
     </form>
 
-    {% if indicados %}
+    {% if indicados and not pode_editar %}
+      <div class="tabela-rolo tabela-cartoes" tabindex="0" role="region" aria-labelledby="t-lista">
+        <table class="tabela-gp">
+          <thead>
+            <tr>
+              {% coluna "nome" "Nome" %}
+              {% for campo, rotulo in encontros %}{% coluna campo rotulo classe="c-encontro" %}{% endfor %}
+              {% coluna "observacoes" "Observações" %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for indicado in indicados %}
+              <tr>
+                <td class="c-nome">{{ indicado.nome }}</td>
+                {% for campo, rotulo, fez in indicado.encontros %}
+                  <td class="c-encontro">
+                    <label class="marcar compacta">
+                      <input type="checkbox" disabled{% if fez %} checked{% endif %}>
+                      <span class="marca-ok" aria-hidden="true"><svg class="i"><use href="#i-ok"/></svg></span>
+                      <span class="nome-encontro">{{ rotulo }}</span>
+                    </label>
+                  </td>
+                {% endfor %}
+                <td class="c-obs">{{ indicado.observacoes|default:"—" }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% elif indicados %}
       <p class="nota rente" id="dica-gp">Mude os encontros, o nome ou as observações direto na linha e toque em “Salvar”.</p>
       <form method="post" data-lote>
         {% csrf_token %}
@@ -46,7 +77,7 @@
                 {% coluna "nome" "Nome" %}
                 {% for campo, rotulo in encontros %}{% coluna campo rotulo classe="c-encontro" %}{% endfor %}
                 {% coluna "observacoes" "Observações" %}
-                <th scope="col"><span class="so-leitor">Ações</span></th>
+                <th scope="col" class="c-acoes"><span class="so-leitor">Ações</span></th>
               </tr>
             </thead>
             <tbody>
@@ -124,4 +155,5 @@
     <div class="acoes"><button type="submit">Adicionar à lista</button></div>
   </form>
 </dialog>
+{% endwith %}
 {% endblock %}

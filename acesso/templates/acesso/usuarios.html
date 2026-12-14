@@ -23,7 +23,17 @@
                 <td>{{ usuario.get_perfil_display }}</td>
                 <td>{% if usuario.is_active %}<span class="etq ativo">Ativo</span>{% else %}<span class="etq inativo">Inativo</span>{% endif %}</td>
                 <td>{{ usuario.formador_set.all.0.nome|default:"—" }}</td>
-                <td><div class="acoes-linha"><a href="{% url 'acesso:editar_usuario' usuario.id %}">Editar<span class="so-leitor"> {{ usuario.username }}</span></a></div></td>
+                <td>
+                  <div class="acoes-linha">
+                    <a href="{% url 'acesso:editar_usuario' usuario.id %}">Editar<span class="so-leitor"> {{ usuario.username }}</span></a>
+                    {% if usuario.pk != user.pk %}
+                      <form method="post" action="{% url 'acesso:excluir_usuario' usuario.id %}">
+                        {% csrf_token %}
+                        <button type="submit" class="perigo pequeno" data-confirmar="Excluir o login “{{ usuario.username }}”? O formador ligado a ele continua cadastrado, só sem login. Não pode ser desfeito." data-confirmar-rotulo="Excluir">Excluir<span class="so-leitor"> {{ usuario.username }}</span></button>
+                      </form>
+                    {% endif %}
+                  </div>
+                </td>
               </tr>
             {% endfor %}
           </tbody>

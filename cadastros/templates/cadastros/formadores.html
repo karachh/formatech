@@ -19,7 +19,7 @@
         <input type="hidden" name="next" value="{{ request.get_full_path }}">
         <div class="tabela-rolo" tabindex="0" role="region" aria-labelledby="t-lista">
           <table>
-            <thead><tr><th scope="col" class="c-sel"><input type="checkbox" data-lote-todos aria-label="Selecionar todos"></th>{% coluna "nome" "Nome" classe="c-nome" %}{% coluna "inicio_servico" "Início de serviço" %}{% coluna "ff1" "Formação para formadores 1" %}{% coluna "ff2" "Formação para formadores 2" %}{% coluna "frentes" "Frentes" %}{% coluna "carga" "Perseverantes" %}{% coluna "situacao" "Situação" %}{% coluna "usuario" "Usuário de acesso" %}<th scope="col"><span class="so-leitor">Ações</span></th></tr></thead>
+            <thead><tr><th scope="col" class="c-sel"><input type="checkbox" data-lote-todos aria-label="Selecionar todos"></th>{% coluna "nome" "Nome" classe="c-nome" %}{% coluna "inicio_servico" "Início de serviço" %}{% coluna "ff1" "F1" %}{% coluna "ff2" "F2" %}{% coluna "frentes" "Frentes" %}{% coluna "carga" "Perseverantes" %}{% coluna "situacao" "Situação" %}{% coluna "usuario" "Usuário de acesso" %}<th scope="col"><span class="so-leitor">Ações</span></th></tr></thead>
             <tbody>
               {% for formador in formadores %}
                 <tr data-linha>
@@ -36,6 +36,7 @@
                     <div class="acoes-linha">
                       <a href="{% url 'cadastros:editar_formador' formador.id %}" data-linha-editar>Editar<span class="so-leitor"> {{ formador.nome }}</span></a>
                       {% if formador.ativo %}<button type="submit" class="clara pequeno" formaction="{% url 'cadastros:inativar_formador' formador.id %}"{% if formador.aviso_inativar %} data-confirmar="Inativar “{{ formador.nome }}”? {{ formador.aviso_inativar }}" data-confirmar-rotulo="Inativar"{% endif %}>Inativar<span class="so-leitor"> {{ formador.nome }}</span></button>{% endif %}
+                      <button type="submit" class="perigo pequeno" formaction="{% url 'cadastros:excluir_formador' formador.id %}" data-confirmar="Excluir “{{ formador.nome }}”? Use só para cadastro feito por engano; não pode ser desfeito." data-confirmar-rotulo="Excluir">Excluir<span class="so-leitor"> {{ formador.nome }}</span></button>
                     </div>
                   </td>
                 </tr>

@@ -33,6 +33,7 @@ FORMADOR = [
         ("Início", "acesso:home", "bussola", ()),
         ("Cronograma", "cronograma:meu_cronograma", "mural", ()),
         ("Perseverantes", "cadastros:perseverantes", "turma", ("presenca:frequencia",)),
+        ("Nomes para GP", "cadastros:indicados", "convite", ()),
     ]),
 ]
 

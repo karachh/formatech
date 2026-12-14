@@ -233,6 +233,20 @@ def editar_tema(request, tema_id):
 
 
 @coordenador_required
+@require_POST
+def excluir_tema(request, tema_id):
+    try:
+        tema = services.excluir_tema(tema_id)
+    except Tema.DoesNotExist:
+        raise Http404("Tema não encontrado.")
+    except ValidationError as erro:
+        messages.error(request, erro.message)
+    else:
+        messages.success(request, f"Tema “{tema}” excluído.")
+    return redirect(_proximo(request, reverse("cadastros:temas")))
+
+
+@coordenador_required
 def formadores(request):
     form = FormadorForm(request.POST or None, usuarios=services.listar_usuarios_formadores())
     if request.method == "POST" and form.is_valid():
@@ -342,6 +356,20 @@ def inativar_formador(request, formador_id):
         messages.error(request, erro.message)
     else:
         messages.success(request, f"Formador “{formador}” inativado.")
+    return redirect(_proximo(request, reverse("cadastros:formadores")))
+
+
+@coordenador_required
+@require_POST
+def excluir_formador(request, formador_id):
+    try:
+        formador = services.excluir_formador(formador_id)
+    except Formador.DoesNotExist:
+        raise Http404("Formador não encontrado.")
+    except ValidationError as erro:
+        messages.error(request, erro.message)
+    else:
+        messages.success(request, f"Formador “{formador}” excluído.")
     return redirect(_proximo(request, reverse("cadastros:formadores")))
 
 
@@ -522,7 +550,7 @@ def _url_indicados(consulta=""):
     return f"{url}?{consulta}" if consulta else url
 
 
-@coordenador_required
+# Qualquer perfil logado consulta e adiciona; editar e excluir ficam com o coordenador.
 def indicados(request):
     filtro = IndicadoFiltroForm(request.GET or None)
     busca = encontro = ""

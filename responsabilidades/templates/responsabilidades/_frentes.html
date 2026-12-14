@@ -66,6 +66,7 @@
                   {% else %}
                     <button type="submit" class="clara pequeno" form="f-frente-{{ item.frente.id }}" formaction="{% url 'responsabilidades:reativar_frente' item.frente.id %}">Reativar<span class="so-leitor"> {{ item.frente.nome }}</span></button>
                   {% endif %}
+                  <button type="submit" class="perigo pequeno" form="f-frente-{{ item.frente.id }}" formaction="{% url 'responsabilidades:excluir_frente' item.frente.id %}" data-confirmar="Excluir a frente “{{ item.frente.nome }}”? Não pode ser desfeito." data-confirmar-rotulo="Excluir">Excluir<span class="so-leitor"> {{ item.frente.nome }}</span></button>
                 </div>
               </td>
             {% endif %}
