@@ -500,7 +500,7 @@ th { font-size: 12.5px; color: var(--tinta-2); text-align: left; padding: 9px 12
 td { padding: 11px 12px; border-top: 1px solid var(--linha); vertical-align: middle; }
 tbody tr { transition: background-color .15s ease; }
 tbody tr:hover { background: var(--veu); }
-tbody th { color: var(--tinta); border-top: 2px solid var(--linha); }
+tbody th { color: var(--tinta); border-top: 1px solid var(--linha); border-bottom: 0; }
 tr.minha td, tr.proxima td { background: var(--veu-forte); }
 tr.minha td:first-child, tr.proxima td:first-child { border-radius: var(--raio-p) 0 0 var(--raio-p); }
 tr.minha td:last-child, tr.proxima td:last-child { border-radius: 0 var(--raio-p) var(--raio-p) 0; }
@@ -1355,7 +1355,6 @@ tr[data-linha-form] > td { background: var(--veu-forte); padding: 10px 12px; }
 .aviso-turma { margin: 0 0 14px; padding: 10px 14px; border-radius: var(--raio-p); background: var(--placa); font-weight: 600; }
 .gerenciar-frentes { margin-top: 22px; }
 .gerenciar-frentes > summary { cursor: pointer; width: fit-content; white-space: nowrap; font: 400 17px/1.3 var(--fonte-titulo); }
-.gerenciar-frentes > summary .contagem { color: var(--tinta-2); font-weight: 500; }
 .gerenciar-frentes[open] > summary { margin-bottom: 10px; }
 .sub-titulo { margin: 22px 0 10px; font: 700 17px/1.25 var(--fonte-titulo); }
 .quadro-vazio { padding: 8px 10px; color: var(--tinta-2); font-size: 14px; }
