@@ -16,11 +16,11 @@
   </div>
 
   <div class="crono-barra">
-    <form method="get" class="filtro" aria-label="Consultar por turma">
+    <form method="get" class="filtro" aria-label="Consultar por turma" data-filtro-auto>
       {{ filtro.as_p }}
-      {% if visao != "lista" %}<input type="hidden" name="visao" value="{{ visao }}">{% endif %}
+      <input type="hidden" name="visao" value="{{ visao }}">
       {% if request.GET.ordem %}<input type="hidden" name="ordem" value="{{ request.GET.ordem }}">{% endif %}
-      <button type="submit" class="clara">Filtrar</button>
+      <button data-filtro-botao type="submit" class="clara">Filtrar</button>
     </form>
     {% if ciclo %}
       {# Lista | Calendário | Cobertura: a mesma turma de jeitos diferentes. #}

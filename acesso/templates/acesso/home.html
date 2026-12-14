@@ -53,7 +53,7 @@
           <p>Onde a turma está na apostila</p>
           <ol>
             {% for tema, situacao in painel.trilha %}
-              <li class="{{ situacao }}{% if proxima and proxima.tema_id == tema.pk %} agora{% endif %}" title="{{ tema.nome }}"><span aria-hidden="true">{{ forloop.counter }}</span><span class="so-leitor">{{ tema.nome }}: {% if situacao == 'realizados' %}realizado{% elif situacao == 'agendados' %}agendado{% else %}sem data{% endif %}</span></li>
+              <li class="{{ situacao }}{% if proxima and proxima.tema_id == tema.pk %} agora{% endif %}"><span aria-hidden="true" data-tema="{{ tema.nome }}">{{ forloop.counter }}</span><span class="so-leitor">{{ tema.nome }}: {% if situacao == 'realizados' %}realizado{% elif situacao == 'agendados' %}agendado{% else %}sem data{% endif %}</span></li>
             {% endfor %}
           </ol>
         </div>
@@ -170,7 +170,7 @@
       </section>
 
       <section class="lobo placa pendencias costa-b" aria-labelledby="trocas-t">
-        <h2 id="trocas-t"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-pessoa"/></svg></span>Trocas com você</h2>
+        <h2 id="trocas-t"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-pessoa"/></svg></span>Trocas de formação</h2>
         {% if painel.minhas_trocas %}
           <ul class="pend">
             {% for formacao, troca, entrou in painel.minhas_trocas %}

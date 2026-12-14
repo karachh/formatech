@@ -95,6 +95,7 @@ class ListaPerseverantesTests(ComTurmaDeHoje, ComoCoordenador, TestCase):
         self.assertIn("Responsável", pagina)
         self.assertIn("<td>Marina</td>", pagina)
 
+        self.assertIn('value="sem"', pagina)
         so_sem = self.client.get(self.URL, {"ciclo": self.turma.pk, "responsavel": "sem"})
         self.assertContains(so_sem, "Caio")
         self.assertNotContains(so_sem, "Ana")
@@ -119,6 +120,7 @@ class ListaPerseverantesTests(ComTurmaDeHoje, ComoCoordenador, TestCase):
         meus = self.client.get(self.URL, {"ciclo": self.turma.pk, "responsavel": "meus"})
         self.assertContains(meus, "Caio")
         self.assertNotContains(meus, "Ana")
+        self.assertNotContains(meus, 'value="sem"')
 
     def test_edicao_mostra_o_historico_de_acompanhamento(self):
         resp.atribuir_perseverantes(self.marina.pk, [self.ana.pk], HOJE - timedelta(days=10))

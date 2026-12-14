@@ -1,5 +1,5 @@
-{# Cartões (popover) das formações do calendário. Ficam fora das regiões para abrir por cima da tela.
-   Recebe cal. Usado junto com cronograma/_calendario.html. #}
+{% comment %}Cartões (popover) das formações do calendário. Ficam fora das regiões para abrir por cima da tela.
+   Recebe cal. Usado junto com cronograma/_calendario.html.{% endcomment %}
 {% for formacao in cal.formacoes %}
   <div popover id="formacao-{{ formacao.pk }}" class="cartao-formacao {{ formacao.situacao }}" aria-labelledby="formacao-{{ formacao.pk }}-t">
     <div class="cartao-topo">

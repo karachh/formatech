@@ -201,7 +201,13 @@ def temas(request):
     return render(
         request,
         "cadastros/temas.html",
-        {"form": form, "temas": lista, "ordem_aplicada": ordem, "tipos": Tema.Tipo.choices},
+        {
+            "form": form,
+            "temas": lista,
+            "grupos": services.agrupar_temas_por_apostila(lista),
+            "ordem_aplicada": ordem,
+            "tipos": Tema.Tipo.choices,
+        },
     )
 
 
@@ -459,6 +465,22 @@ def inativar_perseverante(request, perseverante_id):
         messages.error(request, erro.message)
     else:
         messages.success(request, f"Perseverante “{participante}” inativado.")
+    return redirect(_proximo(request, _url_perseverantes(participante.ciclo_id)))
+
+
+@coordenador_required
+@require_POST
+def ativar_perseverante(request, perseverante_id):
+    try:
+        participante = services.buscar_perseverante(perseverante_id)
+    except Perseverante.DoesNotExist:
+        raise Http404("Perseverante não encontrado.")
+    try:
+        services.ativar_perseverante(perseverante_id)
+    except ValidationError as erro:
+        messages.error(request, erro.message)
+    else:
+        messages.success(request, f"Perseverante “{participante}” ativado.")
     return redirect(_proximo(request, _url_perseverantes(participante.ciclo_id)))
 
 

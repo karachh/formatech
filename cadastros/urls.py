@@ -19,6 +19,7 @@ urlpatterns = [
     path('perseverantes/<int:perseverante_id>/editar/', views.editar_perseverante, name='editar_perseverante'),
     path('perseverantes/inativar/', views.inativar_perseverantes, name='inativar_perseverantes'),
     path('perseverantes/<int:perseverante_id>/inativar/', views.inativar_perseverante, name='inativar_perseverante'),
+    path('perseverantes/<int:perseverante_id>/ativar/', views.ativar_perseverante, name='ativar_perseverante'),
     path('perseverantes/<int:perseverante_id>/excluir/', views.excluir_perseverante, name='excluir_perseverante'),
     path('nomes-gp/', views.indicados, name='indicados'),
     path('nomes-gp/<int:indicado_id>/editar/', views.editar_indicado, name='editar_indicado'),

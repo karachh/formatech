@@ -111,7 +111,90 @@ class AtalhosDoMenuTests(SimpleTestCase):
         self.assertEqual(rotulos, ["Início", "Cronograma", "Perseverantes"])
 
 
+class ComentariosDeTemplateTests(SimpleTestCase):
+    def test_comentario_de_uma_linha_nao_quebra_linha(self):
+        # O {# #} do Django só vale numa linha: quebrado, ele aparece como texto na tela.
+        import re
+        from pathlib import Path
+
+        from django.conf import settings
+
+        quebrados = []
+        for pasta in Path(settings.BASE_DIR).glob("*/templates"):
+            for arquivo in pasta.rglob("*.html"):
+                for trecho in re.findall(r"\{#.*?#\}", arquivo.read_text(encoding="utf-8"), re.S):
+                    if "\n" in trecho:
+                        quebrados.append(str(arquivo.relative_to(settings.BASE_DIR)))
+        self.assertEqual(quebrados, [])
+
+
+class PinturaDeFundoTests(SimpleTestCase):
+    """Cada área do menu tem a sua pintura ao fundo; a subtela usa a da área acesa."""
+
+    _menu = AtalhosDoMenuTests._menu
+
+    def test_cada_area_tem_a_sua_pintura(self):
+        casos = [
+            (Usuario.Perfil.COORDENADOR, "acesso:home", "getsemani"),
+            (Usuario.Perfil.COORDENADOR, "cronograma:cronograma", "aquino"),
+            (Usuario.Perfil.FORMADOR, "cronograma:meu_cronograma", "aquino"),
+            (Usuario.Perfil.COORDENADOR, "cadastros:ciclos", "maria"),
+            (Usuario.Perfil.COORDENADOR, "cadastros:perseverantes", "miguel"),
+            (Usuario.Perfil.COORDENADOR, "cadastros:formadores", "jose"),
+            (Usuario.Perfil.COORDENADOR, "responsabilidades:distribuicao", "mateus"),
+            (Usuario.Perfil.COORDENADOR, "cadastros:temas", "sermao"),
+            (Usuario.Perfil.COORDENADOR, "cadastros:indicados", "emaus"),
+            (Usuario.Perfil.COORDENADOR, "acesso:usuarios", "prodigo"),
+        ]
+        for perfil, rota, nome in casos:
+            with self.subTest(rota=rota):
+                santo = self._menu(perfil, rota)["santo"]
+                self.assertEqual(santo["imagem"], f"core/santos/fundo-{nome}.jpg")
+                self.assertTrue(santo["credito"])
+
+    def test_subtela_usa_a_pintura_da_area(self):
+        for perfil in (Usuario.Perfil.COORDENADOR, Usuario.Perfil.FORMADOR):
+            with self.subTest(perfil=perfil):
+                santo = self._menu(perfil, "presenca:frequencia")["santo"]
+                self.assertEqual(santo["imagem"], "core/santos/fundo-miguel.jpg")
+
+    def test_areas_nao_repetem_pintura(self):
+        # O cronograma do coordenador e o do formador são a mesma área.
+        imagens = [imagem for rota, (imagem, _) in menu_mod.SANTOS.items() if rota != "cronograma:meu_cronograma"]
+        self.assertEqual(len(imagens), len(set(imagens)))
+
+    def test_tela_fora_das_areas_fica_sem_pintura(self):
+        self.assertIsNone(self._menu(Usuario.Perfil.COORDENADOR, None)["santo"])
+
+    def test_visitante_sem_login_nao_recebe_pintura(self):
+        request = RequestFactory().get("/")
+        request.user = SimpleNamespace(is_authenticated=False)
+        self.assertNotIn("santo", menu_mod.menu(request))
+
+
 class BaseComAtalhosTests(TestCase):
+    def test_topo_fixo_e_pintura_da_area_ao_fundo(self):
+        usuario = Usuario.objects.create_user(username="coord", password=SENHA, perfil=Usuario.Perfil.COORDENADOR)
+        self.client.force_login(usuario)
+        html = self.client.get(reverse("cadastros:formadores")).content.decode()
+        self.assertIn("--fundo-santo: url('/static/core/santos/fundo-jose.jpg')", html)
+        self.assertIn("Ao fundo: São José com o Menino (ilustração)", html)
+        self.assertIn('class="santo-credito">Caravaggio, São Jerônimo escrevendo (1606)<', html)
+
+    def test_tela_fora_das_areas_sem_pintura_de_fundo(self):
+        from django.contrib.auth.models import AnonymousUser
+
+        request = RequestFactory().get("/")
+        request.user = AnonymousUser()
+        html = render_to_string("core/base.html", {"santo": None}, request=request)
+        self.assertNotIn("--fundo-santo", html)
+        self.assertNotIn("Ao fundo:", html)
+
+    def test_login_nao_tem_pintura_do_menu(self):
+        html = self.client.get(reverse("acesso:login")).content.decode()
+        self.assertNotIn("--fundo-santo", html)
+        self.assertNotIn("santo-credito", html)
+
     def test_pagina_logada_tem_ajuda_de_atalhos_e_confirmacao(self):
         usuario = Usuario.objects.create_user(username="coord", password=SENHA, perfil=Usuario.Perfil.COORDENADOR)
         self.client.force_login(usuario)

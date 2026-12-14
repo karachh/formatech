@@ -37,7 +37,7 @@ Regras de qualidade da escala são conselho, nunca lei: o sistema avisa (ex.: "f
 
 ## Brand Commitments
 
-Nome: FORMATECH, sem logo. Identidade visual: tema "Mapa do Retiro", com claro/escuro, fontes Gabarito e Atkinson Hyperlegible Next; paleta e papel de cada cor em `core/static/core/formatech.css`.
+Nome: FORMATECH, sem logo. Identidade visual: tema "Couro e ouro" (mundo sacro: couro, ouro de folha e vinho, com a pintura de um santo no cabeçalho de cada área), escuro por padrão e claro no botão, fontes Young Serif, Source Sans 3 e Cinzel Decorative (só na marca); paleta e papel de cada cor em `core/static/core/formatech.css`, regras em `DESIGN.md`.
 
 ## Evidence on Hand
 

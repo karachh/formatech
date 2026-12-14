@@ -108,6 +108,10 @@ Substitui o `<p class="clareira">`. Há dois casos, cada um com seu texto:
 
 Parâmetros: `titulo` (obrigatório), `texto`, `icone` (id sem `i-`), `tipo` (`primeiro-uso` ou `filtro`), `acao_rotulo`, `acao_url` **ou** `acao_dialogo`.
 
+## Pinturas (`core/menu.py` + `base.html`)
+
+O topo de todas as telas é o mesmo: o *São Jerônimo escrevendo* de Caravaggio (`santos/jeronimo.jpg`, faixa 2:1). Cada área do menu tem, ao fundo do conteúdo, a sua pintura (`SANTOS`), sem repetir; a subtela usa a da área acesa, e o crédito sai no rodapé. Para acrescentar uma: só domínio público, com autor e ano no crédito; gere o `fundo-<nome>.jpg` com menos cor, luz e contraste (a pintura é fundo, não protagonista), ponha em `core/static/core/santos/` e a linha em `SANTOS`.
+
 ## Arrastar (`arrastar.js`)
 
 Arrastar é **reforço, nunca o único caminho**. Cada cartão já tem o seu jeito de mudar sem JS (um `<select>` com botão "Mover", ou a barra de lote). O script só liga quando a tela tem mouse (`pointer: fine`): no celular e em tela de toque ele não faz nada.

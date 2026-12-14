@@ -120,6 +120,12 @@ def inativar_perseverante(perseverante):
     return perseverante
 
 
+def ativar_perseverante(perseverante):
+    perseverante.ativo = True
+    perseverante.save()
+    return perseverante
+
+
 def excluir_perseverante(perseverante):
     perseverante.delete()
 

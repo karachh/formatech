@@ -22,24 +22,23 @@
         {% include "core/vazio.html" with titulo="Nenhuma turma cadastrada" texto="O coordenador ainda não abriu nenhuma turma." icone="ciclo" %}
       {% endif %}
     {% else %}
-    <form method="get" class="filtro" aria-label="Filtrar por responsável">
+    <form method="get" class="filtro" aria-label="Filtrar por responsável" data-filtro-auto>
       {% if ciclo %}<input type="hidden" name="ciclo" value="{{ ciclo.id }}">{% endif %}
       <div class="campo-filtro">
         <label for="responsavel">Responsável</label>
         <select name="responsavel" id="responsavel">
           <option value="todos"{% if responsavel != "sem" and responsavel != "meus" %} selected{% endif %}>Todos</option>
-          <option value="sem"{% if responsavel == "sem" %} selected{% endif %}>Sem responsável</option>
+          {% if user.perfil == "coordenador" %}<option value="sem"{% if responsavel == "sem" %} selected{% endif %}>Sem responsável</option>{% endif %}
           {% if tem_meus %}<option value="meus"{% if responsavel == "meus" %} selected{% endif %}>Só os meus</option>{% endif %}
         </select>
       </div>
       {% if request.GET.ordem %}<input type="hidden" name="ordem" value="{{ request.GET.ordem }}">{% endif %}
-      <button type="submit" class="clara">Filtrar</button>
+      <button data-filtro-botao type="submit" class="clara">Filtrar</button>
     </form>
 
     {% if ciclo %}
       {% if perseverantes %}
         {% if pode_editar %}
-          <p class="nota rente" id="lgpd">“Excluir a pedido” apaga o perseverante e as presenças dele (LGPD). Não pode ser desfeito.</p>
           <form method="post" data-lote>
             {% csrf_token %}
             <input type="hidden" name="next" value="{{ request.get_full_path }}">
@@ -58,8 +57,8 @@
                   <td>
                     <div class="acoes-linha">
                       <a href="{% url 'cadastros:editar_perseverante' participante.id %}">Editar<span class="so-leitor"> {{ participante.nome }}</span></a>
-                      {% if participante.ativo %}<button type="submit" class="clara pequeno" formaction="{% url 'cadastros:inativar_perseverante' participante.id %}">Inativar<span class="so-leitor"> {{ participante.nome }}</span></button>{% endif %}
-                      <button type="submit" class="perigo pequeno" formaction="{% url 'cadastros:excluir_perseverante' participante.id %}" aria-describedby="lgpd" data-confirmar="Excluir “{{ participante.nome }}” e as presenças dele? Não pode ser desfeito." data-confirmar-rotulo="Excluir">Excluir a pedido<span class="so-leitor"> {{ participante.nome }}</span></button>
+                      {% if participante.ativo %}<button type="submit" class="clara pequeno" formaction="{% url 'cadastros:inativar_perseverante' participante.id %}">Inativar<span class="so-leitor"> {{ participante.nome }}</span></button>{% else %}<button type="submit" class="clara pequeno" formaction="{% url 'cadastros:ativar_perseverante' participante.id %}">Ativar<span class="so-leitor"> {{ participante.nome }}</span></button>{% endif %}
+                      <button type="submit" class="perigo pequeno" formaction="{% url 'cadastros:excluir_perseverante' participante.id %}" data-confirmar="Excluir “{{ participante.nome }}” e as presenças dele? Não pode ser desfeito." data-confirmar-rotulo="Excluir">Excluir a pedido<span class="so-leitor"> {{ participante.nome }}</span></button>
                     </div>
                   </td>
                   {% endif %}

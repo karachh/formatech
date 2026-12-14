@@ -8,17 +8,17 @@
 {% block conteudo %}
 {% include "cadastros/_abas_perseverantes.html" with aba="frequencia" ciclo_id=ciclo_id responsavel=responsavel %}
 {% if ciclos %}
-<form method="get" class="filtro" aria-label="Filtrar por responsável">
+<form method="get" class="filtro" aria-label="Filtrar por responsável" data-filtro-auto>
   <input type="hidden" name="ciclo" value="{{ ciclo_id }}">
   <div class="campo-filtro">
     <label for="responsavel">Responsável</label>
     <select name="responsavel" id="responsavel">
       <option value="todos"{% if responsavel == "todos" %} selected{% endif %}>Todos</option>
-      <option value="sem"{% if responsavel == "sem" %} selected{% endif %}>Sem responsável</option>
+      {% if user.perfil == "coordenador" %}<option value="sem"{% if responsavel == "sem" %} selected{% endif %}>Sem responsável</option>{% endif %}
       {% if tem_meus %}<option value="meus"{% if responsavel == "meus" %} selected{% endif %}>Só os meus</option>{% endif %}
     </select>
   </div>
-  <button type="submit" class="clara">Ver</button>
+  <button data-filtro-botao type="submit" class="clara">Ver</button>
 </form>
 {% endif %}
 

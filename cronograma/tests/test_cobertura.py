@@ -123,16 +123,17 @@ class CoberturaTelaTests(TestCase):
         self.assertIn(f"ciclo={self.ciclo.pk}", cobertura["url"])
         self.assertNotContains(resposta, "Não alocados")
 
-    def test_lista_longa_recolhe_depois_do_oitavo_tema(self):
+    def test_lista_longa_mostra_todos_e_rola_por_dentro(self):
         for n in range(2, 11):
             Tema.objects.create(nome=f"Tema {n:02d}", tipo="apostila", rotulo="1")
         resposta = self.abrir()
         self.assertContains(resposta, "Não alocados (10)")
-        self.assertContains(resposta, "Mostrar mais 2")
-        self.assertContains(resposta, '<details class="mais-temas">', count=1)
+        self.assertContains(resposta, "Tema 10")
+        self.assertContains(resposta, "rola-dentro", count=1)
+        self.assertNotContains(resposta, "mais-temas")
 
-    def test_lista_curta_nao_recolhe(self):
-        self.assertNotContains(self.abrir(), "mais-temas")
+    def test_lista_curta_nao_rola(self):
+        self.assertNotContains(self.abrir(), "rola-dentro")
 
 
 class EnderecoAntigoDaCoberturaTests(TestCase):

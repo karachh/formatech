@@ -36,6 +36,10 @@ class FrequenciaResponsavelTests(TestCase):
         self.assertContains(todos, "Bia")
         self.assertContains(todos, "<td>João</td>", html=True)
 
+    def test_formador_nao_tem_a_opcao_sem_responsavel(self):
+        self.client.force_login(self.usuario)
+        self.assertNotContains(self.client.get(URL, {"ciclo": self.turma.pk}), 'value="sem"')
+
     def test_formador_sem_perseverantes_ve_a_tela_vazia_com_ver_todos(self):
         resp.remover_responsavel([self.ana.pk], HOJE)
         self.client.force_login(self.usuario)
@@ -46,7 +50,9 @@ class FrequenciaResponsavelTests(TestCase):
     def test_coordenador_abre_com_todos_e_filtra_sem_responsavel(self):
         coord = Usuario.objects.create_user(username="c", password="x", perfil=Usuario.Perfil.COORDENADOR)
         self.client.force_login(coord)
-        self.assertContains(self.client.get(URL, {"ciclo": self.turma.pk}), "Bia")
+        pagina = self.client.get(URL, {"ciclo": self.turma.pk})
+        self.assertContains(pagina, "Bia")
+        self.assertContains(pagina, 'value="sem"')
         sem = self.client.get(URL, {"ciclo": self.turma.pk, "responsavel": "sem"})
         self.assertContains(sem, "Caio")
         self.assertNotContains(sem, "Ana")

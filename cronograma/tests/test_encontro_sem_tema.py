@@ -40,7 +40,9 @@ class AgendarEncontroSemTemaTests(ComoCoordenador, ComCiclo, TestCase):
 
     def agendar(self, tema_id="", descricao=""):
         dados = {"data": "2027-03-06", "tema_id": tema_id, "formador_id": "", "descricao": descricao}
-        return self.client.post(URL, dados, follow=True)
+        self.client.post(URL, dados)
+        # Depois de agendar, a lista mostra a linha nova (o cronograma abre no calendário).
+        return self.client.get(URL, {"ciclo": self.ciclo.pk, "visao": "lista"})
 
     def test_sem_tema_aparece_no_cronograma_pela_descricao(self):
         resposta = self.agendar(descricao="Oração")
@@ -67,7 +69,7 @@ class AgendarEncontroSemTemaTests(ComoCoordenador, ComCiclo, TestCase):
         self.agendar(descricao="Dinâmica")
         formacao = Formacao.objects.get()
 
-        resposta = self.client.get(URL, {"ciclo": self.ciclo.pk})
+        resposta = self.client.get(URL, {"ciclo": self.ciclo.pk, "visao": "lista"})
 
         self.assertContains(resposta, reverse("presenca:lancar_presenca", args=[formacao.pk]))
 

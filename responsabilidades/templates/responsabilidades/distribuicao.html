@@ -14,10 +14,10 @@
   </div>
 
   <div class="crono-barra">
-    <form method="get" class="filtro" aria-label="Consultar por turma">
+    <form method="get" class="filtro" aria-label="Consultar por turma" data-filtro-auto>
       {{ filtro.as_p }}
       <input type="hidden" name="aba" value="{{ aba }}">
-      <button type="submit" class="clara">Filtrar</button>
+      <button data-filtro-botao type="submit" class="clara">Filtrar</button>
     </form>
     {% if dados %}
       <nav class="visoes" aria-label="Ver a distribuição por">

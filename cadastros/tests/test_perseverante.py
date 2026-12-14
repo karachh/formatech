@@ -86,6 +86,13 @@ class RepositorioPerseveranteTests(TestCase):
         self.assertFalse(self.ativo.ativo)
         self.assertTrue(Perseverante.objects.filter(pk=self.ativo.pk).exists())
 
+    def test_ativa_de_novo(self):
+        self.ativo.ativo = False
+        self.ativo.save()
+        repositories.ativar_perseverante(self.ativo)
+        self.ativo.refresh_from_db()
+        self.assertTrue(self.ativo.ativo)
+
     def test_exclui_apagando_o_registro(self):
         repositories.excluir_perseverante(self.ativo)
         self.assertFalse(Perseverante.objects.filter(nome="Ana").exists())
@@ -188,6 +195,30 @@ class ServicoPerseveranteTests(SimpleTestCase):
             services.inativar_perseverante(3)
 
         inativar.assert_not_called()
+
+    @mock.patch(
+        "cadastros.services.repositories.ativar_perseverante",
+        side_effect=lambda participante: setattr(participante, "ativo", True) or participante,
+    )
+    @mock.patch("cadastros.services.repositories.buscar_perseverante")
+    def test_ativa_quem_esta_inativo(self, buscar, ativar):
+        participante = Perseverante(pk=3, nome="Ana", ciclo_id=1, ativo=False)
+        buscar.return_value = participante
+
+        resultado = services.ativar_perseverante(3)
+
+        ativar.assert_called_once_with(participante)
+        self.assertTrue(resultado.ativo)
+
+    @mock.patch("cadastros.services.repositories.ativar_perseverante")
+    @mock.patch("cadastros.services.repositories.buscar_perseverante")
+    def test_nao_ativa_quem_ja_esta_ativo(self, buscar, ativar):
+        buscar.return_value = Perseverante(pk=3, nome="Ana", ciclo_id=1, ativo=True)
+
+        with self.assertRaisesMessage(ValidationError, "já está ativo"):
+            services.ativar_perseverante(3)
+
+        ativar.assert_not_called()
 
     @mock.patch("cadastros.services.repositories.excluir_perseverante")
     @mock.patch("cadastros.services.repositories.buscar_perseverante")
@@ -326,6 +357,70 @@ class TelaPerseverantesTests(ComoCoordenador, TestCase):
         participante.refresh_from_db()
         self.assertTrue(participante.ativo)
 
+    def test_ativar_post_devolve_o_perseverante_a_presenca(self):
+        participante = Perseverante.objects.create(nome="Ana", ciclo=self.ciclo, ativo=False)
+        url = reverse("cadastros:ativar_perseverante", args=[participante.pk])
+
+        resposta = self.client.post(url, follow=True)
+
+        self.assertRedirects(resposta, f"{URL}?ciclo={self.ciclo.pk}")
+        self.assertContains(resposta, "Perseverante “Ana” ativado.")
+        participante.refresh_from_db()
+        self.assertTrue(participante.ativo)
+        # A lista de presença é feita dos ativos da turma.
+        self.assertIn(participante, services.listar_perseverantes_ativos(self.ciclo.pk))
+
+    def test_ativar_pela_tela_de_editar_volta_para_ela(self):
+        participante = Perseverante.objects.create(nome="Ana", ciclo=self.ciclo, ativo=False)
+        editar = reverse("cadastros:editar_perseverante", args=[participante.pk])
+
+        resposta = self.client.post(reverse("cadastros:ativar_perseverante", args=[participante.pk]), {"next": editar})
+
+        self.assertRedirects(resposta, editar)
+
+    def test_ativar_quem_ja_esta_ativo_avisa_e_volta_para_a_lista(self):
+        participante = Perseverante.objects.create(nome="Ana", ciclo=self.ciclo)
+        url = reverse("cadastros:ativar_perseverante", args=[participante.pk])
+
+        resposta = self.client.post(url, follow=True)
+
+        self.assertRedirects(resposta, f"{URL}?ciclo={self.ciclo.pk}")
+        self.assertContains(resposta, "já está ativo")
+
+    def test_get_nao_ativa(self):
+        participante = Perseverante.objects.create(nome="Ana", ciclo=self.ciclo, ativo=False)
+        url = reverse("cadastros:ativar_perseverante", args=[participante.pk])
+
+        self.assertEqual(self.client.get(url).status_code, 405)
+        participante.refresh_from_db()
+        self.assertFalse(participante.ativo)
+
+    def test_ativar_perseverante_inexistente_da_404(self):
+        url = reverse("cadastros:ativar_perseverante", args=[999_999])
+        self.assertEqual(self.client.post(url).status_code, 404)
+
+    def test_botao_ativar_so_no_inativo(self):
+        ativo = Perseverante.objects.create(nome="Ana", ciclo=self.ciclo)
+        inativo = Perseverante.objects.create(nome="Bia", ciclo=self.ciclo, ativo=False)
+
+        lista = self.client.get(URL, {"ciclo": self.ciclo.pk})
+
+        self.assertContains(lista, reverse("cadastros:ativar_perseverante", args=[inativo.pk]))
+        self.assertNotContains(lista, reverse("cadastros:ativar_perseverante", args=[ativo.pk]))
+        edicao = self.client.get(reverse("cadastros:editar_perseverante", args=[inativo.pk]))
+        self.assertContains(edicao, reverse("cadastros:ativar_perseverante", args=[inativo.pk]))
+        edicao_ativo = self.client.get(reverse("cadastros:editar_perseverante", args=[ativo.pk]))
+        self.assertNotContains(edicao_ativo, reverse("cadastros:ativar_perseverante", args=[ativo.pk]))
+
+    def test_lista_sem_o_aviso_do_lgpd_e_com_o_botao_de_excluir(self):
+        Perseverante.objects.create(nome="Ana", ciclo=self.ciclo)
+
+        lista = self.client.get(URL, {"ciclo": self.ciclo.pk})
+
+        self.assertNotContains(lista, "apaga o perseverante e as presenças dele")
+        self.assertNotContains(lista, 'aria-describedby="lgpd"')
+        self.assertContains(lista, "Excluir a pedido")
+
     def test_exclusao_a_pedido_apaga_o_registro(self):
         participante = Perseverante.objects.create(nome="Ana Souza", ciclo=self.ciclo)
         url = reverse("cadastros:excluir_perseverante", args=[participante.pk])
@@ -373,6 +468,10 @@ class TelaPerseverantesTests(ComoCoordenador, TestCase):
         )
         self.assertEqual(
             self.client.post(reverse("cadastros:excluir_perseverante", args=[participante.pk])).status_code,
+            403,
+        )
+        self.assertEqual(
+            self.client.post(reverse("cadastros:ativar_perseverante", args=[participante.pk])).status_code,
             403,
         )
         self.assertTrue(Perseverante.objects.filter(pk=participante.pk).exists())

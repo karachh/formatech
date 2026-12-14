@@ -106,7 +106,7 @@ def cronograma(request):
 
     visao = request.GET.get("visao")
     if visao not in dict(VISOES):
-        visao = VISOES[0][0]
+        visao = "calendario"
     formacoes, ordem = ordenar(
         services.listar_formacoes_do_ciclo(ciclo) if ciclo else [], request.GET.get("ordem"), COLUNAS_CRONOGRAMA
     )
