@@ -31,7 +31,7 @@ Regras de qualidade da escala são conselho, nunca lei: o sistema avisa (ex.: "f
 ## Capabilities and Constraints
 
 - Dois perfis: coordenador (acesso completo) e formador (consulta).
-- Frentes e acompanhamento: o coordenador distribui por turma (frentes de cada formador e responsável de cada perseverante); o formador só consulta. Turma encerrada é só consulta. Distribuição incompleta é aviso, nunca bloqueio.
+- Responsabilidades: o coordenador define por turma as frentes e os ministérios (0 ou mais) de cada formador e o responsável de cada perseverante; o formador só consulta. Turma encerrada é só consulta. Responsabilidades incompletas são aviso, nunca bloqueio.
 - Termos do domínio em português: ciclo, perseverante, formador, tema, apostila, formação, escala, presença, cobertura, carga, frequência, frente, acompanhamento, responsável.
 - Nada calculável é armazenado (contagens são derivadas).
 

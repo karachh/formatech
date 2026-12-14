@@ -78,7 +78,7 @@ class AtalhosDoMenuTests(SimpleTestCase):
 
     def test_coordenador_tem_os_atalhos_das_telas_principais(self):
         teclas = dict(self._menu(Usuario.Perfil.COORDENADOR)["atalhos_ir"])
-        self.assertEqual(teclas, {"i": "Início", "c": "Cronograma", "p": "Perseverantes", "d": "Distribuição"})
+        self.assertEqual(teclas, {"i": "Início", "c": "Cronograma", "p": "Perseverantes", "r": "Responsabilidades"})
 
     def test_formador_vai_para_o_proprio_cronograma(self):
         contexto = self._menu(Usuario.Perfil.FORMADOR)
@@ -103,7 +103,7 @@ class AtalhosDoMenuTests(SimpleTestCase):
         rotulos = [i["rotulo"] for g in self._menu(Usuario.Perfil.COORDENADOR)["menu"] for i in g["itens"]]
         self.assertEqual(rotulos, [
             "Início", "Cronograma", "Turmas", "Perseverantes", "Formadores",
-            "Distribuição", "Temas", "Nomes para GP", "Usuários",
+            "Responsabilidades", "Temas", "Nomes para GP", "Usuários",
         ])
 
     def test_menu_do_formador_tem_quatro_telas(self):
@@ -141,7 +141,7 @@ class PinturaDeFundoTests(SimpleTestCase):
             (Usuario.Perfil.COORDENADOR, "cadastros:ciclos", "maria"),
             (Usuario.Perfil.COORDENADOR, "cadastros:perseverantes", "miguel"),
             (Usuario.Perfil.COORDENADOR, "cadastros:formadores", "jose"),
-            (Usuario.Perfil.COORDENADOR, "responsabilidades:distribuicao", "mateus"),
+            (Usuario.Perfil.COORDENADOR, "responsabilidades:responsabilidades", "mateus"),
             (Usuario.Perfil.COORDENADOR, "cadastros:temas", "sermao"),
             (Usuario.Perfil.COORDENADOR, "cadastros:indicados", "emaus"),
             (Usuario.Perfil.COORDENADOR, "acesso:usuarios", "prodigo"),

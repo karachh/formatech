@@ -1,0 +1,48 @@
+"""Deploy na Vercel: o pyproject.toml repete o requirements.txt, e o build.py só mexe no banco em produção."""
+import importlib.util
+import tomllib
+
+from django.conf import settings
+from django.test import SimpleTestCase
+
+RAIZ = settings.BASE_DIR
+
+
+def carregar_build():
+    spec = importlib.util.spec_from_file_location("build_vercel", RAIZ / "build.py")
+    modulo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modulo)
+    return modulo
+
+
+class DependenciasTests(SimpleTestCase):
+    def test_pyproject_e_requirements_tem_as_mesmas_dependencias(self):
+        requirements = [linha.strip() for linha in (RAIZ / "requirements.txt").read_text().splitlines() if linha.strip()]
+        pyproject = tomllib.loads((RAIZ / "pyproject.toml").read_text())
+        self.assertEqual(sorted(pyproject["project"]["dependencies"]), sorted(requirements))
+
+    def test_vercel_roda_o_build_py(self):
+        pyproject = tomllib.loads((RAIZ / "pyproject.toml").read_text())
+        self.assertEqual(pyproject["tool"]["vercel"]["scripts"]["build"], "python build.py")
+
+
+class BuildTests(SimpleTestCase):
+    def test_producao_migra_e_carrega_so_se_vazio(self):
+        self.assertEqual(
+            carregar_build().comandos({"VERCEL_ENV": "production"}),
+            [["migrate", "--noinput"], ["carregar_frentes", "--se-vazio"], ["carregar_ministerios", "--se-vazio"]],
+        )
+
+    def test_preview_e_local_nao_mexem_no_banco(self):
+        build = carregar_build()
+        for ambiente in ({"VERCEL_ENV": "preview"}, {"VERCEL_ENV": "development"}, {}):
+            with self.subTest(ambiente=ambiente):
+                self.assertEqual(build.comandos(ambiente), [])
+
+    def test_conexao_direta_aceita_o_nome_com_prefixo(self):
+        build = carregar_build()
+        self.assertEqual(build.conexao_direta({"FORMATECH_DATABASE_URL_UNPOOLED": "direta"}), "direta")
+        self.assertEqual(
+            build.conexao_direta({"DATABASE_URL_UNPOOLED": "a", "FORMATECH_DATABASE_URL_UNPOOLED": "b"}), "a"
+        )
+        self.assertIsNone(build.conexao_direta({"DATABASE_URL": "pooled"}))

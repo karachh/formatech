@@ -64,7 +64,7 @@ FRENTES_DOS_FORMADORES = [
 ]
 
 # Quantos perseverantes cada formador recebe no início da turma, na ordem de PERSEVERANTES
-# (depois, um passa do 2º para o 1º: veja a troca no fim de _distribuicao).
+# (depois, um passa do 2º para o 1º: veja a troca no fim de _responsabilidades).
 # Sobram 2 ativos sem responsável, de propósito (o último perseverante é o inativo).
 CARGA_DOS_FORMADORES = [3, 2, 2, 1, 1, 0]
 
@@ -138,7 +138,7 @@ class Command(BaseCommand):
         for nome, encontros, observacoes in INDICADOS:
             cadastros.cadastrar_indicado(nome, observacoes, **{campo: True for campo in encontros})
 
-        acompanhados = self._distribuicao(turma, hoje, formadores, perseverantes)
+        acompanhados = self._responsabilidades(turma, hoje, formadores, perseverantes)
 
         realizadas = sum(f.situacao == Formacao.Situacao.REALIZADA for f in formacoes)
         previstas = sum(f.situacao == Formacao.Situacao.PREVISTA for f in formacoes)
@@ -153,7 +153,7 @@ class Command(BaseCommand):
             f"{acompanhados} perseverantes com responsável, 2 sem",
         ]
 
-    def _distribuicao(self, turma, hoje, formadores, perseverantes):
+    def _responsabilidades(self, turma, hoje, formadores, perseverantes):
         frentes = {frente.nome: frente.pk for frente in responsabilidades.listar_frentes()}
         for formador, nomes in zip(formadores, FRENTES_DOS_FORMADORES):
             if nomes:

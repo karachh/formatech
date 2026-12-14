@@ -1,4 +1,4 @@
-"""Regras da distribuição sem banco (NFM001): objetos em memória."""
+"""Regras das responsabilidades sem banco (NFM001): objetos em memória."""
 from django.core.exceptions import ValidationError
 from django.test import SimpleTestCase
 
@@ -59,8 +59,8 @@ class ConferenciasTests(SimpleTestCase):
         self.assertEqual([regras.id_ou_nada(v) for v in (None, "", "7", 7)], [None, None, 7, 7])
 
     def test_planejar_frentes(self):
-        self.assertEqual(regras.planejar_frentes([1, 2], [2, 3]), ([3], [1]))
-        self.assertEqual(regras.planejar_frentes([1], [1]), ([], []))
+        self.assertEqual(regras.planejar_conjunto([1, 2], [2, 3]), ([3], [1]))
+        self.assertEqual(regras.planejar_conjunto([1], [1]), ([], []))
 
 
 class AvisosTests(SimpleTestCase):
@@ -77,7 +77,7 @@ class AvisosTests(SimpleTestCase):
 
     def avisos(self, frentes_por_formador, responsaveis, formadores=None):
         formadores = formadores or [self.marina, self.joao, self.lucas]
-        return regras.avisos_da_distribuicao(
+        return regras.avisos_das_responsabilidades(
             formadores, [self.ana, self.bia], [self.ruah, self.servos], frentes_por_formador, responsaveis
         )
 
@@ -106,13 +106,13 @@ class AvisosTests(SimpleTestCase):
         )
 
 
-class MontarDistribuicaoTests(SimpleTestCase):
+class MontarResponsabilidadesTests(SimpleTestCase):
     def test_linhas_carga_e_listas(self):
         marina, joao = Formador(pk=1, nome="Marina"), Formador(pk=2, nome="João")
         lucas, rafa = Formador(pk=3, nome="Lucas", ativo=False), Formador(pk=4, nome="Rafa", ativo=False)
         ana, bia, caio = Perseverante(pk=1, nome="Ana"), Perseverante(pk=2, nome="Bia"), Perseverante(pk=3, nome="Caio")
         ruah = Frente(pk=1, nome="Ruah")
-        dados = regras.montar_distribuicao(
+        dados = regras.montar_responsabilidades(
             Ciclo(situacao=Ciclo.Situacao.ENCERRADO),
             [marina, joao, lucas, rafa], [ana, bia, caio], [ruah], {1: [ruah]}, {1: marina, 2: lucas},
         )

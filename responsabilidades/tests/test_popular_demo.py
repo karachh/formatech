@@ -10,11 +10,11 @@ from responsabilidades.models import Frente
 
 
 @override_settings(DEBUG=True)
-class PopularDemoDistribuicaoTests(TestCase):
+class PopularDemoResponsabilidadesTests(TestCase):
     def setUp(self):
         call_command("popular_demo", "--senha", "Demo-teste-2026", stdout=StringIO())
         self.turma = Ciclo.objects.get()
-        self.dados = services.distribuicao_do_ciclo(self.turma.pk, self.turma.inicio)
+        self.dados = services.responsabilidades_do_ciclo(self.turma.pk, self.turma.inicio)
 
     def test_cria_as_cinco_frentes(self):
         self.assertEqual(Frente.objects.count(), 5)

@@ -126,15 +126,15 @@
       <p class="numero-grande">{{ relatorio.trocas }}</p>
     </section>
 
-    <section class="lobo placa distribuicao-turma" aria-labelledby="t-dist">
-      <h2 id="t-dist"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-equipe"/></svg></span>Distribuição da turma</h2>
+    <section class="lobo placa responsabilidades-turma" aria-labelledby="t-dist">
+      <h2 id="t-dist"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-equipe"/></svg></span>Responsabilidades da turma</h2>
       <h3>Frentes e formadores</h3>
-      {% if relatorio.distribuicao.frentes %}
+      {% if relatorio.responsabilidades.frentes %}
         <div class="tabela-rolo" tabindex="0" role="region" aria-labelledby="t-dist">
           <table>
             <thead><tr><th scope="col">Frente</th><th scope="col">Formadores</th></tr></thead>
             <tbody>
-              {% for linha in relatorio.distribuicao.frentes %}
+              {% for linha in relatorio.responsabilidades.frentes %}
                 <tr><td>{{ linha.frente.nome }}</td><td>{% for formador in linha.formadores %}{{ formador.nome }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="vazio">Nenhum formador</span>{% endfor %}</td></tr>
               {% endfor %}
             </tbody>

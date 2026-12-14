@@ -1,4 +1,4 @@
-"""Tela de distribuição do coordenador: perseverantes por formador e frentes por formador.
+"""Tela de responsabilidades do coordenador: perseverantes, frentes e ministérios de cada formador.
 
 As views só leem o pedido, chamam o serviço e devolvem o template. Quem decide é o serviço
 (responsabilidades.services): turma encerrada, formador inativo e outras recusas voltam como
@@ -18,10 +18,10 @@ from cadastros import services as cadastros
 from core import desfazer
 
 from . import services
-from .forms import FrenteForm, TurmaFiltroForm
-from .models import Frente
+from .forms import FrenteForm, MinisterioForm, TurmaFiltroForm
+from .models import Frente, Ministerio
 
-ABAS = (("perseverantes", "Perseverantes"), ("frentes", "Frentes"))
+ABAS = (("perseverantes", "Perseverantes"), ("frentes", "Frentes"), ("ministerios", "Ministérios"))
 SEM_RESPONSAVEL = "nenhum"
 
 
@@ -30,7 +30,7 @@ SEM_RESPONSAVEL = "nenhum"
 
 def _url(ciclo_id, aba="perseverantes", **extra):
     consulta = {"ciclo": ciclo_id, "aba": aba, **extra}
-    return f"{reverse('responsabilidades:distribuicao')}?{urlencode({k: v for k, v in consulta.items() if v})}"
+    return f"{reverse('responsabilidades:responsabilidades')}?{urlencode({k: v for k, v in consulta.items() if v})}"
 
 
 def _proximo(request, padrao):
@@ -56,7 +56,7 @@ def _nomes(perseverantes, limite=3):
     return " e ".join([", ".join(nomes[:-1]), nomes[-1]]) if len(nomes) > 1 else nomes[0]
 
 
-def _distribuicao_da_consulta(request):
+def _dados_da_consulta(request):
     """Filtro e dados da turma de ?ciclo=; sem ele (ou inválido), a turma de hoje, como no cronograma."""
     hoje = timezone.localdate()
     pedido = request.GET.copy()
@@ -66,19 +66,26 @@ def _distribuicao_da_consulta(request):
     filtro = TurmaFiltroForm(pedido, ciclos=cadastros.listar_ciclos())
     filtro.fields["ciclo"].widget.attrs["data-atalho"] = "busca"
     ciclo_id = filtro.cleaned_data["ciclo"] if filtro.is_valid() else None
-    return filtro, services.distribuicao_do_ciclo(ciclo_id or None, hoje)
+    return filtro, services.responsabilidades_do_ciclo(ciclo_id or None, hoje)
 
 
-def _renderizar(request, form_frente=None, aba=None):
-    filtro, dados = _distribuicao_da_consulta(request)
+def _renderizar(request, form_frente=None, form_ministerio=None, aba=None):
+    filtro, dados = _dados_da_consulta(request)
     aba = aba or request.GET.get("aba")
     aba = aba if aba in dict(ABAS) else "perseverantes"
     editar = request.GET.get("editar", "")
-    contexto = {"filtro": filtro, "dados": dados, "aba": aba, "form_frente": form_frente or FrenteForm()}
+    contexto = {
+        "filtro": filtro,
+        "dados": dados,
+        "aba": aba,
+        "form_frente": form_frente or FrenteForm(),
+        "form_ministerio": form_ministerio or MinisterioForm(),
+    }
     if dados is not None:
         ciclo_id = dados["ciclo"].pk
         ativos = [linha["formador"] for linha in dados["formadores"] if linha["formador"].ativo]
         por_frente = {item["frente"].pk: len(item["formadores"]) for item in dados["frentes"]}
+        por_ministerio = {item["ministerio"].pk: len(item["formadores"]) for item in dados["ministerios"]}
         marcadas = services.frentes_por_formador(ciclo_id)
         contexto.update(
             abas=[{"rotulo": r, "url": _url(ciclo_id, a), "atual": a == aba} for a, r in ABAS],
@@ -98,22 +105,40 @@ def _renderizar(request, form_frente=None, aba=None):
                 {"frente": f, "formadores": por_frente.get(f.pk) if f.ativa else None}
                 for f in services.listar_frentes(incluir_inativas=True)
             ],
+            linhas_ministerios=[
+                {
+                    "formador": linha["formador"],
+                    "celulas": [
+                        {"ministerio": item["ministerio"], "marcada": item["ministerio"] in linha["ministerios"]}
+                        for item in dados["ministerios"]
+                    ],
+                }
+                for linha in dados["formadores"]
+                if linha["formador"].ativo
+            ],
+            lista_ministerios=[
+                {"ministerio": m, "formadores": por_ministerio.get(m.pk) if m.ativo else None}
+                for m in services.listar_ministerios(incluir_inativos=True)
+            ],
             editar_id=int(editar) if editar.isdigit() else None,
             ciclo_id=ciclo_id,
         )
-    return render(request, "responsabilidades/distribuicao.html", contexto)
+    return render(request, "responsabilidades/responsabilidades.html", contexto)
 
 
-def _mudar_situacao(request, frente_id, servico, feito):
+def _mudar_situacao(request, registro_id, servico, feito, aba="frentes"):
+    """Inativar, reativar ou excluir uma frente ou um ministério e voltar para a aba dele."""
     try:
-        frente = servico(frente_id)
+        registro = servico(registro_id)
     except Frente.DoesNotExist:
         raise Http404("Frente não encontrada.")
+    except Ministerio.DoesNotExist:
+        raise Http404("Ministério não encontrado.")
     except ValidationError as erro:
         messages.error(request, " ".join(erro.messages))
     else:
-        messages.success(request, feito.format(frente.nome))
-    return redirect(_proximo(request, _url(request.POST.get("ciclo"), "frentes")))
+        messages.success(request, feito.format(registro.nome))
+    return redirect(_proximo(request, _url(request.POST.get("ciclo"), aba)))
 
 
 def _mudar_responsavel(request, ids, destino):
@@ -146,8 +171,14 @@ def _mudar_responsavel(request, ids, destino):
 
 
 @coordenador_required
-def distribuicao(request):
+def responsabilidades(request):
     return _renderizar(request)
+
+
+def endereco_antigo(request):
+    """Endereço antigo: a Distribuição virou Responsabilidades (o decorator de lá barra o formador)."""
+    consulta = request.GET.urlencode()
+    return redirect(f"{reverse('responsabilidades:responsabilidades')}{'?' + consulta if consulta else ''}")
 
 
 # ---------- Perseverantes ----------
@@ -166,7 +197,7 @@ def mover(request):
         messages.warning(request, "Escolha o responsável.")
     else:
         _mudar_responsavel(request, ids, destino)
-    return redirect(_proximo(request, reverse("responsabilidades:distribuicao")))
+    return redirect(_proximo(request, reverse("responsabilidades:responsabilidades")))
 
 
 @coordenador_required
@@ -179,12 +210,12 @@ def lote(request):
         messages.warning(request, "Para atribuir, escolha o formador em “Atribuir a”.")
     else:
         _mudar_responsavel(request, request.POST.getlist("ids"), request.POST.get("formador_lote"))
-    return redirect(_proximo(request, reverse("responsabilidades:distribuicao")))
+    return redirect(_proximo(request, reverse("responsabilidades:responsabilidades")))
 
 
 @coordenador_required
 @require_POST
-def desfazer_distribuicao(request):
+def desfazer_responsaveis(request):
     dados = desfazer.consumir(request, request.POST.get("token"))
     if dados is None:
         messages.warning(request, "Não dá mais para desfazer.")
@@ -195,7 +226,7 @@ def desfazer_distribuicao(request):
             messages.error(request, " ".join(erro.messages))
         else:
             messages.success(request, "Desfeito.")
-    return redirect(_proximo(request, reverse("responsabilidades:distribuicao")))
+    return redirect(_proximo(request, reverse("responsabilidades:responsabilidades")))
 
 
 # ---------- Frentes ----------
@@ -267,3 +298,82 @@ def reativar_frente(request, frente_id):
 @require_POST
 def excluir_frente(request, frente_id):
     return _mudar_situacao(request, frente_id, services.excluir_frente, "Frente “{}” excluída.")
+
+
+# ---------- Ministérios ----------
+
+
+@coordenador_required
+@require_POST
+def salvar_ministerios(request, formador_id):
+    """Grava a linha do formador: o conjunto marcado (0 ou mais) substitui o anterior."""
+    ciclo_id = request.POST.get("ciclo")
+    try:
+        ministerios = services.definir_ministerios_do_formador(
+            formador_id, ciclo_id, _ids(request.POST.getlist("ministerio_ids"))
+        )
+        nome = cadastros.buscar_formador(formador_id).nome
+    except ValidationError as erro:
+        messages.error(request, " ".join(erro.messages))
+    else:
+        messages.success(request, f"Ministérios de {nome} salvos ({len(ministerios)}).")
+    return redirect(_proximo(request, _url(ciclo_id, "ministerios")))
+
+
+@coordenador_required
+def cadastrar_ministerio(request):
+    form = MinisterioForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            ministerio = services.cadastrar_ministerio(**form.cleaned_data)
+        except ValidationError as erro:
+            form.add_error(None, erro)
+        else:
+            messages.success(request, f"Ministério “{ministerio.nome}” cadastrado.")
+            return redirect(_proximo(request, _url(request.POST.get("ciclo"), "ministerios")))
+    if request.method == "POST":
+        return _renderizar(request, form_ministerio=form, aba="ministerios")  # reabre o diálogo com os erros
+    return redirect(_url(request.GET.get("ciclo"), "ministerios"))
+
+
+@coordenador_required
+@require_POST
+def editar_ministerio(request, ministerio_id):
+    volta = _proximo(request, _url(request.POST.get("ciclo"), "ministerios"))
+    form = MinisterioForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, "O nome do ministério não pode ficar em branco.")
+        return redirect(volta)
+    try:
+        ministerio = services.editar_ministerio(ministerio_id, **form.cleaned_data)
+    except Ministerio.DoesNotExist:
+        raise Http404("Ministério não encontrado.")
+    except ValidationError as erro:
+        messages.error(request, " ".join(erro.messages))
+    else:
+        messages.success(request, f"Ministério “{ministerio.nome}” alterado.")
+    return redirect(volta)
+
+
+@coordenador_required
+@require_POST
+def inativar_ministerio(request, ministerio_id):
+    return _mudar_situacao(
+        request, ministerio_id, services.inativar_ministerio, "Ministério “{}” inativado.", "ministerios"
+    )
+
+
+@coordenador_required
+@require_POST
+def reativar_ministerio(request, ministerio_id):
+    return _mudar_situacao(
+        request, ministerio_id, services.reativar_ministerio, "Ministério “{}” reativado.", "ministerios"
+    )
+
+
+@coordenador_required
+@require_POST
+def excluir_ministerio(request, ministerio_id):
+    return _mudar_situacao(
+        request, ministerio_id, services.excluir_ministerio, "Ministério “{}” excluído.", "ministerios"
+    )

@@ -30,6 +30,6 @@ class TurmaEncerradaTests(ComTurma, TestCase):
         self.assertEqual(services.frentes_do_formador(self.marina.pk, self.turma.pk), [self.ruah])
         self.assertEqual(services.perseverantes_do_formador(self.marina.pk, self.turma.pk), [self.ana])
         self.assertEqual(len(services.historico_do_perseverante(self.ana.pk)), 1)
-        dados = services.distribuicao_do_ciclo(self.turma.pk, HOJE)
+        dados = services.responsabilidades_do_ciclo(self.turma.pk, HOJE)
         self.assertFalse(dados["editavel"])
         self.assertEqual(dados["sem_responsavel"], [self.bia, self.caio])

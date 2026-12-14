@@ -18,7 +18,7 @@ from relatorios import services
 from relatorios.exportacao import gerar_pdf, gerar_planilha
 
 
-DISTRIBUICAO_VAZIA = {"formadores": [], "sem_responsavel": [], "sem_frente": [], "frentes": []}
+RESPONSABILIDADES_VAZIAS = {"formadores": [], "sem_responsavel": [], "sem_frente": [], "frentes": []}
 
 
 class ConsolidacaoPuraTests(SimpleTestCase):
@@ -55,8 +55,8 @@ class ConsolidacaoPuraTests(SimpleTestCase):
             patch("relatorios.services.cadastros.listar_perseverantes", return_value=[pessoa]),
             patch("relatorios.services.presenca.frequencia_do_perseverante", return_value=contagem),
             patch(
-                "relatorios.services.responsabilidades.distribuicao_do_ciclo",
-                return_value=DISTRIBUICAO_VAZIA,
+                "relatorios.services.responsabilidades.responsabilidades_do_ciclo",
+                return_value=RESPONSABILIDADES_VAZIAS,
             ),
         ):
             relatorio = services.consolidar_relatorio("17")
@@ -65,7 +65,7 @@ class ConsolidacaoPuraTests(SimpleTestCase):
         self.assertEqual(relatorio["canceladas"], [cancelada])
         self.assertEqual(relatorio["total_temas"], 3)
         self.assertEqual(relatorio["trocas"], 2)
-        self.assertEqual(relatorio["distribuicao"], DISTRIBUICAO_VAZIA)
+        self.assertEqual(relatorio["responsabilidades"], RESPONSABILIDADES_VAZIAS)
         self.assertEqual(relatorio["responsaveis"], [])
         self.assertEqual(relatorio["frequencias"], [(pessoa, contagem)])
         self.assertEqual(
@@ -112,7 +112,7 @@ class ExportacaoPuraTests(SimpleTestCase):
                 "ausente": 0,
                 "justificado": 0,
             },
-            "distribuicao": {"frentes": [{"frente": SimpleNamespace(nome="Ruah"), "formadores": [formador]}]},
+            "responsabilidades": {"frentes": [{"frente": SimpleNamespace(nome="Ruah"), "formadores": [formador]}]},
             "responsaveis": [("Bia", "Ana"), ("Davi", "Sem responsável")],
         }
 

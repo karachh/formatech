@@ -31,8 +31,8 @@
     <p class="nota rente">{% if ciclo_atual %}Este formador ainda não tem frente nesta turma.{% else %}Não há turma em andamento.{% endif %}</p>
   {% endif %}
   {% if user.is_coordenador %}
-    {% url 'responsabilidades:distribuicao' as url_distribuicao %}
-    {% if url_distribuicao %}<p class="nota rente"><a href="{{ url_distribuicao }}">Mudar na Distribuição</a></p>{% endif %}
+    {% url 'responsabilidades:responsabilidades' as url_responsabilidades %}
+    {% if url_responsabilidades %}<p class="nota rente"><a href="{{ url_responsabilidades }}">Mudar em Responsabilidades</a></p>{% endif %}
   {% endif %}
 </section>
 {% endblock %}

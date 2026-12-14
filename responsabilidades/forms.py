@@ -14,3 +14,7 @@ class TurmaFiltroForm(forms.Form):
 class FrenteForm(forms.Form):
     nome = forms.CharField(max_length=100)
     descricao = forms.CharField(label="Descrição", max_length=200, required=False)
+
+
+class MinisterioForm(FrenteForm):
+    """Mesmos campos da frente: nome e descrição."""

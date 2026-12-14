@@ -7,7 +7,7 @@ Substitui a planilha, o papel e as mensagens de grupo na organização anual da 
 ## Funcionalidades
 
 - Cadastro de turmas, perseverantes, formadores e temas da apostila.
-- **Frentes e acompanhamento:** o coordenador define as frentes de cada formador e o responsável de cada perseverante, por turma, com histórico. Arrastar cartões é opcional; o seletor e o lote bastam. O formador consulta os dele. Distribuição incompleta gera aviso, não bloqueio.
+- **Responsabilidades:** o coordenador define as frentes e os ministérios de cada formador e o responsável de cada perseverante, por turma, com histórico. Arrastar cartões é opcional; o seletor e o lote bastam. O formador consulta os dele. Responsabilidades incompletas geram aviso, não bloqueio.
 - Cronograma da turma, com escala de formadores e **avisos que não bloqueiam** (ex.: formador que já ministrou aquele tema).
 - Troca de formador com histórico.
 - Avisos ao lado de cada nome antes de escalar e **Desfazer** depois de escalar, trocar, mudar situação ou distribuir.
@@ -28,7 +28,7 @@ Uma decisão orienta o sistema: **regras de qualidade da escala são conselho, n
 | Turmas | cadastro e, na turma encerrada, o relatório de fechamento |
 | Perseverantes | abas Lista e Frequência, com uma turma escolhida para as duas |
 | Formadores | abas Cadastro, Carga e Histórico de temas |
-| Distribuição | frentes de cada formador e responsável de cada perseverante |
+| Responsabilidades | abas Perseverantes, Frentes e Ministérios: responsável de cada perseverante e frentes e ministérios de cada formador |
 | Temas, Nomes para GP, Usuários | cadastros simples |
 
 O formador vê quatro: Início, Cronograma (com os temas que já ministrou), Perseverantes e Nomes para GP (consulta e adiciona; editar e excluir são do coordenador).
@@ -44,7 +44,7 @@ Monolito modular em camadas (view → serviço → repositório → modelo), com
 | `cadastros` | ciclos, perseverantes, formadores e temas |
 | `cronograma` | formações, escala, avisos, cobertura e carga |
 | `presenca` | presença em lote e frequência |
-| `responsabilidades` | frentes dos formadores e responsável de cada perseverante |
+| `responsabilidades` | frentes e ministérios dos formadores e responsável de cada perseverante |
 | `relatorios` | painel inicial e relatório de fechamento |
 
 **Stack:** Python 3.10+, Django 5.2, PostgreSQL 18 (Docker), openpyxl e ReportLab.
@@ -62,6 +62,7 @@ docker compose up -d              # sobe o PostgreSQL
 python manage.py migrate
 python manage.py carregar_temas   # opcional: temas da apostila
 python manage.py carregar_frentes # opcional: as 5 frentes iniciais
+python manage.py carregar_ministerios # opcional: os 7 ministérios iniciais
 python manage.py createsuperuser # no perfil, responda "coordenador"
 python manage.py runserver        # http://127.0.0.1:8000/
 ```
@@ -70,7 +71,7 @@ Só o primeiro usuário sai do `createsuperuser`. Os outros são criados pelo co
 
 ### Dados de demonstração
 
-Para explorar o sistema sem dados reais, o comando `popular_demo` preenche um banco **vazio** com uma turma fictícia: formadores, perseverantes, formações aos sábados (passadas e futuras), presenças lançadas e nomes para GP. Também carrega as frentes (`carregar_frentes`) e distribui frentes e perseverantes entre os formadores, para a tela de Distribuição ter o que mostrar. Ficam 9 perseverantes com responsável e 2 sem, 5 formadores com frentes e 1 sem, e uma troca de responsável para aparecer no histórico. As datas são relativas ao dia em que ele roda.
+Para explorar o sistema sem dados reais, o comando `popular_demo` preenche um banco **vazio** com uma turma fictícia: formadores, perseverantes, formações aos sábados (passadas e futuras), presenças lançadas e nomes para GP. Também carrega as frentes (`carregar_frentes`) e distribui frentes e perseverantes entre os formadores, para a tela de Responsabilidades ter o que mostrar. Ficam 9 perseverantes com responsável e 2 sem, 5 formadores com frentes e 1 sem, e uma troca de responsável para aparecer no histórico. As datas são relativas ao dia em que ele roda.
 
 ```bash
 # Um banco separado, só para a demonstração:
@@ -94,19 +95,17 @@ O site roda na **Vercel** e os dados ficam num PostgreSQL do **Neon**. A Vercel 
 1. **Projeto:** com o código no GitHub, em vercel.com faça **Add New → Project** e importe o repositório. A Vercel reconhece o Django pelo `manage.py`, usa o Python do `.python-version` e roda o `collectstatic` sozinha.
 2. **Banco:** no projeto, **Storage → Create Database → Neon** (região perto do projeto, ex.: Washington, D.C.). A integração cria a variável `DATABASE_URL` (conexão *pooled*, com `-pooler` no endereço) e também a `DATABASE_URL_UNPOOLED`.
 3. **Variáveis:** em **Settings → Environment Variables**, adicione `SECRET_KEY` (um texto longo e aleatório, ex.: `python -c "import secrets; print(secrets.token_urlsafe(50))"`). Não defina `DEBUG`: sem ela o site roda em modo produção. Depois faça **Redeploy**.
-4. **Migrações e temas:** a Vercel **não** roda `migrate`. Do seu computador, usando a conexão direta (`DATABASE_URL_UNPOOLED`, copiada do painel):
+4. **Migrações (automáticas):** a cada deploy de **produção**, o `build.py` (chamado pelo `[tool.vercel.scripts]` do `pyproject.toml`) roda o `migrate` pela conexão direta (`DATABASE_URL_UNPOOLED` ou `FORMATECH_DATABASE_URL_UNPOOLED`) e cria as frentes e os ministérios iniciais se ainda não houver nenhum. Se der erro, o build falha e o site fica na versão anterior. Deploy de preview não mexe no banco. Como a migração roda antes de o código novo entrar no ar, a versão antiga convive por alguns instantes com o banco novo: prefira migrações que só acrescentam (coluna nova, tabela nova).
+5. **Só na primeira vez,** do seu computador, com a conexão direta copiada do painel:
 
    ```bash
    # Windows (PowerShell): $env:DATABASE_URL="postgresql://..."
    export DATABASE_URL="postgresql://..."
-   python manage.py migrate
    python manage.py carregar_temas
-   python manage.py carregar_frentes  # opcional
-   python manage.py createsuperuser   # só na primeira vez; perfil: coordenador
+   python manage.py createsuperuser   # perfil: coordenador
+   unset DATABASE_URL
    ```
-
-   **Sempre que uma mudança de modelo for publicada, rode o `migrate` de novo** dessa forma, antes ou logo depois do deploy.
-5. Os formadores são criados pelo coordenador em **Cadastros → Usuários**. Mande para eles o endereço `https://<projeto>.vercel.app`.
+6. Os formadores são criados pelo coordenador em **Cadastros → Usuários**. Mande para eles o endereço `https://<projeto>.vercel.app`.
 
 Domínio próprio: adicione-o na Vercel e inclua nas variáveis `ALLOWED_HOSTS` (ex.: `formatech.com.br`) e `CSRF_TRUSTED_ORIGINS` (ex.: `https://formatech.com.br`).
 
