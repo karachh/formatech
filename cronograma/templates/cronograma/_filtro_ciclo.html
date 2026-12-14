@@ -1,4 +1,4 @@
-<form method="get" class="filtro" aria-label="Escolher a turma">
+<form method="get" class="filtro" aria-label="Escolher a turma" data-filtro-auto>
   <div class="campo-filtro">
     <label for="ciclo">Turma</label>
     <select name="ciclo" id="ciclo">
@@ -7,5 +7,5 @@
       {% endfor %}
     </select>
   </div>
-  <button type="submit" class="clara">Ver</button>
+  <button data-filtro-botao type="submit" class="clara">Ver</button>
 </form>

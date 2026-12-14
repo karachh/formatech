@@ -1,6 +1,7 @@
 {% extends "core/base.html" %}
 
 {% block titulo %}Fechamento da turma · FORMATECH{% endblock %}
+{% block voltar %}<a class="voltar" href="{% url 'cadastros:ciclos' %}"><svg class="i" aria-hidden="true"><use href="#i-voltar"/></svg>Voltar para Turmas</a>{% endblock %}
 {% block cabecalho %}Relatório de fechamento da turma{% endblock %}
 {% block sub %}<p class="sub">O balanço de uma turma encerrada: formações, cobertura da apostila, carga, trocas e frequência.</p>{% endblock %}
 
@@ -123,6 +124,40 @@
       {% endif %}
       <h3>Número de trocas de formador</h3>
       <p class="numero-grande">{{ relatorio.trocas }}</p>
+    </section>
+
+    <section class="lobo placa distribuicao-turma" aria-labelledby="t-dist">
+      <h2 id="t-dist"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-equipe"/></svg></span>Distribuição da turma</h2>
+      <h3>Frentes e formadores</h3>
+      {% if relatorio.distribuicao.frentes %}
+        <div class="tabela-rolo" tabindex="0" role="region" aria-labelledby="t-dist">
+          <table>
+            <thead><tr><th scope="col">Frente</th><th scope="col">Formadores</th></tr></thead>
+            <tbody>
+              {% for linha in relatorio.distribuicao.frentes %}
+                <tr><td>{{ linha.frente.nome }}</td><td>{% for formador in linha.formadores %}{{ formador.nome }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="vazio">Nenhum formador</span>{% endfor %}</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        {% include "core/vazio.html" with titulo="Nenhuma frente cadastrada" %}
+      {% endif %}
+      <h3>Perseverantes e responsáveis</h3>
+      {% if relatorio.responsaveis %}
+        <div class="tabela-rolo" tabindex="0" role="region" aria-labelledby="t-dist">
+          <table>
+            <thead><tr><th scope="col">Perseverante</th><th scope="col">Responsável</th></tr></thead>
+            <tbody>
+              {% for nome, responsavel in relatorio.responsaveis %}
+                <tr><td>{{ nome }}</td><td>{{ responsavel }}</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        {% include "core/vazio.html" with titulo="Nenhum perseverante ativo nesta turma" %}
+      {% endif %}
     </section>
 
     <section class="lobo lago meia costa-c" aria-labelledby="t-freq">

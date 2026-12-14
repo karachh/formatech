@@ -1,0 +1,2 @@
+{# Todos os temas; a lista longa rola por dentro em vez de virar um bloco gigante. #}
+<ul class="lista-temas {{ classe }}{% if temas|length > 8 %} rola-dentro{% endif %}">{% for tema in temas %}<li>{{ tema.nome }}</li>{% endfor %}</ul>

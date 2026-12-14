@@ -2,24 +2,50 @@
 
 Sistema web para organizar as formações do Ministério de Formação de um grupo de oração jovem da Renovação Carismática Católica (RCC).
 
-Substitui a planilha, o papel e as mensagens de grupo na organização anual da "Perseverança", a turma que segue uma trilha de formações para se tornar servo do ministério. O núcleo é a **alocação de formadores**: quem já ministrou quais temas, quantas formações cada um deu, quem está escalado em cada data e qual parte da apostila ainda não foi coberta no ciclo.
+Substitui a planilha, o papel e as mensagens de grupo na organização anual da "Perseverança", a turma que segue uma trilha de formações para se tornar servo do ministério. O núcleo é a **alocação de formadores**: quem já ministrou quais temas, quantas formações cada um deu, quem está escalado em cada data e qual parte da apostila ainda não foi coberta na turma.
 
 ## Funcionalidades
 
-- Cadastro de ciclos, perseverantes, formadores e temas da apostila.
-- Cronograma do ciclo, com escala de formadores e **avisos que não bloqueiam** (ex.: formador que já ministrou aquele tema).
+- Cadastro de turmas, perseverantes, formadores e temas da apostila.
+- **Frentes e acompanhamento:** o coordenador define as frentes de cada formador e o responsável de cada perseverante, por turma, com histórico. Arrastar cartões é opcional; o seletor e o lote bastam. O formador consulta os dele. Distribuição incompleta gera aviso, não bloqueio.
+- Cronograma da turma, com escala de formadores e **avisos que não bloqueiam** (ex.: formador que já ministrou aquele tema).
 - Troca de formador com histórico.
+- Avisos ao lado de cada nome antes de escalar e **Desfazer** depois de escalar, trocar, mudar situação ou distribuir.
 - Presença em lote, uma tela por encontro, marcando só as exceções.
-- Consultas: cobertura da apostila, histórico de temas por formador, carga por formador e frequência da turma.
-- Exportação do cronograma do mês em texto, para colar no grupo de mensagens.
-- Relatório de fechamento do ciclo em Excel e PDF.
-- Dois perfis: coordenador (acesso completo, inclusive criar e desativar usuários) e formador (consulta a própria escala).
+- Consultas: cobertura da apostila (visão do Cronograma), carga e histórico de temas (abas de Formadores) e frequência (aba de Perseverantes).
+- Exportação do cronograma do mês em texto, para colar no grupo de mensagens (botão no Cronograma).
+- Relatório de fechamento em Excel e PDF, aberto pela turma encerrada em Turmas.
+- Dois perfis: coordenador (acesso completo, inclusive criar e desativar usuários) e formador (consulta a própria escala, as frentes e os perseverantes dele).
 
 Uma decisão orienta o sistema: **regras de qualidade da escala são conselho, nunca lei**. O sistema avisa, mas a decisão final é sempre humana.
+
+### Telas
+
+| Coordenador | O que mora nela |
+|---|---|
+| Início | próxima formação, pendências, frequência, carga e calendário |
+| Cronograma | visões Lista, Calendário e Cobertura; agendar, escalar, trocar, presença e exportar o mês |
+| Turmas | cadastro e, na turma encerrada, o relatório de fechamento |
+| Perseverantes | abas Lista e Frequência, com uma turma escolhida para as duas |
+| Formadores | abas Cadastro, Carga e Histórico de temas |
+| Distribuição | frentes de cada formador e responsável de cada perseverante |
+| Temas, Nomes para GP, Usuários | cadastros simples |
+
+O formador vê três: Início, Cronograma (com os temas que já ministrou) e Perseverantes.
 
 ## Arquitetura
 
 Monolito modular em camadas (view → serviço → repositório → modelo), com páginas renderizadas no servidor. As restrições estruturais ficam no PostgreSQL (`CHECK`, `UNIQUE`, `EXCLUDE`). Padrões usados: Repository, Strategy (avisos de escala) e Template Method (exportações). Detalhes e regras de código em [AGENTS.md](AGENTS.md).
+
+| Módulo | Faz |
+|---|---|
+| `core` | base compartilhada: layout, menu, tema, componentes (arrastar, desfazer) |
+| `acesso` | login, perfis e usuários |
+| `cadastros` | ciclos, perseverantes, formadores e temas |
+| `cronograma` | formações, escala, avisos, cobertura e carga |
+| `presenca` | presença em lote e frequência |
+| `responsabilidades` | frentes dos formadores e responsável de cada perseverante |
+| `relatorios` | painel inicial e relatório de fechamento |
 
 **Stack:** Python 3.10+, Django 5.2, PostgreSQL 18 (Docker), openpyxl e ReportLab.
 
@@ -35,6 +61,7 @@ cp .env.example .env              # preencha DB_PASSWORD
 docker compose up -d              # sobe o PostgreSQL
 python manage.py migrate
 python manage.py carregar_temas   # opcional: temas da apostila
+python manage.py carregar_frentes # opcional: as 5 frentes iniciais
 python manage.py createsuperuser # no perfil, responda "coordenador"
 python manage.py runserver        # http://127.0.0.1:8000/
 ```
@@ -43,7 +70,7 @@ Só o primeiro usuário sai do `createsuperuser`. Os outros são criados pelo co
 
 ### Dados de demonstração
 
-Para explorar o sistema sem dados reais, o comando `popular_demo` preenche um banco **vazio** com uma turma fictícia: formadores, perseverantes, formações aos sábados (passadas e futuras), presenças lançadas e nomes para GP. As datas são relativas ao dia em que ele roda.
+Para explorar o sistema sem dados reais, o comando `popular_demo` preenche um banco **vazio** com uma turma fictícia: formadores, perseverantes, formações aos sábados (passadas e futuras), presenças lançadas e nomes para GP. Também carrega as frentes (`carregar_frentes`) e distribui frentes e perseverantes entre os formadores, para a tela de Distribuição ter o que mostrar. Ficam 9 perseverantes com responsável e 2 sem, 5 formadores com frentes e 1 sem, e uma troca de responsável para aparecer no histórico. As datas são relativas ao dia em que ele roda.
 
 ```bash
 # Um banco separado, só para a demonstração:
@@ -74,6 +101,7 @@ O site roda na **Vercel** e os dados ficam num PostgreSQL do **Neon**. A Vercel 
    export DATABASE_URL="postgresql://..."
    python manage.py migrate
    python manage.py carregar_temas
+   python manage.py carregar_frentes  # opcional
    python manage.py createsuperuser   # só na primeira vez; perfil: coordenador
    ```
 

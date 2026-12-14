@@ -1,5 +1,5 @@
 from django.core.exceptions import ValidationError
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
 from acesso.models import Usuario
@@ -56,10 +56,12 @@ class TelaTemasTests(ComoCoordenador, TestCase):
         self.assertRedirects(resposta, URL)
         self.assertContains(resposta, "Tema “Kerigma” cadastrado.")
         self.assertContains(resposta, "<td>Kerigma</td><td>Apostila</td><td>1</td>", html=True)
+        self.assertContains(resposta, '<span class="grupo-nome" id="t-grupo-1">Apostila 1</span>', html=True)
 
     def test_tema_opcional_aparece_como_opcional(self):
         resposta = self.postar(nome="Convidado", tipo="opcional", rotulo="")
         self.assertContains(resposta, "<td>Opcional</td>", html=True)
+        self.assertContains(resposta, ">Temas livres</span>")
 
     def test_nome_repetido_mostra_erro(self):
         self.postar()
@@ -75,6 +77,14 @@ class TelaTemasTests(ComoCoordenador, TestCase):
         tema.refresh_from_db()
         self.assertEqual(tema.tipo, "opcional")
 
+    def test_lista_vem_na_ordem_da_apostila(self):
+        services.cadastrar_tema("Convidado", "opcional")
+        services.cadastrar_tema("Batismo", "apostila", "2")
+        services.cadastrar_tema("Kerigma", "apostila", "1")
+        resposta = self.client.get(URL)
+        self.assertEqual([t.nome for t in resposta.context["temas"]], ["Kerigma", "Batismo", "Convidado"])
+        self.assertEqual(resposta.context["ordem_aplicada"], "rotulo")
+
     def test_tema_inexistente_da_404(self):
         self.assertEqual(self.client.get(reverse("cadastros:editar_tema", args=[999_999])).status_code, 404)
 
@@ -87,3 +97,24 @@ class PermissaoTemasTests(TestCase):
         formador = Usuario.objects.create_user(username="form", password="x", perfil=Usuario.Perfil.FORMADOR)
         self.client.force_login(formador)
         self.assertEqual(self.client.get(URL).status_code, 403)
+
+
+class AgruparTemasTests(SimpleTestCase):
+    def tema(self, nome, rotulo="", tipo=Tema.Tipo.APOSTILA):
+        return Tema(nome=nome, rotulo=rotulo, tipo=tipo)
+
+    def test_uma_apostila_por_rotulo_em_ordem_numerica_e_livres_no_fim(self):
+        temas = [self.tema("B", "10"), self.tema("Livre", tipo=Tema.Tipo.OPCIONAL), self.tema("A", "2"), self.tema("C", "2")]
+        grupos = services.agrupar_temas_por_apostila(temas)
+        self.assertEqual([titulo for titulo, _ in grupos], ["Apostila 2", "Apostila 10", "Temas livres"])
+        self.assertEqual([t.nome for t in grupos[0][1]], ["A", "C"])
+
+    def test_apostila_sem_rotulo_fica_depois_das_numeradas(self):
+        grupos = services.agrupar_temas_por_apostila([self.tema("Sem", ""), self.tema("Um", "1")])
+        self.assertEqual([titulo for titulo, _ in grupos], ["Apostila 1", "Apostila sem número"])
+
+    def test_sem_livres_nao_cria_o_grupo(self):
+        self.assertEqual([t for t, _ in services.agrupar_temas_por_apostila([self.tema("Um", "1")])], ["Apostila 1"])
+
+    def test_lista_vazia(self):
+        self.assertEqual(services.agrupar_temas_por_apostila([]), [])

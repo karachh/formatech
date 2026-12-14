@@ -18,6 +18,9 @@ from relatorios import services
 from relatorios.exportacao import gerar_pdf, gerar_planilha
 
 
+DISTRIBUICAO_VAZIA = {"formadores": [], "sem_responsavel": [], "sem_frente": [], "frentes": []}
+
+
 class ConsolidacaoPuraTests(SimpleTestCase):
     def test_consolida_dados_de_cada_servico_sem_acessar_orm(self):
         ciclo = SimpleNamespace(pk=17, situacao=Ciclo.Situacao.ENCERRADO)
@@ -51,6 +54,10 @@ class ConsolidacaoPuraTests(SimpleTestCase):
             ),
             patch("relatorios.services.cadastros.listar_perseverantes", return_value=[pessoa]),
             patch("relatorios.services.presenca.frequencia_do_perseverante", return_value=contagem),
+            patch(
+                "relatorios.services.responsabilidades.distribuicao_do_ciclo",
+                return_value=DISTRIBUICAO_VAZIA,
+            ),
         ):
             relatorio = services.consolidar_relatorio("17")
 
@@ -58,6 +65,8 @@ class ConsolidacaoPuraTests(SimpleTestCase):
         self.assertEqual(relatorio["canceladas"], [cancelada])
         self.assertEqual(relatorio["total_temas"], 3)
         self.assertEqual(relatorio["trocas"], 2)
+        self.assertEqual(relatorio["distribuicao"], DISTRIBUICAO_VAZIA)
+        self.assertEqual(relatorio["responsaveis"], [])
         self.assertEqual(relatorio["frequencias"], [(pessoa, contagem)])
         self.assertEqual(
             relatorio["totais_frequencia"],
@@ -103,6 +112,8 @@ class ExportacaoPuraTests(SimpleTestCase):
                 "ausente": 0,
                 "justificado": 0,
             },
+            "distribuicao": {"frentes": [{"frente": SimpleNamespace(nome="Ruah"), "formadores": [formador]}]},
+            "responsaveis": [("Bia", "Ana"), ("Davi", "Sem responsável")],
         }
 
     def test_planilha_abre_com_os_blocos_e_textos_como_texto(self):

@@ -53,7 +53,7 @@
           <p>Onde a turma está na apostila</p>
           <ol>
             {% for tema, situacao in painel.trilha %}
-              <li class="{{ situacao }}{% if proxima and proxima.tema_id == tema.pk %} agora{% endif %}" title="{{ tema.nome }}"><span aria-hidden="true">{{ forloop.counter }}</span><span class="so-leitor">{{ tema.nome }}: {% if situacao == 'realizados' %}realizado{% elif situacao == 'agendados' %}agendado{% else %}sem data{% endif %}</span></li>
+              <li class="{{ situacao }}{% if proxima and proxima.tema_id == tema.pk %} agora{% endif %}"><span aria-hidden="true" data-tema="{{ tema.nome }}">{{ forloop.counter }}</span><span class="so-leitor">{{ tema.nome }}: {% if situacao == 'realizados' %}realizado{% elif situacao == 'agendados' %}agendado{% else %}sem data{% endif %}</span></li>
             {% endfor %}
           </ol>
         </div>
@@ -76,14 +76,15 @@
 
     <section class="lobo placa pendencias costa-b" aria-labelledby="pend-t">
       <h2 id="pend-t"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-placa"/></svg></span>Pendências</h2>
-      {% if painel.listas_com_itens or painel.sem_presenca or painel.sem_formador %}
+      {% if painel.distribuicao_pendente or painel.sem_presenca or painel.sem_formador %}
         <ul class="pend">
-          {% for lista in painel.listas_com_itens %}
+          {% url 'responsabilidades:distribuicao' as url_dist %}
+          {% for item in painel.distribuicao_pendente %}
             <li>
               <span class="marco" aria-hidden="true"><svg class="i"><use href="#i-atencao"/></svg></span>
               <span class="tipo">Precisa de atenção</span>
-              <span class="oque"><span class="pend-conta">{{ lista.itens|length }}</span> {{ lista.titulo|lower }}</span>
-              <a class="capsula" href="{% url 'relatorios:listas' %}?ciclo={{ painel.ciclo.id }}#{{ lista.chave }}">Ver a lista de {{ lista.titulo|lower }} <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-seta"/></svg></span></a>
+              <span class="oque"><span class="pend-conta">{{ item.total }}</span> {{ item.texto }}</span>
+              {% if url_dist %}<a class="capsula" href="{{ url_dist }}?ciclo={{ painel.ciclo.id }}&amp;aba={{ item.aba }}">Distribuir: {{ item.texto }} <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-seta"/></svg></span></a>{% endif %}
             </li>
           {% endfor %}
           {% for formacao in painel.sem_presenca %}
@@ -104,13 +105,12 @@
           {% endfor %}
         </ul>
       {% else %}
-        {% include "core/vazio.html" with titulo="Nada pendente" texto="Toda formação prevista tem formador, toda realizada tem presença e nenhuma lista pede atenção." icone="ok" %}
+        {% include "core/vazio.html" with titulo="Nada pendente" texto="Toda formação prevista tem formador, toda realizada tem presença, e a distribuição está completa." icone="ok" %}
       {% endif %}
       <div class="rapidas">
         <h3>Também à mão</h3>
         <div class="acoes">
           <a class="capsula clara" href="{% url 'cronograma:exportar' %}">Exportação do mês <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-exportar"/></svg></span></a>
-          <a class="capsula clara" href="{% url 'relatorios:listas' %}">Todas as listas <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-atencao"/></svg></span></a>
           <a class="capsula clara" href="{% url 'relatorios:fechamento' %}">Relatório de fechamento <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-relatorio"/></svg></span></a>
         </div>
       </div>
@@ -154,10 +154,7 @@
 {% else %}
   {# Formador: só consulta #}
   {% if not painel.formador %}
-    <section class="lobo placa">
-      <h2><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-pessoa"/></svg></span>Seu login ainda não tem vínculo</h2>
-      <p class="resumo">Peça à coordenação para ligar seu usuário ao seu cadastro de formador. Enquanto isso, você já pode consultar o cronograma.</p>
-    </section>
+    {% include "core/vazio.html" with titulo="Seu login ainda não tem vínculo" texto="Peça à coordenação para ligar seu usuário ao seu cadastro de formador. Enquanto isso, você já pode consultar o cronograma." icone="pessoa" %}
   {% elif painel.ciclo %}
     <div class="grade">
       <section class="lobo tenda" aria-labelledby="minha-t">
@@ -173,7 +170,7 @@
       </section>
 
       <section class="lobo placa pendencias costa-b" aria-labelledby="trocas-t">
-        <h2 id="trocas-t"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-pessoa"/></svg></span>Trocas com você</h2>
+        <h2 id="trocas-t"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-pessoa"/></svg></span>Trocas de formação</h2>
         {% if painel.minhas_trocas %}
           <ul class="pend">
             {% for formacao, troca, entrou in painel.minhas_trocas %}
@@ -188,6 +185,38 @@
           {% include "core/vazio.html" with titulo="Nenhuma troca com você" texto="Quando a coordenação trocar o formador de uma data sua, ou passar uma data para você, ela aparece aqui." icone="ok" %}
         {% endif %}
       </section>
+
+      <section class="lobo lago frentes-do-formador costa-c" aria-labelledby="frentes-t">
+        <h2 id="frentes-t"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-equipe"/></svg></span>Minhas frentes</h2>
+        {% if painel.frentes %}
+          <ul class="frentes-lista">{% for frente in painel.frentes %}<li>{{ frente.nome }}</li>{% endfor %}</ul>
+        {% else %}
+          {% include "core/vazio.html" with titulo="Você ainda não tem frente nesta turma" texto="A coordenação define as frentes de cada formador por turma." icone="equipe" %}
+        {% endif %}
+      </section>
+
+      <section class="lobo lilas meus-perseverantes" aria-labelledby="meus-t">
+        <h2 id="meus-t"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-turma"/></svg></span>Meus perseverantes</h2>
+        {% if painel.meus_perseverantes %}
+          <div class="tabela-rolo" tabindex="0" role="region" aria-labelledby="meus-t">
+            <table>
+              <thead><tr><th scope="col">Perseverante</th><th scope="col">Frequência</th><th scope="col">Faltas seguidas</th></tr></thead>
+              <tbody>
+                {% for linha in painel.meus_perseverantes %}
+                  <tr>
+                    <td><a href="{% url 'presenca:frequencia' %}?ciclo={{ painel.ciclo.id }}">{{ linha.perseverante.nome }}</a></td>
+                    <td>{% if linha.percentual is not None %}{{ linha.percentual }}%{% else %}<span class="vazio">Sem presença lançada</span>{% endif %}</td>
+                    <td>{% if linha.faltas %}{{ linha.faltas }}{% else %}<span class="vazio">—</span>{% endif %}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          <p class="nota">Faltas seguidas aparecem a partir de {{ painel.minimo_de_faltas }}.</p>
+        {% else %}
+          {% include "core/vazio.html" with titulo="Você ainda não acompanha perseverantes" texto="Quando a coordenação distribuir os perseverantes, os seus aparecem aqui." icone="turma" %}
+        {% endif %}
+      </section>
     </div>
   {% else %}
     {% include "core/vazio.html" with titulo="Nenhuma turma em andamento hoje" texto="Suas datas aparecem aqui quando a coordenação abrir a turma do ano." icone="ciclo" %}
@@ -195,7 +224,7 @@
   {% include "acesso/_agenda.html" %}
   <div class="acoes depois">
     <a class="capsula" href="{% url 'cronograma:meu_cronograma' %}">Cronograma completo <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-seta"/></svg></span></a>
-    <a class="capsula clara" href="{% url 'cronograma:historico' %}">Temas que já ministrei <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-historico"/></svg></span></a>
+    <a class="capsula clara" href="{% url 'cronograma:meu_cronograma' %}#ministrados">Temas que já ministrei <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-historico"/></svg></span></a>
   </div>
 {% endif %}
 {% endblock %}

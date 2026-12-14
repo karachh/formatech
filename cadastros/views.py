@@ -10,6 +10,7 @@ from django.views.decorators.http import require_POST
 
 from acesso.decorators import coordenador_para_gravar, coordenador_required
 from core.ordenacao import ordenar
+from responsabilidades import services as responsabilidades
 
 from . import services
 from .forms import (
@@ -42,11 +43,15 @@ COLUNAS_FORMADORES = {
     "ff2": lambda formador: formador.ff2,
     "situacao": lambda formador: formador.ativo,
     "usuario": lambda formador: formador.usuario.username if formador.usuario else None,
+    "frentes": lambda formador: ", ".join(frente.nome for frente in formador.frentes_da_turma),
+    "carga": lambda formador: formador.carga,
 }
 COLUNAS_PERSEVERANTES = {
     "nome": lambda participante: participante.nome,
     "situacao": lambda participante: participante.ativo,
+    "responsavel": lambda participante: participante.responsavel.nome if participante.responsavel else None,
 }
+MAX_FRENTES_NA_LISTA = 3
 
 
 def _ordenada(request, itens, colunas, padrao=None):
@@ -191,11 +196,18 @@ def temas(request):
         else:
             messages.success(request, f"Tema “{tema}” cadastrado.")
             return redirect("cadastros:temas")
-    lista, ordem = _ordenada(request, services.listar_temas(), COLUNAS_TEMAS)
+    # Por padrão, na ordem da apostila; os opcionais (sem rótulo) vão para o fim.
+    lista, ordem = _ordenada(request, services.listar_temas(), COLUNAS_TEMAS, padrao="rotulo")
     return render(
         request,
         "cadastros/temas.html",
-        {"form": form, "temas": lista, "ordem_aplicada": ordem, "tipos": Tema.Tipo.choices},
+        {
+            "form": form,
+            "temas": lista,
+            "grupos": services.agrupar_temas_por_apostila(lista),
+            "ordem_aplicada": ordem,
+            "tipos": Tema.Tipo.choices,
+        },
     )
 
 
@@ -231,10 +243,57 @@ def formadores(request):
         else:
             messages.success(request, f"Formador “{formador}” cadastrado.")
             return redirect("cadastros:formadores")
+    lista, ordem = _ordenada(request, _formadores_com_responsabilidades(), COLUNAS_FORMADORES)
     return render(
         request,
         "cadastros/formadores.html",
-        dict(zip(("formadores", "ordem_aplicada"), _ordenada(request, services.listar_formadores(), COLUNAS_FORMADORES)), form=form),
+        {
+            "form": form,
+            "formadores": lista,
+            "ordem_aplicada": ordem,
+            "aviso_lote": _aviso_inativar_em_lote(lista),
+        },
+    )
+
+
+def _formadores_com_responsabilidades():
+    """Os formadores com as frentes e a carga da turma de hoje, em duas consultas (sem consulta por linha)."""
+    lista = list(services.listar_formadores())
+    hoje = timezone.localdate()
+    ciclo = services.buscar_ciclo_da_data(hoje)
+    frentes, carga = {}, {}
+    if ciclo:
+        frentes = responsabilidades.frentes_por_formador(ciclo.pk)
+        distribuicao = responsabilidades.distribuicao_do_ciclo(ciclo.pk, hoje)
+        carga = {linha["formador"].pk: linha["carga"] for linha in distribuicao["formadores"]}
+    for formador in lista:
+        formador.frentes_da_turma = frentes.get(formador.pk, [])
+        formador.frentes_visiveis = formador.frentes_da_turma[:MAX_FRENTES_NA_LISTA]
+        formador.frentes_a_mais = len(formador.frentes_da_turma) - len(formador.frentes_visiveis)
+        formador.carga = carga.get(formador.pk, 0)
+        formador.aviso_inativar = _aviso_inativar(formador)
+    return lista
+
+
+def _aviso_inativar(formador):
+    """RN010: aviso, nunca bloqueio. Texto do diálogo de confirmação (vazio se não há perseverantes)."""
+    if not formador.carga:
+        return ""
+    plural = formador.carga != 1
+    return (
+        f"{formador.nome} acompanha {_contagem(formador.carga, 'perseverante', 'perseverantes')}; "
+        f"{'eles ficam' if plural else 'ele fica'} sem responsável até você redistribuir."
+    )
+
+
+def _aviso_inativar_em_lote(formadores):
+    """O diálogo do lote não sabe quem está marcado, então cita todos os que têm perseverantes."""
+    com_carga = [f"{f.nome} ({f.carga})" for f in formadores if f.carga and f.ativo]
+    if not com_carga:
+        return ""
+    return (
+        f"Quem acompanha perseverantes: {', '.join(com_carga)}. Se estiver entre os selecionados, "
+        "esses perseverantes ficam sem responsável até você redistribuir."
     )
 
 
@@ -263,10 +322,12 @@ def editar_formador(request, formador_id):
         else:
             messages.success(request, f"Formador “{formador}” alterado.")
             return redirect(_proximo(request, reverse("cadastros:formadores")))
+    ciclo = services.buscar_ciclo_da_data(timezone.localdate())
+    frentes = responsabilidades.frentes_do_formador(formador.pk, ciclo.pk) if ciclo else []
     return render(
         request,
         "cadastros/editar_formador.html",
-        {"form": form, "formador": formador},
+        {"form": form, "formador": formador, "ciclo_atual": ciclo, "frentes": frentes},
     )
 
 
@@ -306,13 +367,12 @@ def perseverantes(request):
         if atual:
             dados["ciclo"] = atual.pk
     filtro = CicloFiltroForm(dados or None, ciclos=ciclos)
-    # A tecla "/" foca a escolha da turma (core/static/core/atalhos.js).
-    filtro.fields["ciclo"].widget.attrs["data-atalho"] = "busca"
     ciclo = None
     participantes = []
     if filtro.is_bound and filtro.is_valid() and filtro.cleaned_data["ciclo"]:
         ciclo = services.buscar_ciclo(filtro.cleaned_data["ciclo"])
         participantes = services.listar_perseverantes(ciclo.pk)
+    participantes, escolha, meu_formador = _com_responsavel(request, participantes, ciclo)
     participantes, ordem = _ordenada(request, participantes, COLUNAS_PERSEVERANTES)
 
     form = PerseveranteForm(
@@ -333,13 +393,32 @@ def perseverantes(request):
         "cadastros/perseverantes.html",
         {
             "form": form,
-            "filtro": filtro,
             "ciclos": ciclos,
             "ciclo": ciclo,
             "perseverantes": participantes,
             "ordem_aplicada": ordem,
+            "responsavel": escolha,
+            "tem_meus": meu_formador is not None,
+            "url_ver_todos": f"{_url_perseverantes(ciclo.pk)}&responsavel=todos" if ciclo else "",
         },
     )
+
+
+def _com_responsavel(request, participantes, ciclo):
+    """Põe `responsavel` em cada perseverante (uma consulta) e aplica o filtro ?responsavel=sem|meus."""
+    participantes = list(participantes)
+    responsaveis = responsabilidades.responsaveis_dos_perseverantes(ciclo.pk) if ciclo else {}
+    for participante in participantes:
+        participante.responsavel = responsaveis.get(participante.pk)
+    meu_formador = services.buscar_formador_do_usuario(request.user.pk)
+    escolha = request.GET.get("responsavel", "")
+    if escolha == "meus" and meu_formador is None:
+        escolha = ""
+    if escolha == "sem":
+        participantes = [p for p in participantes if p.responsavel is None]
+    elif escolha == "meus":
+        participantes = [p for p in participantes if p.responsavel == meu_formador]
+    return participantes, escolha, meu_formador
 
 
 @coordenador_required
@@ -365,7 +444,11 @@ def editar_perseverante(request, perseverante_id):
     return render(
         request,
         "cadastros/editar_perseverante.html",
-        {"form": form, "participante": participante},
+        {
+            "form": form,
+            "participante": participante,
+            "historico": responsabilidades.historico_do_perseverante(participante.pk),
+        },
     )
 
 
@@ -382,6 +465,22 @@ def inativar_perseverante(request, perseverante_id):
         messages.error(request, erro.message)
     else:
         messages.success(request, f"Perseverante “{participante}” inativado.")
+    return redirect(_proximo(request, _url_perseverantes(participante.ciclo_id)))
+
+
+@coordenador_required
+@require_POST
+def ativar_perseverante(request, perseverante_id):
+    try:
+        participante = services.buscar_perseverante(perseverante_id)
+    except Perseverante.DoesNotExist:
+        raise Http404("Perseverante não encontrado.")
+    try:
+        services.ativar_perseverante(perseverante_id)
+    except ValidationError as erro:
+        messages.error(request, erro.message)
+    else:
+        messages.success(request, f"Perseverante “{participante}” ativado.")
     return redirect(_proximo(request, _url_perseverantes(participante.ciclo_id)))
 
 

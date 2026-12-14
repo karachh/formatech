@@ -20,6 +20,7 @@ from cronograma import services as cronograma
 from cronograma.models import Formacao
 from presenca import services as presenca
 from presenca.models import Presenca
+from responsabilidades import services as responsabilidades
 
 LOGIN_FORMADOR = "formador.demo"
 
@@ -52,9 +53,25 @@ INDICADOS = [
     ("Fábio Nogueira", ("solis",), "Mudou de cidade recentemente."),
 ]
 
+# Frentes de cada formador, na ordem de FORMADORES. O último fica sem frente, de propósito.
+FRENTES_DOS_FORMADORES = [
+    ["Perseverança", "Formação integral"],
+    ["Formação de servos"],
+    ["Consagração à Nossa Senhora", "Perseverança"],
+    ["Ruah"],
+    ["Formação de servos", "Ruah"],
+    [],
+]
+
+# Quantos perseverantes cada formador recebe no início da turma, na ordem de PERSEVERANTES
+# (depois, um passa do 2º para o 1º: veja a troca no fim de _distribuicao).
+# Sobram 2 ativos sem responsável, de propósito (o último perseverante é o inativo).
+CARGA_DOS_FORMADORES = [3, 2, 2, 1, 1, 0]
+
 
 class Command(BaseCommand):
-    help = "Preenche um banco vazio com dados fictícios (turma, formadores, cronograma, presenças, nomes para GP)."
+    help = ("Preenche um banco vazio com dados fictícios "
+            "(turma, formadores, cronograma, presenças, nomes para GP, frentes e acompanhamento).")
 
     def add_arguments(self, parser):
         parser.add_argument(
@@ -85,6 +102,7 @@ class Command(BaseCommand):
         hoje = timezone.localdate()
 
         call_command("carregar_temas", stdout=self.stdout)
+        call_command("carregar_frentes", stdout=self.stdout)
         try:
             with transaction.atomic():
                 resumo = self._popular(hoje, senha, sorteio)
@@ -120,6 +138,8 @@ class Command(BaseCommand):
         for nome, encontros, observacoes in INDICADOS:
             cadastros.cadastrar_indicado(nome, observacoes, **{campo: True for campo in encontros})
 
+        acompanhados = self._distribuicao(turma, hoje, formadores, perseverantes)
+
         realizadas = sum(f.situacao == Formacao.Situacao.REALIZADA for f in formacoes)
         previstas = sum(f.situacao == Formacao.Situacao.PREVISTA for f in formacoes)
         return [
@@ -129,7 +149,26 @@ class Command(BaseCommand):
             f"{len(formacoes)} formações aos sábados: {realizadas} realizadas, {previstas} previstas, o resto cancelada",
             f"{presencas} presenças lançadas",
             f"{len(INDICADOS)} nomes para GP",
+            f"Frentes distribuídas entre {sum(bool(f) for f in FRENTES_DOS_FORMADORES)} formadores (1 sem frente); "
+            f"{acompanhados} perseverantes com responsável, 2 sem",
         ]
+
+    def _distribuicao(self, turma, hoje, formadores, perseverantes):
+        frentes = {frente.nome: frente.pk for frente in responsabilidades.listar_frentes()}
+        for formador, nomes in zip(formadores, FRENTES_DOS_FORMADORES):
+            if nomes:
+                responsabilidades.definir_frentes_do_formador(formador.pk, turma.pk, [frentes[n] for n in nomes])
+
+        ativos = [p for p in perseverantes if p.ativo]
+        inicio = 0
+        for formador, carga in zip(formadores, CARGA_DOS_FORMADORES):
+            if carga:
+                ids = [p.pk for p in ativos[inicio:inicio + carga]]
+                responsabilidades.atribuir_perseverantes(formador.pk, ids, turma.inicio)
+                inicio += carga
+        # Uma troca no meio da turma, para o histórico de acompanhamento ter o que mostrar (RN007).
+        responsabilidades.atribuir_perseverantes(formadores[0].pk, [ativos[3].pk], hoje - timedelta(days=60))
+        return inicio
 
     def _cronograma(self, turma, hoje, formadores, sorteio):
         temas = [tema for tema in cronograma.listar_temas() if tema.tipo == "apostila"]

@@ -11,6 +11,11 @@
     <div class="aviso afastado" role="note">
       <span class="seta" aria-hidden="true"><svg class="i"><use href="#i-placa"/></svg></span>
       <p>Este perseverante está inativo.<small>Ele não entra mais na lista de presença.</small></p>
+      <form method="post" action="{% url 'cadastros:ativar_perseverante' participante.id %}" class="aviso-acao">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button type="submit" class="clara pequeno">Ativar</button>
+      </form>
     </div>
   {% endif %}
   <form method="post" class="formulario">
@@ -21,5 +26,18 @@
       <a class="capsula clara" href="{% url 'cadastros:perseverantes' %}?ciclo={{ participante.ciclo_id }}">Cancelar</a>
     </div>
   </form>
+</section>
+
+<section class="lobo lago" aria-labelledby="t-historico">
+  <h2 id="t-historico"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-equipe"/></svg></span>Quem acompanhou</h2>
+  {% if historico %}
+    <ul class="lista-historico">
+      {% for acompanhamento in historico %}
+        <li><strong>{{ acompanhamento.formador.nome }}</strong>: de {{ acompanhamento.inicio|date:"d/m/Y" }} {% if acompanhamento.fim %}a {{ acompanhamento.fim|date:"d/m/Y" }}{% else %}até agora{% endif %}</li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="nota rente">Ainda sem responsável.</p>
+  {% endif %}
 </section>
 {% endblock %}

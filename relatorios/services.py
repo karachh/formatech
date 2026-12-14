@@ -1,10 +1,12 @@
 from django.core.exceptions import ValidationError
+from django.utils import timezone
 
 from cadastros import services as cadastros
 from cadastros.models import Ciclo
 from cronograma import services as cronograma
 from cronograma.models import Formacao
 from presenca import services as presenca
+from responsabilidades import services as responsabilidades
 
 
 def listar_ciclos():
@@ -19,7 +21,7 @@ def listar_ciclos_encerrados():
     ]
 
 
-def consolidar_relatorio(ciclo_id):
+def consolidar_relatorio(ciclo_id, hoje=None):
     try:
         ciclo = cadastros.buscar_ciclo(ciclo_id)
     except (Ciclo.DoesNotExist, TypeError, ValueError):
@@ -33,6 +35,7 @@ def consolidar_relatorio(ciclo_id):
     formadores = cronograma.carga_por_formador(ciclo)
 
     frequencias, totais_frequencia = presenca.frequencia_da_turma(cadastros.listar_perseverantes(ciclo.pk))
+    distribuicao = responsabilidades.distribuicao_do_ciclo(ciclo.pk, hoje or timezone.localdate())
 
     return {
         "ciclo": ciclo,
@@ -52,7 +55,20 @@ def consolidar_relatorio(ciclo_id):
         "trocas": cronograma.numero_de_trocas_do_ciclo(ciclo),
         "frequencias": frequencias,
         "totais_frequencia": totais_frequencia,
+        "distribuicao": distribuicao,
+        "responsaveis": linhas_de_responsaveis(distribuicao),
     }
+
+
+def linhas_de_responsaveis(distribuicao):
+    """[(nome do perseverante, nome do responsável ou "Sem responsável")], por nome. Sem banco (NFM001)."""
+    linhas = [
+        (perseverante.nome, linha["formador"].nome)
+        for linha in distribuicao["formadores"]
+        for perseverante in linha["perseverantes"]
+    ]
+    linhas += [(perseverante.nome, "Sem responsável") for perseverante in distribuicao["sem_responsavel"]]
+    return sorted(linhas, key=lambda linha: linha[0].lower())
 
 
 def painel_do_coordenador(hoje):
@@ -73,7 +89,7 @@ def painel_do_coordenador(hoje):
     carga = cronograma.carga_por_formador(ciclo)
     sem_formador = [f for f in previstas if f.formador_id is None]
     sem_presenca = presenca.formacoes_sem_presenca(realizadas)
-    listas = _montar_listas(formacoes, perseverantes, linhas_frequencia, carga, sem_presenca)
+    distribuicao = responsabilidades.distribuicao_do_ciclo(ciclo.pk, hoje)
     return {
         "ciclo": ciclo,
         "proxima": proxima,
@@ -81,11 +97,9 @@ def painel_do_coordenador(hoje):
         "avisos_proxima": cronograma.avisos_da_formacao(proxima) if proxima else [],
         "sem_formador": sem_formador,
         "sem_presenca": sem_presenca,
-        # "Precisa de atenção": só as listas com alguém. A de formações sem presença
-        # já aparece item a item (sem_presenca), então não entra de novo como contagem.
-        "listas_com_itens": [
-            lista for lista in listas if lista["itens"] and lista["chave"] != LISTA_SEM_PRESENCA
-        ],
+        "distribuicao_pendente": pendencias_da_distribuicao(
+            distribuicao["sem_responsavel"], distribuicao["sem_frente"]
+        ),
         "agenda": previstas[:6],
         "trilha": cronograma.trilha_da_apostila(ciclo),
         "carga": carga,
@@ -106,6 +120,10 @@ def painel_do_formador(usuario_id, hoje):
     formacoes = cronograma.listar_formacoes_do_ciclo(ciclo)
     previstas = [f for f in formacoes if f.situacao == Formacao.Situacao.PREVISTA and f.data >= hoje]
     minhas = cronograma.datas_do_formador(formador, previstas)
+    realizadas = [f for f in formacoes if f.situacao == Formacao.Situacao.REALIZADA]
+    meus = responsabilidades.perseverantes_do_formador(formador.pk, ciclo.pk)
+    linhas_frequencia, _ = presenca.frequencia_da_turma(meus)
+    faltas = {p.pk: total for p, total in presenca.faltas_seguidas_da_turma(meus, realizadas)}
     return {
         "formador": formador,
         "ciclo": ciclo,
@@ -113,6 +131,9 @@ def painel_do_formador(usuario_id, hoje):
         "minhas": minhas,
         "agenda": previstas[:6],
         "minhas_trocas": _trocas_do_formador(formador, previstas),
+        "minimo_de_faltas": presenca.MINIMO_DE_FALTAS_SEGUIDAS,
+        "frentes": responsabilidades.frentes_do_formador(formador.pk, ciclo.pk),
+        "meus_perseverantes": montar_meus_perseverantes(linhas_frequencia, faltas),
     }
 
 
@@ -129,82 +150,41 @@ def _trocas_do_formador(formador, formacoes):
     return trocas
 
 
-# ---------- Listas por regra (RN005/RN006: calculadas na hora, nada é guardado) ----------
+# ---------- Pendências da distribuição (RN010: só avisam) ----------
 
-LISTA_FALTAS_SEGUIDAS = "faltas-seguidas"
-LISTA_FREQUENCIA_BAIXA = "frequencia-baixa"
-LISTA_FORMADORES_SEM_FORMACAO = "formadores-sem-formacao"
-LISTA_SEM_PRESENCA = "sem-presenca"
+ABA_PERSEVERANTES = "perseverantes"
+ABA_FRENTES = "frentes"
 
 
-def ciclo_das_listas(ciclo_id, hoje):
-    """A turma escolhida; sem escolha, a de hoje; sem turma hoje, a mais recente (ou None).
+# Regras que recebem listas simples e rodam sem banco (NFM001).
 
-    Turma inexistente propaga Ciclo.DoesNotExist.
+
+def pendencias_da_distribuicao(sem_responsavel, sem_frente):
+    """[{chave, total, texto, aba}] do que falta distribuir; o que está zerado não entra (RN010)."""
+    candidatos = [
+        ("sem-responsavel", len(sem_responsavel), "perseverantes sem responsável", ABA_PERSEVERANTES),
+        ("sem-frente", len(sem_frente), "formadores sem frente", ABA_FRENTES),
+    ]
+    return [
+        {"chave": chave, "total": total, "texto": texto, "aba": aba}
+        for chave, total, texto, aba in candidatos
+        if total
+    ]
+
+
+def montar_meus_perseverantes(linhas_frequencia, faltas):
+    """[{perseverante, percentual, faltas}] do formador, por nome.
+
+    linhas_frequencia: [(perseverante, {situacao: total})]; faltas: {perseverante_id: faltas} só de quem
+    tem 2 ou mais seguidas (o resto fica None). percentual None: ainda sem presença lançada (RN006).
     """
-    if ciclo_id:
-        return cadastros.buscar_ciclo(ciclo_id)
-    ciclo = cadastros.buscar_ciclo_da_data(hoje)
-    if ciclo is None:
-        ciclos = cadastros.listar_ciclos()
-        ciclo = ciclos[0] if ciclos else None
-    return ciclo
-
-
-def listas_da_turma(ciclo):
-    """As quatro listas fixas da turma, na ordem em que a tela mostra."""
-    formacoes = cronograma.listar_formacoes_do_ciclo(ciclo)
-    realizadas = [f for f in formacoes if f.situacao == Formacao.Situacao.REALIZADA]
-    perseverantes = cadastros.listar_perseverantes_ativos(ciclo.pk)
-    linhas_frequencia, _ = presenca.frequencia_da_turma(perseverantes)
-    return _montar_listas(
-        formacoes,
-        perseverantes,
-        linhas_frequencia,
-        cronograma.carga_por_formador(ciclo),
-        presenca.formacoes_sem_presenca(realizadas),
-    )
-
-
-def _montar_listas(formacoes, perseverantes, linhas_frequencia, carga, sem_presenca):
-    realizadas = [f for f in formacoes if f.situacao == Formacao.Situacao.REALIZADA]
-    previstas = [f for f in formacoes if f.situacao == Formacao.Situacao.PREVISTA]
-    proxima_de = {}
-    for formacao in previstas:
-        if formacao.formador_id is not None:
-            proxima_de.setdefault(formacao.formador_id, formacao)
     return [
         {
-            "chave": LISTA_FALTAS_SEGUIDAS,
-            "titulo": "Faltas seguidas",
-            "regra": (
-                f"Perseverantes ativos com {presenca.MINIMO_DE_FALTAS_SEGUIDAS} ou mais faltas não "
-                "justificadas seguidas nas últimas formações realizadas; presença ou falta "
-                "justificada interrompem a sequência."
-            ),
-            "itens": presenca.faltas_seguidas_da_turma(perseverantes, realizadas),
-        },
-        {
-            "chave": LISTA_FREQUENCIA_BAIXA,
-            "titulo": "Frequência baixa",
-            "regra": (
-                f"Perseverantes ativos com menos de {presenca.FREQUENCIA_MINIMA}% de presença "
-                "entre as presenças já lançadas na turma."
-            ),
-            "itens": presenca.abaixo_da_frequencia(linhas_frequencia),
-        },
-        {
-            "chave": LISTA_FORMADORES_SEM_FORMACAO,
-            "titulo": "Formadores sem formação na turma",
-            "regra": "Formadores ativos que ainda não deram nenhuma formação realizada nesta turma.",
-            "itens": [(formador, proxima_de.get(formador.pk)) for formador, total in carga if total == 0],
-        },
-        {
-            "chave": LISTA_SEM_PRESENCA,
-            "titulo": "Formações sem presença",
-            "regra": "Formações já realizadas nesta turma que ainda não têm presença lançada.",
-            "itens": sem_presenca,
-        },
+            "perseverante": perseverante,
+            "percentual": presenca.percentual_de_presenca(contagem),
+            "faltas": faltas.get(perseverante.pk),
+        }
+        for perseverante, contagem in sorted(linhas_frequencia, key=lambda linha: linha[0].nome.lower())
     ]
 
 

@@ -9,18 +9,21 @@
 <section class="lobo lago costa-c" aria-labelledby="t-crono">
   <div class="cabeca">
     <h2 id="t-crono"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-mural"/></svg></span>{% if ciclo %}Cronograma de {{ ciclo.nome }}{% else %}Consultar por turma{% endif %}</h2>
-    <button type="button" class="botao-novo" data-atalho="novo" aria-keyshortcuts="N" commandfor="dlg-agendar" command="show-modal"><span class="chip"><svg class="i" aria-hidden="true"><use href="#i-mais"/></svg></span>Agendar formação<span class="dica-tecla" aria-hidden="true"><kbd>N</kbd></span></button>
+    <div class="cabeca-acoes">
+      <a class="capsula clara" href="{{ url_exportar }}">Exportar o mês <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-exportar"/></svg></span></a>
+      <button type="button" class="botao-novo" data-atalho="novo" aria-keyshortcuts="N" commandfor="dlg-agendar" command="show-modal"><span class="chip"><svg class="i" aria-hidden="true"><use href="#i-mais"/></svg></span>Agendar formação<span class="dica-tecla" aria-hidden="true"><kbd>N</kbd></span></button>
+    </div>
   </div>
 
   <div class="crono-barra">
-    <form method="get" class="filtro" aria-label="Consultar por turma">
+    <form method="get" class="filtro" aria-label="Consultar por turma" data-filtro-auto>
       {{ filtro.as_p }}
-      {% if visao != "lista" %}<input type="hidden" name="visao" value="{{ visao }}">{% endif %}
+      <input type="hidden" name="visao" value="{{ visao }}">
       {% if request.GET.ordem %}<input type="hidden" name="ordem" value="{{ request.GET.ordem }}">{% endif %}
-      <button type="submit" class="clara">Filtrar</button>
+      <button data-filtro-botao type="submit" class="clara">Filtrar</button>
     </form>
     {% if ciclo %}
-      {# Lista | Calendário (| Grade, no futuro): os mesmos dados de jeitos diferentes. #}
+      {# Lista | Calendário | Cobertura: a mesma turma de jeitos diferentes. #}
       <nav class="visoes" aria-label="Ver o cronograma como">
         {% for v in visoes %}<a href="{{ v.url }}"{% if v.atual %} aria-current="page"{% endif %}>{{ v.rotulo }}</a>{% endfor %}
       </nav>
@@ -34,7 +37,7 @@
       {% url 'cadastros:ciclos' as url_turmas %}
       {% include "core/vazio.html" with titulo="Escolha uma turma" texto="Ainda não há turma cadastrada. O cronograma é montado dentro de uma turma." acao_rotulo="Cadastrar turma" acao_url=url_turmas %}
     {% endif %}
-  {% else %}
+  {% elif visao != "cobertura" %}
     {% if formacoes %}
       {% include "cronograma/_buracos.html" %}
     {% else %}
@@ -125,6 +128,9 @@
     {% endif %}
   {% endif %}
 </section>
+
+{# A cobertura fica fora do bloco do cronograma: são três blocos lado a lado. #}
+{% if cobertura %}{% include "cronograma/_cobertura.html" %}{% endif %}
 
 {% if calendario %}{% include "cronograma/_cartoes_calendario.html" with cal=calendario %}{% endif %}
 

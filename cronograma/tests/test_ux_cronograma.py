@@ -1,4 +1,4 @@
-"""Faixa A do PLANO-UX: buracos da escala, visões, "+" do calendário, lote e edição na linha."""
+"""Buracos da escala, visões, "+" do calendário, lote e edição na linha."""
 from datetime import date
 from types import SimpleNamespace
 from unittest import mock
@@ -145,7 +145,9 @@ class BuracosDaTurmaTests(Cenario, TestCase):
     def test_cronograma_mostra_buracos_com_link_para_resolver(self):
         formacao = self.formacao(6, tema=self.kerigma)
         resposta = self.client.get(URL, {"ciclo": self.ciclo.pk})
-        self.assertContains(resposta, "A escala de Perseverança 2027 tem 1 buraco.")
+        self.assertContains(resposta, "Aviso: a escala de Perseverança 2027 tem 1 buraco.")
+        self.assertNotContains(resposta, "dá para publicar assim mesmo")
+        self.assertContains(resposta, '<details class="buracos">')  # recolhido: a setinha abre
         self.assertContains(resposta, reverse("cronograma:escalar_formador", args=[formacao.pk]))
         self.assertNotContains(resposta, "Escala completa")
 
@@ -160,7 +162,7 @@ class BuracosDaTurmaTests(Cenario, TestCase):
         self.formacao(13, tema=self.kerigma, formador=self.ana)
         resposta = self.client.get(reverse("cronograma:exportar"), {"mes": "2027-03"})
         conteudo = resposta.content.decode()
-        self.assertContains(resposta, "A escala de Perseverança 2027 tem 2 buracos.")
+        self.assertContains(resposta, "Aviso: a escala de Perseverança 2027 tem 2 buracos.")
         self.assertContains(resposta, "Copiar")  # RN001: aviso, não bloqueio.
         self.assertLess(conteudo.index("tem 2 buracos"), conteudo.index('id="texto"'))
 
@@ -171,10 +173,15 @@ class BuracosDaTurmaTests(Cenario, TestCase):
 
 
 class VisoesTests(Cenario, TestCase):
-    def test_padrao_e_a_lista(self):
+    def test_padrao_e_o_calendario(self):
         self.formacao(6, tema=self.kerigma)
         resposta = self.client.get(URL, {"ciclo": self.ciclo.pk})
-        self.assertEqual(resposta.context["visao"], "lista")
+        self.assertEqual(resposta.context["visao"], "calendario")
+        self.assertNotContains(resposta, "data-lote")
+
+    def test_lista_continua_a_um_clique(self):
+        self.formacao(6, tema=self.kerigma)
+        resposta = self.client.get(URL, {"ciclo": self.ciclo.pk, "visao": "lista"})
         self.assertContains(resposta, "data-lote")
         self.assertNotContains(resposta, 'class="cal')
 
@@ -186,9 +193,9 @@ class VisoesTests(Cenario, TestCase):
         self.assertContains(resposta, 'popovertarget="formacao-')
         self.assertNotContains(resposta, "data-lote")
 
-    def test_visao_desconhecida_cai_na_lista(self):
+    def test_visao_desconhecida_cai_no_calendario(self):
         resposta = self.client.get(URL, {"ciclo": self.ciclo.pk, "visao": "grade"})
-        self.assertEqual(resposta.context["visao"], "lista")
+        self.assertEqual(resposta.context["visao"], "calendario")
 
     def test_links_das_visoes_preservam_turma_e_ordem(self):
         resposta = self.client.get(URL, {"ciclo": self.ciclo.pk, "ordem": "-data"})
@@ -322,7 +329,7 @@ class SituacaoEmLoteTests(Cenario, TestCase):
         self.assertEqual(self.client.get(URL_LOTE).status_code, 405)
 
     def test_lista_tem_lote_e_nao_tem_mais_o_select_por_linha(self):
-        resposta = self.client.get(URL, {"ciclo": self.ciclo.pk})
+        resposta = self.client.get(URL, {"ciclo": self.ciclo.pk, "visao": "lista"})
         self.assertContains(resposta, f'formaction="{URL_LOTE}"', count=2)
         self.assertContains(resposta, 'data-confirmar=')
         self.assertNotContains(resposta, "Atualizar situação")
@@ -336,7 +343,7 @@ class EdicaoNaLinhaTests(Cenario, TestCase):
         self.volta = f"{URL}?ciclo={self.ciclo.pk}&visao=lista&ordem=-data"
 
     def test_lista_tem_a_linha_de_edicao_ligada_ao_form_de_fora(self):
-        resposta = self.client.get(URL, {"ciclo": self.ciclo.pk})
+        resposta = self.client.get(URL, {"ciclo": self.ciclo.pk, "visao": "lista"})
         self.assertContains(resposta, "data-linha-form")
         self.assertContains(resposta, f'<form id="f-linha-{self.f.pk}" method="post" action="{self.url}" hidden>')
         self.assertContains(resposta, f'form="f-linha-{self.f.pk}"')
@@ -378,6 +385,41 @@ class TelasVaziasTests(Cenario, TestCase):
 
     def test_cobertura_carga_e_historico_usam_a_tela_vazia(self):
         Ciclo.objects.all().delete()
-        for nome in ("cobertura", "carga", "historico"):
-            with self.subTest(nome):
-                self.assertContains(self.client.get(reverse(f"cronograma:{nome}")), "vazio-tela")
+        for url in (f"{URL}?visao=cobertura", reverse("cronograma:carga"), reverse("cronograma:historico")):
+            with self.subTest(url):
+                self.assertContains(self.client.get(url), "vazio-tela")
+
+
+class BotaoExportarTests(Cenario, TestCase):
+    URL_EXPORTAR = reverse("cronograma:exportar")
+
+    def test_cronograma_leva_o_mes_do_calendario(self):
+        resposta = self.client.get(URL, {"ciclo": self.ciclo.pk, "visao": "calendario", "mes": "2027-05"})
+        self.assertContains(resposta, f'href="{self.URL_EXPORTAR}?mes=2027-05">Exportar o mês')
+
+    def test_na_lista_leva_o_mes_em_que_o_calendario_abriria(self):
+        # Turma fora de andamento: o calendário abriria no primeiro mês dela.
+        antiga = Ciclo.objects.create(nome="Antiga", inicio=date(2001, 3, 1), fim=date(2001, 12, 31))
+        resposta = self.client.get(URL, {"ciclo": antiga.pk})
+        self.assertContains(resposta, f'href="{self.URL_EXPORTAR}?mes=2001-03">Exportar o mês')
+
+    def test_sem_turma_vai_sem_mes(self):
+        Ciclo.objects.all().delete()
+        self.assertContains(self.client.get(URL), f'href="{self.URL_EXPORTAR}">Exportar o mês')
+
+    def test_exportacao_volta_ao_cronograma_da_turma(self):
+        resposta = self.client.get(self.URL_EXPORTAR, {"mes": "2027-03"})
+        self.assertContains(resposta, f'href="{URL}?ciclo={self.ciclo.pk}"')
+        self.assertContains(resposta, "Voltar ao cronograma")
+
+    def test_exportacao_sem_turma_volta_ao_cronograma(self):
+        resposta = self.client.get(self.URL_EXPORTAR, {"mes": "2001-03"})
+        self.assertContains(resposta, f'<a class="voltar" href="{URL}">')
+
+
+class FiltroAutomaticoTests(Cenario, TestCase):
+    def test_turma_filtra_sozinha_e_o_botao_fica_para_quem_nao_tem_js(self):
+        html = self.client.get(URL, {"ciclo": self.ciclo.pk}).content.decode()
+        self.assertIn('<form method="get" class="filtro" aria-label="Consultar por turma" data-filtro-auto>', html)
+        self.assertIn("data-filtro-botao", html)
+        self.assertIn("core/filtro.js", html)

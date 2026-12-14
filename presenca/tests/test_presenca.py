@@ -148,7 +148,7 @@ class TelaPresencaTests(ComoCoordenador, ComTurma, TestCase):
         self.assertFalse(Presenca.objects.exists())
 
     def test_cronograma_oferece_o_link_de_presenca(self):
-        resposta = self.client.get(reverse("cronograma:cronograma"), {"ciclo": self.ciclo.pk})
+        resposta = self.client.get(reverse("cronograma:cronograma"), {"ciclo": self.ciclo.pk, "visao": "lista"})
         self.assertContains(resposta, self.url)
 
     def test_formacao_inexistente_da_404(self):

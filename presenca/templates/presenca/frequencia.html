@@ -6,8 +6,20 @@
 {% block sub %}<p class="sub">Presenças de cada perseverante na turma.</p>{% endblock %}
 
 {% block conteudo %}
+{% include "cadastros/_abas_perseverantes.html" with aba="frequencia" ciclo_id=ciclo_id responsavel=responsavel %}
 {% if ciclos %}
-  {% include "cronograma/_filtro_ciclo.html" with selecionado=ciclo_id %}
+<form method="get" class="filtro" aria-label="Filtrar por responsável" data-filtro-auto>
+  <input type="hidden" name="ciclo" value="{{ ciclo_id }}">
+  <div class="campo-filtro">
+    <label for="responsavel">Responsável</label>
+    <select name="responsavel" id="responsavel">
+      <option value="todos"{% if responsavel == "todos" %} selected{% endif %}>Todos</option>
+      {% if user.perfil == "coordenador" %}<option value="sem"{% if responsavel == "sem" %} selected{% endif %}>Sem responsável</option>{% endif %}
+      {% if tem_meus %}<option value="meus"{% if responsavel == "meus" %} selected{% endif %}>Só os meus</option>{% endif %}
+    </select>
+  </div>
+  <button data-filtro-botao type="submit" class="clara">Ver</button>
+</form>
 {% endif %}
 
 <section class="lobo lago costa-c" aria-labelledby="t-freq">
@@ -15,11 +27,11 @@
   {% if linhas %}
     <div class="tabela-rolo" tabindex="0" role="region" aria-labelledby="t-freq">
       <table>
-        <thead><tr>{% coluna "perseverante" "Perseverante" %}{% coluna "presente" "Presente" %}{% coluna "ausente" "Ausente" %}{% coluna "justificado" "Justificado" %}{% if user.perfil == "coordenador" %}<th scope="col"><span class="so-leitor">Ações</span></th>{% endif %}</tr></thead>
+        <thead><tr>{% coluna "perseverante" "Perseverante" %}{% coluna "responsavel" "Responsável" %}{% coluna "presente" "Presente" %}{% coluna "ausente" "Ausente" %}{% coluna "justificado" "Justificado" %}{% if user.perfil == "coordenador" %}<th scope="col"><span class="so-leitor">Ações</span></th>{% endif %}</tr></thead>
         <tbody>
-          {% for p, f in linhas %}
+          {% for p, f, resp in linhas %}
             <tr>
-              <td>{{ p.nome }}</td><td>{{ f.presente }}</td><td>{{ f.ausente }}</td><td>{{ f.justificado }}</td>
+              <td>{{ p.nome }}</td><td>{{ resp.nome|default:"—" }}</td><td>{{ f.presente }}</td><td>{{ f.ausente }}</td><td>{{ f.justificado }}</td>
               {% if user.perfil == "coordenador" %}
                 <td><div class="acoes-linha"><a href="{% url 'cadastros:editar_perseverante' p.id %}">Ver perseverante</a></div></td>
               {% endif %}
@@ -28,6 +40,8 @@
         </tbody>
       </table>
     </div>
+  {% elif total_turma and responsavel == "meus" %}
+    {% include "core/vazio.html" with tipo="filtro" titulo="Você ainda não tem perseverantes" acao_rotulo="Ver todos" acao_url=url_ver_todos %}
   {% elif not ciclos %}
     {% if user.perfil == "coordenador" %}
       {% url 'cadastros:ciclos' as url_ciclos %}

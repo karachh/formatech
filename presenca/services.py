@@ -46,6 +46,10 @@ def listar_ciclos():
     return cadastros.listar_ciclos()
 
 
+def buscar_ciclo_da_data(data):
+    return cadastros.buscar_ciclo_da_data(data)
+
+
 def listar_perseverantes_do_ciclo(ciclo_id):
     return cadastros.listar_perseverantes(ciclo_id)
 

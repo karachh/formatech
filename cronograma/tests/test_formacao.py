@@ -252,17 +252,18 @@ class TelaCronogramaTests(ComoCoordenador, ComDados, TestCase):
 
         self.assertRedirects(resposta, f"{URL}?ciclo={self.ciclo.pk}")
         self.assertContains(resposta, "Formação de 06/03/2027 agendada.")
-        self.assertEqual(resposta.context["formacoes"], [Formacao.objects.get()])
-        self.assertContains(resposta, "<td>06/03/2027</td>", html=True)
-        self.assertContains(resposta, "<td>Sagrada Tradição</td>", html=True)
-        self.assertContains(resposta, "<td>Ana</td>", html=True)
-        self.assertContains(resposta, '<span class="etq prevista">Prevista</span>', html=True)
+        lista = self.client.get(URL, {"ciclo": self.ciclo.pk, "visao": "lista"})
+        self.assertEqual(lista.context["formacoes"], [Formacao.objects.get()])
+        self.assertContains(lista, "<td>06/03/2027</td>", html=True)
+        self.assertContains(lista, "<td>Sagrada Tradição</td>", html=True)
+        self.assertContains(lista, "<td>Ana</td>", html=True)
+        self.assertContains(lista, '<span class="etq prevista">Prevista</span>', html=True)
 
     def test_cronograma_em_ordem_cronologica(self):
         depois = self.formacao(date(2027, 9, 4))
         antes = self.formacao(date(2027, 3, 6))
 
-        resposta = self.client.get(URL, {"ciclo": self.ciclo.pk})
+        resposta = self.client.get(URL, {"ciclo": self.ciclo.pk, "visao": "lista"})
 
         self.assertEqual(resposta.context["formacoes"], [antes, depois])
         conteudo = resposta.content.decode()
@@ -362,7 +363,8 @@ class TelaCronogramaTests(ComoCoordenador, ComDados, TestCase):
         resposta = self.client.post(url, {"formador_id": self.formador.pk}, follow=True)
 
         self.assertRedirects(resposta, f"{URL}?ciclo={self.ciclo.pk}")
-        self.assertContains(resposta, "<td>Ana</td>", html=True)
+        lista = self.client.get(URL, {"ciclo": self.ciclo.pk, "visao": "lista"})
+        self.assertContains(lista, "<td>Ana</td>", html=True)
         formacao.refresh_from_db()
         self.assertEqual(formacao.formador, self.formador)
 

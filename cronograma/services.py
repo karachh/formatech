@@ -7,7 +7,7 @@ from django.utils import timezone
 from cadastros import services as cadastros
 from cadastros.models import Formador, Tema
 
-from . import avisos, repositories
+from . import avisos, repositories, selos
 from .exportacao import ExportadorTexto
 from .models import Formacao
 
@@ -134,6 +134,15 @@ def avisos_da_formacao(formacao):
 def _avisos_da_escalacao(formacao, formador):
     historico = repositories.listar_historico_temas_por_formador(formador.pk)
     return avisos.verificar_avisos(formacao, formador, historico)
+
+
+def selos_do_seletor(formacao):
+    """Selos de cada formador ativo para esta formação, antes de escolher (RN001: só avisa)."""
+    formadores = listar_formadores_ativos()
+    ciclo = ciclo_da_formacao(formacao)
+    da_turma = listar_formacoes_do_ciclo(ciclo) if ciclo else [formacao]
+    historicos = repositories.listar_historicos_de_temas([f.pk for f in formadores])
+    return selos.montar_selos(formacao, formadores, da_turma, historicos)
 
 
 def alterar_situacao(formacao_id, situacao):

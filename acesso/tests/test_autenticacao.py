@@ -60,18 +60,14 @@ class AutenticacaoTests(TestCase):
     def test_menu_completo_para_coordenador(self):
         self.client.force_login(self.coordenador)
         resposta = self.client.get(reverse("acesso:home"))
-        for item in ("Cronograma", "Turmas", "Perseverantes", "Formadores", "Exportação"):
+        for item in ("Cronograma", "Turmas", "Perseverantes", "Formadores", "Distribuição"):
             self.assertContains(resposta, item)
 
     def test_menu_reduzido_para_formador(self):
         self.client.force_login(self.formador)
         resposta = self.client.get(reverse("acesso:home"))
-        self.assertContains(resposta, "Cronograma")
-        self.assertContains(resposta, "Temas que já ministrei")
-        for item in ("Turmas", "Perseverantes", "Frequência"):
-            self.assertContains(resposta, item)
-        for item in ("Formadores", "Exportação", "Nomes para GP"):
-            self.assertNotContains(resposta, item)
+        itens = [i["rotulo"] for g in resposta.context["menu"] for i in g["itens"]]
+        self.assertEqual(itens, ["Início", "Cronograma", "Perseverantes"])
 
     def test_formador_consulta_turmas_mas_nao_abre_nem_encerra(self):
         self.client.force_login(self.formador)

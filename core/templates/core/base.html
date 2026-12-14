@@ -5,17 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block titulo %}FORMATECH{% endblock %}</title>
   <script>
-    // Aplica o tema salvo antes da pintura, para a tela não piscar no claro.
-    try { if (localStorage.getItem("formatech-tema") === "escuro") document.documentElement.dataset.tema = "escuro"; } catch (e) {}
+    // O escuro é o padrão; aplica antes da pintura para a tela não piscar. Só quem escolheu o claro fica no claro.
+    try { if (localStorage.getItem("formatech-tema") !== "claro") document.documentElement.dataset.tema = "escuro"; }
+    catch (e) { document.documentElement.dataset.tema = "escuro"; }
   </script>
-  <link rel="preload" href="{% static 'core/fontes/atkinson-hyperlegible-next.woff2' %}" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="{% static 'core/fontes/gabarito.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{% static 'core/fontes/source-sans-3.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{% static 'core/fontes/young-serif.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{% static 'core/formatech.css' %}">
   <script src="{% static 'core/tema.js' %}" defer></script>
   <script src="{% static 'core/dialogo.js' %}" defer></script>
   <script src="{% static 'core/atalhos.js' %}" defer></script>
   <script src="{% static 'core/lote.js' %}" defer></script>
   <script src="{% static 'core/linha.js' %}" defer></script>
+  <script src="{% static 'core/arrastar.js' %}" defer></script>
+  <script src="{% static 'core/filtro.js' %}" defer></script>
 </head>
 <body>
 {% include "core/icones.html" %}
@@ -75,22 +78,28 @@
   </nav>
 
   <main>
-    <div class="conteudo" id="conteudo" tabindex="-1">
-      {% block voltar %}{% endblock %}
-      <header class="topo">
-        <div>
-          <h1>{% block cabecalho %}{% endblock %}</h1>
-          {% block sub %}{% endblock %}
+    <header class="cab" id="conteudo" tabindex="-1">
+      <div class="cab-in">
+        {% block voltar %}{% endblock %}
+        <div class="topo">
+          <div>
+            <h1>{% block cabecalho %}{% endblock %}</h1>
+            {% block sub %}{% endblock %}
+          </div>
+          {% block topo_meta %}{% endblock %}
         </div>
-        {% block topo_meta %}{% endblock %}
-      </header>
+      </div>
+      <p class="santo-credito">Caravaggio, São Jerônimo escrevendo (1606)</p>
+    </header>
+    <div class="conteudo"{% if santo %} style="--fundo-santo: url('{% static santo.imagem %}')"{% endif %}>
 
       {% if messages %}
         <ul class="recados" role="status">
           {% for mensagem in messages %}
-            <li class="recado{% if mensagem.tags == 'error' %} erro{% elif mensagem.tags == 'warning' %} aviso{% endif %}">
-              <span class="marco" aria-hidden="true"><svg class="i"><use href="#{% if mensagem.tags == 'error' %}i-atencao{% elif mensagem.tags == 'warning' %}i-placa{% else %}i-ok{% endif %}"/></svg></span>
+            <li class="recado{% if mensagem.level_tag == 'error' %} erro{% elif mensagem.level_tag == 'warning' %} aviso{% endif %}">
+              <span class="marco" aria-hidden="true"><svg class="i"><use href="#{% if mensagem.level_tag == 'error' %}i-atencao{% elif mensagem.level_tag == 'warning' %}i-placa{% else %}i-ok{% endif %}"/></svg></span>
               <p>{{ mensagem }}</p>
+              {% include "core/desfazer.html" %}
             </li>
           {% endfor %}
         </ul>
@@ -100,6 +109,7 @@
 
       <footer class="rodape">
         <span>FORMATECH · Ministério de Formação</span>
+        {% if santo %}<span>Ao fundo: {{ santo.credito }}</span>{% endif %}
       </footer>
     </div>
   </main>

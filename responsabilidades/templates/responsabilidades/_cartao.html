@@ -1,0 +1,20 @@
+{% comment %}
+Um perseverante no quadro. Recebe `p`, `origem` ("nenhum" ou o id do formador da coluna) e, se a coluna for de
+formador inativo, `inativo`. Sem JS e no toque: o select + "Mover" fazem o trabalho; arrastar.js é só reforço.
+{% endcomment %}
+<li class="quadro-cartao{% if dados.editavel %} cartao-arrastavel{% endif %}" id="perseverante-{{ p.id }}"{% if dados.editavel %} data-arrastavel data-id="{{ p.id }}" data-origem="{{ origem }}"{% endif %}>
+  {% if dados.editavel %}
+    <span class="alca" aria-hidden="true"><svg class="i"><use href="#i-arrastar"/></svg></span>
+    <input type="checkbox" name="ids" value="{{ p.id }}" aria-label="Selecionar {{ p.nome }}">
+  {% endif %}
+  <span class="quadro-nome">{{ p.nome }}</span>
+  {% if dados.editavel %}
+    <select name="formador_{{ p.id }}" aria-label="Responsável por {{ p.nome }}">
+      <option value="nenhum"{% if origem == "nenhum" %} selected{% endif %}>Sem responsável</option>
+      {% for f in formadores_ativos %}<option value="{{ f.id }}"{% if f.id|stringformat:"s" == origem %} selected{% endif %}>{{ f.nome }}</option>{% endfor %}
+      {% if inativo %}<option value="{{ inativo.id }}" selected>{{ inativo.nome }} (inativo)</option>{% endif %}
+    </select>
+    {# name="mover" e não "ids": senão o botão leva junto todos os marcados do lote #}
+    <button type="submit" class="clara pequeno" name="mover" value="{{ p.id }}">Mover<span class="so-leitor"> {{ p.nome }}</span></button>
+  {% endif %}
+</li>

@@ -9,9 +9,9 @@
 {% if not formador %}
   {% include "core/vazio.html" with titulo="Seu usuário ainda não está vinculado a um formador" texto="Peça à coordenação para fazer o vínculo no cadastro de formadores." icone="pessoa" %}
 {% else %}
-  <form method="get" class="filtro">
+  <form method="get" class="filtro" data-filtro-auto>
     {{ filtro.as_p }}
-    <button type="submit" class="clara">Filtrar</button>
+    <button data-filtro-botao type="submit" class="clara">Filtrar</button>
   </form>
 
   {% if ciclo %}
@@ -32,7 +32,7 @@
       <section class="lobo lago col-8 costa-c" aria-labelledby="t-completo">
         <h2 id="t-completo"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-mural"/></svg></span>Cronograma completo</h2>
         {% if formacoes %}
-          <div class="tabela-rolo" tabindex="0" role="region" aria-labelledby="t-completo">
+          <div class="tabela-rolo rola-dentro" tabindex="0" role="region" aria-labelledby="t-completo">
             <table>
               <thead><tr>{% coluna "data" "Data" %}{% coluna "tema" "Tema" %}{% coluna "apostila" "Apostila" %}{% coluna "formador" "Formador" %}{% coluna "situacao" "Situação" %}</tr></thead>
               <tbody>
@@ -56,5 +56,24 @@
   {% else %}
     {% include "core/vazio.html" with tipo="filtro" titulo="Escolha uma turma" texto="Não há turma em andamento hoje. Escolha uma no filtro acima." %}
   {% endif %}
+
+  {# De todas as turmas, só as realizadas. Ordena por ?ordem2= para não mexer na tabela de cima. #}
+  <section class="lobo lilas depois" id="ministrados" aria-labelledby="t-ministrados">
+    <h2 id="t-ministrados"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-historico"/></svg></span>Temas que já ministrei</h2>
+    {% if ministrados %}
+      <div class="tabela-rolo" tabindex="0" role="region" aria-labelledby="t-ministrados">
+        <table>
+          <thead><tr>{% coluna "data" "Data" parametro="ordem2" %}{% coluna "tema" "Tema" parametro="ordem2" %}</tr></thead>
+          <tbody>
+            {% for formacao in ministrados %}
+              <tr><td>{{ formacao.data|date:"d/m/Y" }}</td><td>{{ formacao.tema.nome }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      {% include "core/vazio.html" with titulo="Você ainda não ministrou temas em formações realizadas" texto="Os temas aparecem aqui depois que a formação é marcada como realizada." %}
+    {% endif %}
+  </section>
 {% endif %}
 {% endblock %}

@@ -1,4 +1,4 @@
-// Botão sol/lua: alterna o tema e guarda a escolha no navegador. O padrão é o claro.
+// Botão sol/lua: alterna o tema e guarda a escolha no navegador. O padrão é o escuro (base.html).
 (function () {
   var raiz = document.documentElement;
 

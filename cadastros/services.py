@@ -98,6 +98,27 @@ def listar_temas():
     return repositories.listar_temas()
 
 
+def agrupar_temas_por_apostila(temas):
+    """[(título, temas)]: uma entrada por apostila, pelo rótulo em ordem numérica, e os temas livres no fim.
+
+    A ordem dentro de cada grupo é a da lista recebida (a ordenação escolhida na tela).
+    """
+    apostilas, livres = {}, []
+    for tema in temas:
+        if tema.tipo == Tema.Tipo.OPCIONAL:
+            livres.append(tema)
+        else:
+            apostilas.setdefault(tema.rotulo.strip(), []).append(tema)
+
+    def chave(rotulo):
+        return (not rotulo.isdigit(), int(rotulo) if rotulo.isdigit() else 0, rotulo)
+
+    grupos = [(f"Apostila {rotulo}" if rotulo else "Apostila sem número", apostilas[rotulo]) for rotulo in sorted(apostilas, key=chave)]
+    if livres:
+        grupos.append(("Temas livres", livres))
+    return grupos
+
+
 def buscar_tema(tema_id):
     return repositories.buscar_tema(tema_id)
 
@@ -220,6 +241,14 @@ def inativar_perseverante(perseverante_id):
     if not perseverante.ativo:
         raise ValidationError(f"O perseverante “{perseverante}” já está inativo.")
     return repositories.inativar_perseverante(perseverante)
+
+
+def ativar_perseverante(perseverante_id):
+    """Desfaz a inativação: o perseverante volta à lista de presença."""
+    perseverante = repositories.buscar_perseverante(perseverante_id)
+    if perseverante.ativo:
+        raise ValidationError(f"O perseverante “{perseverante}” já está ativo.")
+    return repositories.ativar_perseverante(perseverante)
 
 
 def excluir_perseverante(perseverante_id):

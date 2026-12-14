@@ -1,6 +1,7 @@
 {% extends "core/base.html" %}
 
 {% block titulo %}Exportar cronograma · FORMATECH{% endblock %}
+{% block voltar %}<a class="voltar" href="{% url 'cronograma:cronograma' %}{% if ciclo %}?ciclo={{ ciclo.pk }}{% endif %}"><svg class="i" aria-hidden="true"><use href="#i-voltar"/></svg>Voltar ao cronograma</a>{% endblock %}
 {% block cabecalho %}Exportar o cronograma do mês{% endblock %}
 {% block sub %}<p class="sub">Texto simples, pronto para colar no grupo de mensagens do ministério.</p>{% endblock %}
 

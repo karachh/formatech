@@ -11,37 +11,28 @@ COORDENADOR = [
         ("Cronograma", "cronograma:cronograma", "mural", (
             "cronograma:editar_formacao", "cronograma:escalar_formador",
             "cronograma:trocar_formador", "presenca:lancar_presenca",
+            "cronograma:exportar",
         )),
-        ("Cobertura da apostila", "cronograma:cobertura", "livro", ()),
-        ("Frequência", "presenca:frequencia", "turma", ()),
     ]),
     ("Cadastros", [
-        ("Turmas", "cadastros:ciclos", "ciclo", ("cadastros:editar_ciclo",)),
-        ("Perseverantes", "cadastros:perseverantes", "turma", ("cadastros:editar_perseverante",)),
-        ("Nomes para GP", "cadastros:indicados", "convite", ()),
-        ("Formadores", "cadastros:formadores", "pessoa", ("cadastros:editar_formador",)),
+        ("Turmas", "cadastros:ciclos", "ciclo", ("cadastros:editar_ciclo", "relatorios:fechamento")),
+        ("Perseverantes", "cadastros:perseverantes", "turma", ("cadastros:editar_perseverante", "presenca:frequencia")),
+        ("Formadores", "cadastros:formadores", "pessoa", (
+            "cadastros:editar_formador", "cronograma:carga", "cronograma:historico",
+        )),
+        ("Distribuição", "responsabilidades:distribuicao", "equipe", ()),
         ("Temas", "cadastros:temas", "livro", ("cadastros:editar_tema",)),
+        ("Nomes para GP", "cadastros:indicados", "convite", ()),
         ("Usuários", "acesso:usuarios", "chave", ("acesso:editar_usuario", "acesso:redefinir_senha")),
-    ]),
-    ("Consultas e saídas", [
-        ("Listas", "relatorios:listas", "atencao", ()),
-        ("Histórico de temas", "cronograma:historico", "historico", ()),
-        ("Carga por formador", "cronograma:carga", "carga", ()),
-        ("Relatório de fechamento", "relatorios:fechamento", "relatorio", ()),
-        ("Exportação", "cronograma:exportar", "exportar", ()),
     ]),
 ]
 
+# Frequência é aba de Perseverantes, e os temas ministrados ficam no próprio cronograma.
 FORMADOR = [
     (None, [
         ("Início", "acesso:home", "bussola", ()),
         ("Cronograma", "cronograma:meu_cronograma", "mural", ()),
-        ("Frequência", "presenca:frequencia", "turma", ()),
-    ]),
-    ("Consultas", [
-        ("Turmas", "cadastros:ciclos", "ciclo", ()),
-        ("Perseverantes", "cadastros:perseverantes", "turma", ()),
-        ("Temas que já ministrei", "cronograma:historico", "historico", ()),
+        ("Perseverantes", "cadastros:perseverantes", "turma", ("presenca:frequencia",)),
     ]),
 ]
 
@@ -53,8 +44,31 @@ ATALHOS_IR = {
     "cronograma:cronograma": "c",
     "cronograma:meu_cronograma": "c",
     "cadastros:perseverantes": "p",
-    "presenca:frequencia": "f",
+    "responsabilidades:distribuicao": "d",
 }
+
+# Pintura ao fundo de cada área do menu: (imagem em core/static, crédito), uma por área.
+# O topo de todas as telas é sempre o São Jerônimo (base.html). O cronograma do
+# coordenador e o do formador são a mesma área.
+AQUINO = ("core/santos/fundo-aquino.jpg", "Carlo Crivelli, Santo Tomás de Aquino (1476)")
+SANTOS = {
+    "acesso:home": ("core/santos/fundo-getsemani.jpg", "Heinrich Hofmann, Cristo no Getsêmani (1886)"),
+    "cronograma:cronograma": AQUINO,
+    "cronograma:meu_cronograma": AQUINO,
+    "cadastros:ciclos": ("core/santos/fundo-maria.jpg", "Maria em oração (ilustração)"),
+    "cadastros:perseverantes": ("core/santos/fundo-miguel.jpg", "São Miguel Arcanjo (ilustração)"),
+    "cadastros:formadores": ("core/santos/fundo-jose.jpg", "São José com o Menino (ilustração)"),
+    "responsabilidades:distribuicao": ("core/santos/fundo-mateus.jpg", "Caravaggio, A vocação de São Mateus (1600)"),
+    "cadastros:temas": ("core/santos/fundo-sermao.jpg", "Carl Bloch, O Sermão da Montanha (1877)"),
+    "cadastros:indicados": ("core/santos/fundo-emaus.jpg", "Caravaggio, A ceia em Emaús (1601)"),
+    "acesso:usuarios": ("core/santos/fundo-prodigo.jpg", "Rembrandt, O retorno do filho pródigo (c. 1668)"),
+}
+
+
+def santo_da_area(rota_ativa):
+    """Pintura de fundo da área; tela fora das áreas fica sem pintura (None)."""
+    santo = SANTOS.get(rota_ativa)
+    return {"imagem": santo[0], "credito": santo[1]} if santo else None
 
 
 def menu(request):
@@ -80,4 +94,6 @@ def menu(request):
         for titulo, itens in estrutura
     ]
     atalhos_ir = [(item["atalho"], item["rotulo"]) for grupo in grupos for item in grupo["itens"] if item["atalho"]]
-    return {"menu": grupos, "atalhos_ir": atalhos_ir}
+    # A tela ativa pode ser uma subtela (ex.: editar formação); vale a área do item aceso.
+    area = next((rota for _, itens in estrutura for _, rota, _, extras in itens if atual == rota or atual in extras), atual)
+    return {"menu": grupos, "atalhos_ir": atalhos_ir, "santo": santo_da_area(area)}
