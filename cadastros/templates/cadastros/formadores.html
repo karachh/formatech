@@ -19,7 +19,7 @@
         <input type="hidden" name="next" value="{{ request.get_full_path }}">
         <div class="tabela-rolo" tabindex="0" role="region" aria-labelledby="t-lista">
           <table>
-            <thead><tr><th scope="col" class="c-sel"><input type="checkbox" data-lote-todos aria-label="Selecionar todos"></th>{% coluna "nome" "Nome" classe="c-nome" %}{% coluna "inicio_servico" "Início de serviço" %}{% coluna "ff1" "F1" %}{% coluna "ff2" "F2" %}{% coluna "frentes" "Frentes" %}{% coluna "carga" "Perseverantes" %}{% coluna "situacao" "Situação" %}{% coluna "usuario" "Usuário de acesso" %}<th scope="col"><span class="so-leitor">Ações</span></th></tr></thead>
+            <thead><tr><th scope="col" class="c-sel"><input type="checkbox" data-lote-todos aria-label="Selecionar todos"></th>{% coluna "nome" "Nome" classe="c-nome" %}{% coluna "inicio_servico" "Início de serviço" %}{% coluna "ff1" "F1" %}{% coluna "ff2" "F2" %}{% coluna "especialidade" "Especialidade" %}{% coluna "frentes" "Frentes" %}{% coluna "carga" "Perseverantes" %}{% coluna "situacao" "Situação" %}{% coluna "usuario" "Usuário de acesso" %}<th scope="col"><span class="so-leitor">Ações</span></th></tr></thead>
             <tbody>
               {% for formador in formadores %}
                 <tr data-linha>
@@ -28,6 +28,7 @@
                   <td>{{ formador.inicio_servico|date:"d/m/Y" }}</td>
                   <td>{% if formador.ff1 %}Sim{% else %}Não{% endif %}</td>
                   <td>{% if formador.ff2 %}Sim{% else %}Não{% endif %}</td>
+                  <td>{{ formador.especialidade|default:"—" }}</td>
                   <td>{% for frente in formador.frentes_visiveis %}<span class="etq-frente">{{ frente.nome }}</span>{% empty %}—{% endfor %}{% if formador.frentes_a_mais %} <span class="etq-frente mais">+{{ formador.frentes_a_mais }}</span>{% endif %}</td>
                   <td class="c-num">{{ formador.carga }}</td>
                   <td>{% if formador.ativo %}<span class="etq ativo">Ativo</span>{% else %}<span class="etq inativo">Inativo</span>{% endif %}</td>
@@ -42,9 +43,10 @@
                 </tr>
                 {# Edição na linha: os campos apontam para o form f-formador-N, que fica fora da tabela (não há form dentro de form). #}
                 <tr data-linha-form hidden>
-                  <td colspan="10">
+                  <td colspan="11">
                     <div class="form-linha">
                       <label>Nome <input form="f-formador-{{ formador.id }}" name="nome" value="{{ formador.nome }}" maxlength="150" required></label>
+                      <label>Especialidade <input form="f-formador-{{ formador.id }}" name="especialidade" value="{{ formador.especialidade }}" maxlength="100"></label>
                       <label class="caixa-linha"><input type="checkbox" form="f-formador-{{ formador.id }}" name="ff1"{% if formador.ff1 %} checked{% endif %}> Formação para formadores 1</label>
                       <label class="caixa-linha"><input type="checkbox" form="f-formador-{{ formador.id }}" name="ff2"{% if formador.ff2 %} checked{% endif %}> Formação para formadores 2</label>
                       <div class="acoes">

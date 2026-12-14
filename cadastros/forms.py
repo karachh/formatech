@@ -6,6 +6,7 @@ from .models import ENCONTROS, Tema
 
 # type="date" mostra o calendário do navegador, que envia a data no formato AAAA-MM-DD.
 CAMPO_DATA = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
+CAMPO_TELEFONE = forms.TextInput(attrs={"type": "tel", "inputmode": "tel", "autocomplete": "off", "placeholder": "(11) 91234-5678"})
 
 
 class CicloForm(forms.Form):
@@ -30,6 +31,9 @@ class FormadorForm(forms.Form):
     inicio_servico = forms.DateField(label="Início de serviço", widget=CAMPO_DATA)
     ff1 = forms.BooleanField(label="Formação para formadores 1", required=False)
     ff2 = forms.BooleanField(label="Formação para formadores 2", required=False)
+    especialidade = forms.CharField(
+        max_length=100, required=False, widget=forms.TextInput(attrs={"placeholder": "Ex.: música, liturgia, teatro"})
+    )
     # O login com que o formador consulta o próprio cronograma.
     usuario_id = forms.ChoiceField(label="Usuário de acesso", required=False)
 
@@ -51,6 +55,8 @@ class CicloFiltroForm(forms.Form):
 class PerseveranteForm(forms.Form):
     nome = forms.CharField(max_length=150)
     ciclo_id = forms.ChoiceField(label="Turma")
+    whatsapp = forms.CharField(label="WhatsApp", max_length=20, required=False, widget=CAMPO_TELEFONE)
+    observacoes = forms.CharField(label="Observações", required=False, widget=forms.Textarea(attrs={"rows": 2}))
 
     def __init__(self, *args, ciclos=(), **kwargs):
         super().__init__(*args, **kwargs)
@@ -63,6 +69,7 @@ class IndicadoForm(forms.Form):
     ruah = forms.BooleanField(label="RUAH", required=False)
     flamma = forms.BooleanField(label="FLAMMA", required=False)
     solis = forms.BooleanField(label="SOLIS", required=False)
+    whatsapp = forms.CharField(label="WhatsApp", max_length=20, required=False, widget=CAMPO_TELEFONE)
     observacoes = forms.CharField(
         label="Observações", required=False, widget=forms.Textarea(attrs={"rows": 1, "placeholder": "Ex.: amiga da Bia, faz faculdade à noite"})
     )

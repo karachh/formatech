@@ -1,7 +1,7 @@
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.http import Http404
+from django.http import Http404, JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -41,6 +41,7 @@ COLUNAS_FORMADORES = {
     "inicio_servico": lambda formador: formador.inicio_servico,
     "ff1": lambda formador: formador.ff1,
     "ff2": lambda formador: formador.ff2,
+    "especialidade": lambda formador: formador.especialidade,
     "situacao": lambda formador: formador.ativo,
     "usuario": lambda formador: formador.usuario.username if formador.usuario else None,
     "frentes": lambda formador: ", ".join(frente.nome for frente in formador.frentes_da_turma),
@@ -326,6 +327,7 @@ def editar_formador(request, formador_id):
             "ff1": formador.ff1,
             "ff2": formador.ff2,
             "usuario_id": formador.usuario_id,
+            "especialidade": formador.especialidade,
         },
     )
     if request.method == "POST" and form.is_valid():
@@ -459,7 +461,12 @@ def editar_perseverante(request, perseverante_id):
     form = PerseveranteForm(
         request.POST or None,
         ciclos=ciclos,
-        initial={"nome": participante.nome, "ciclo_id": participante.ciclo_id},
+        initial={
+            "nome": participante.nome,
+            "ciclo_id": participante.ciclo_id,
+            "whatsapp": participante.whatsapp,
+            "observacoes": participante.observacoes,
+        },
     )
     if request.method == "POST" and form.is_valid():
         try:
@@ -590,20 +597,41 @@ def indicados(request):
 @coordenador_required
 @require_POST
 def editar_indicado(request, indicado_id):
+    # Com JS a linha salva sozinha (autosalvar.js) e quer só um JSON; sem JS, o "Salvar" volta para a tela.
+    automatico = request.headers.get("X-Autosalvar") == "1"
     consulta = request.POST.get("consulta", "")
     form = IndicadoForm(request.POST)
+    erro = None
     if not form.is_valid():
-        messages.error(request, "O nome não pode ficar em branco.")
-        return redirect(_url_indicados(consulta))
+        erro = "O nome não pode ficar em branco." if "nome" in form.errors else "O WhatsApp tem no máximo 20 caracteres."
+    else:
+        try:
+            indicado = services.editar_indicado(indicado_id, **form.cleaned_data)
+        except Indicado.DoesNotExist:
+            raise Http404("Nome não encontrado.")
+        except ValidationError as falha:
+            erro = "; ".join(falha.messages)
+    if automatico:
+        return JsonResponse({"ok": erro is None, "erro": erro}, status=200 if erro is None else 400)
+    if erro:
+        messages.error(request, erro)
+    else:
+        messages.success(request, f"“{indicado}” atualizado.")
+    return redirect(_url_indicados(consulta))
+
+
+@coordenador_required
+@require_POST
+def tornar_perseverante(request, indicado_id):
     try:
-        indicado = services.editar_indicado(indicado_id, **form.cleaned_data)
+        perseverante = services.tornar_perseverante(indicado_id, timezone.localdate())
     except Indicado.DoesNotExist:
         raise Http404("Nome não encontrado.")
     except ValidationError as erro:
         messages.error(request, "; ".join(erro.messages))
     else:
-        messages.success(request, f"“{indicado}” atualizado.")
-    return redirect(_url_indicados(consulta))
+        messages.success(request, f"“{perseverante}” agora é perseverante da turma “{perseverante.ciclo}”.")
+    return redirect(_url_indicados(request.POST.get("consulta", "")))
 
 
 @coordenador_required

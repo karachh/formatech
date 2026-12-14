@@ -41,6 +41,7 @@
             <tr>
               {% coluna "nome" "Nome" %}
               {% for campo, rotulo in encontros %}{% coluna campo rotulo classe="c-encontro" %}{% endfor %}
+              <th scope="col" class="c-whats">WhatsApp</th>
               {% coluna "observacoes" "Observações" %}
             </tr>
           </thead>
@@ -57,6 +58,7 @@
                     </label>
                   </td>
                 {% endfor %}
+                <td class="c-whats">{{ indicado.whatsapp|default:"—" }}</td>
                 <td class="c-obs">{{ indicado.observacoes|default:"—" }}</td>
               </tr>
             {% endfor %}
@@ -64,7 +66,7 @@
         </table>
       </div>
     {% elif indicados %}
-      <p class="nota rente" id="dica-gp">Mude os encontros, o nome ou as observações direto na linha e toque em “Salvar”.</p>
+      <p class="nota rente" id="dica-gp">Mude o nome, os encontros, o WhatsApp ou as observações direto na linha: salva sozinho.</p>
       <form method="post" data-lote>
         {% csrf_token %}
         <input type="hidden" name="next" value="{{ request.get_full_path }}">
@@ -73,9 +75,10 @@
           <table class="tabela-gp">
             <thead>
               <tr>
-                <th scope="col" class="c-sel"><input type="checkbox" data-lote-todos aria-label="Selecionar todos"></th>
+                <th scope="col" class="c-sel"><label class="sel-todos"><input type="checkbox" data-lote-todos><span class="sel-todos-texto">Selecionar todos</span></label></th>
                 {% coluna "nome" "Nome" %}
                 {% for campo, rotulo in encontros %}{% coluna campo rotulo classe="c-encontro" %}{% endfor %}
+                <th scope="col" class="c-whats">WhatsApp</th>
                 {% coluna "observacoes" "Observações" %}
                 <th scope="col" class="c-acoes"><span class="so-leitor">Ações</span></th>
               </tr>
@@ -95,11 +98,15 @@
                       </label>
                     </td>
                   {% endfor %}
+                  <td class="c-whats"><input class="campo-linha" form="gp-{{ indicado.id }}" name="whatsapp" value="{{ indicado.whatsapp }}" type="tel" inputmode="tel" maxlength="20" autocomplete="off" aria-label="WhatsApp de {{ indicado.nome }}" placeholder="Sem WhatsApp"></td>
                   <td class="c-obs"><textarea class="campo-linha" form="gp-{{ indicado.id }}" name="observacoes" rows="1" aria-label="Observações sobre {{ indicado.nome }}" placeholder="Sem observações">{{ indicado.observacoes }}</textarea></td>
                   <td class="c-acoes">
                     <div class="acoes-linha">
-                      <button type="submit" class="pequeno" form="gp-{{ indicado.id }}" aria-describedby="dica-gp">Salvar<span class="so-leitor"> {{ indicado.nome }}</span></button>
+                      {# Só aparece sem JS; com JS a linha salva sozinha. #}
+                      <button type="submit" class="pequeno" form="gp-{{ indicado.id }}" data-autosalvar-botao>Salvar<span class="so-leitor"> {{ indicado.nome }}</span></button>
+                      <button type="submit" class="pequeno" formaction="{% url 'cadastros:tornar_perseverante' indicado.id %}" data-confirmar="Tornar “{{ indicado.nome }}” perseverante? Entra na turma atual (ou na próxima aberta) e sai dos nomes para GP." data-confirmar-rotulo="Tornar perseverante">Tornar perseverante<span class="so-leitor"> {{ indicado.nome }}</span></button>
                       <button type="submit" class="perigo pequeno" formaction="{% url 'cadastros:excluir_indicado' indicado.id %}" data-confirmar="Excluir “{{ indicado.nome }}” dos nomes para GP?" data-confirmar-rotulo="Excluir">Excluir<span class="so-leitor"> {{ indicado.nome }}</span></button>
+                      <span class="autosalvo" data-autosalvar-status="gp-{{ indicado.id }}" role="status"></span>
                     </div>
                   </td>
                 </tr>
@@ -114,7 +121,7 @@
         </div>
       </form>
       {% for indicado in indicados %}
-        <form id="gp-{{ indicado.id }}" method="post" action="{% url 'cadastros:editar_indicado' indicado.id %}" hidden>
+        <form id="gp-{{ indicado.id }}" method="post" action="{% url 'cadastros:editar_indicado' indicado.id %}" data-autosalvar hidden>
           {% csrf_token %}
           <input type="hidden" name="consulta" value="{{ consulta }}">
         </form>
@@ -148,6 +155,10 @@
         {% endfor %}
       </div>
     </fieldset>
+    <p>
+      <label for="{{ form.whatsapp.id_for_label }}">WhatsApp</label>
+      {{ form.whatsapp }}
+    </p>
     <p class="form-gp-obs">
       <label for="{{ form.observacoes.id_for_label }}">Observações</label>
       {{ form.observacoes }}
