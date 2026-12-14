@@ -90,6 +90,10 @@ A linha de leitura (`data-linha`) e, logo abaixo dela, a linha do formulário (`
 - A view de edição, quando recebe `next` válido, redireciona para ele depois de salvar. Com erro, ela pode continuar mostrando a página de edição (o caminho sem JS). Se preferir reabrir a linha na lista, renderize a lista com `data-aberto` na linha do formulário.
 - Dentro de um `<form data-lote>` não dá para ter este `<form>` (veja o aviso acima). Na tabela que tem lote **e** edição na linha, ponha os campos da linha com o atributo `form="f-tema-{{ id }}"` e o `<form id="f-tema-{{ id }}">` vazio **fora** da tabela.
 
+## Linha que salva sozinha (`autosalvar.js`)
+
+Usado em Nomes para GP. O `<form data-autosalvar id="gp-{{ id }}">` vazio fica fora da tabela e os campos apontam para ele com `form="gp-{{ id }}"`. Cada mudança (caixa no toque, texto ao sair do campo) envia a linha inteira com o cabeçalho `X-Autosalvar: 1`; a view responde `{"ok": ..., "erro": ...}` em vez de redirecionar. O resultado aparece em `<span data-autosalvar-status="gp-{{ id }}" role="status">`. Sem JS, o botão `data-autosalvar-botao` ("Salvar") envia o form normalmente; com JS ele some.
+
 ## Ações da linha
 
 Sempre visíveis (nada de aparecer só no hover), dentro de `<div class="acoes-linha">`, nesta ordem: **ação principal → secundárias → destrutiva por último**. Links com o texto do que fazem ("Editar", "Presença"), botões pequenos (`class="clara pequeno"`) e destrutivo com `class="perigo pequeno"`.

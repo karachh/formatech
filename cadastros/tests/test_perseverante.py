@@ -155,10 +155,11 @@ class ServicoPerseveranteTests(SimpleTestCase):
         buscar.return_value = participante
         buscar_ciclo.return_value = novo_ciclo
 
-        editado = services.editar_perseverante(3, "Ana Silva", "2")
+        editado = services.editar_perseverante(3, "Ana Silva", "2", whatsapp=" 11912345678 ", observacoes=" chega tarde ")
 
         salvar.assert_called_once_with(participante)
         self.assertEqual(editado.nome, "Ana Silva")
+        self.assertEqual((editado.whatsapp, editado.observacoes), ("11912345678", "chega tarde"))
         self.assertEqual(editado.ciclo, novo_ciclo)
         self.assertFalse(editado.ativo)
 

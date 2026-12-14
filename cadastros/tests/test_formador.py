@@ -72,10 +72,11 @@ class ServicoFormadorTests(SimpleTestCase):
         )
         buscar.return_value = formador
 
-        editado = services.editar_formador(1, "Ana Silva", date(2025, 2, 1), True)
+        editado = services.editar_formador(1, "Ana Silva", date(2025, 2, 1), True, especialidade=" Música ")
 
         salvar.assert_called_once_with(formador)
         self.assertEqual(editado.nome, "Ana Silva")
+        self.assertEqual(editado.especialidade, "Música")
         self.assertTrue(editado.ff1)
         self.assertFalse(editado.ativo)
 
@@ -126,6 +127,13 @@ class TelaFormadoresTests(ComoCoordenador, TestCase):
 
     def test_lista_vazia(self):
         self.assertContains(self.client.get(URL), "Nenhum formador cadastrado")
+
+    def test_especialidade_na_lista_e_na_edicao_da_linha(self):
+        # A edição na linha manda o form inteiro: sem o campo lá, salvar apagaria a especialidade.
+        Formador.objects.create(nome="Ana", inicio_servico=date(2025, 1, 10), especialidade="Música")
+        resposta = self.client.get(URL)
+        self.assertContains(resposta, "<td>Música</td>", html=True)
+        self.assertContains(resposta, 'name="especialidade" value="Música"')
 
     def test_cadastrar_mostra_formador_ativo_na_lista(self):
         resposta = self.postar()

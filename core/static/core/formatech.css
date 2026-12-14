@@ -1305,8 +1305,22 @@ tr[data-linha-form] > td { background: var(--veu-forte); padding: 10px 12px; }
 .form-linha label.caixa-linha input { width: 20px; height: 20px; min-width: 0; min-height: 0; margin: 0; accent-color: var(--acao); }
 /* Nomes para GP: a coluna da seleção não herda o padding largo das células de encontro. */
 .tabela-gp td.c-sel, .tabela-gp th.c-sel { padding-inline: 6px 0; }
+.tabela-gp .c-whats { min-width: 150px; }
+.sel-todos { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; }
+.sel-todos input { width: 20px; height: 20px; margin: 0; accent-color: var(--acao); }
+.sel-todos-texto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.autosalvo { font-size: 13.5px; color: var(--tinta-2); }
+.autosalvo.erro { color: var(--erro); font-weight: 600; }
 @media (max-width: 880px) {
   .tabela-cartoes td.c-sel { order: -1; flex-basis: auto; align-self: center; }
+  /* No cartão, os títulos de coluna não têm o que rotular: fica só o "Selecionar todos". */
+  .tabela-cartoes thead th:not(.c-sel) { display: none; }
+  .tabela-cartoes .sel-todos-texto { position: static; width: auto; height: auto; clip: auto; font-size: 14px; color: var(--tinta-2); }
+  /* Nome ao lado da caixa de seleção, na mesma linha. */
+  .tabela-cartoes td.c-sel + td.c-nome { flex: 1 1 0; }
+  .tabela-cartoes td.c-whats { flex-basis: 100%; }
+  /* O texto dos campos alinha com as pílulas; a borda do foco sai para fora. */
+  .tabela-cartoes td.c-whats .campo-linha, .tabela-cartoes td.c-obs .campo-linha { width: calc(100% + 22px); margin-inline: -11px; }
 }
 
 

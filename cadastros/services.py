@@ -1,4 +1,5 @@
 from django.core.exceptions import ValidationError
+from django.db import transaction
 
 from acesso import services as acesso
 from core.repositories import RegistroEmUso
@@ -180,24 +181,26 @@ def buscar_formador(formador_id):
     return repositories.buscar_formador(formador_id)
 
 
-def cadastrar_formador(nome, inicio_servico, ff1=False, ff2=False, usuario_id=None):
+def cadastrar_formador(nome, inicio_servico, ff1=False, ff2=False, usuario_id=None, especialidade=""):
     formador = Formador(
         nome=(nome or "").strip(),
         inicio_servico=inicio_servico,
         ff1=ff1,
         ff2=ff2,
         usuario_id=usuario_id or None,
+        especialidade=(especialidade or "").strip(),
     )
     return _validar_e_salvar_formador(formador)
 
 
-def editar_formador(formador_id, nome, inicio_servico, ff1=False, ff2=False, usuario_id=None):
+def editar_formador(formador_id, nome, inicio_servico, ff1=False, ff2=False, usuario_id=None, especialidade=""):
     formador = repositories.buscar_formador(formador_id)
     formador.nome = (nome or "").strip()
     formador.inicio_servico = inicio_servico
     formador.ff1 = ff1
     formador.ff2 = ff2
     formador.usuario_id = usuario_id or None
+    formador.especialidade = (especialidade or "").strip()
     return _validar_e_salvar_formador(formador)
 
 
@@ -250,16 +253,21 @@ def buscar_perseverante(perseverante_id):
     return repositories.buscar_perseverante(perseverante_id)
 
 
-def cadastrar_perseverante(nome, ciclo_id):
-    ciclo = _buscar_ciclo_perseverante(ciclo_id)
-    perseverante = Perseverante(nome=(nome or "").strip(), ciclo=ciclo)
-    return _validar_e_salvar_perseverante(perseverante)
+def cadastrar_perseverante(nome, ciclo_id, whatsapp="", observacoes=""):
+    perseverante = Perseverante(ciclo=_buscar_ciclo_perseverante(ciclo_id))
+    return _preencher_e_salvar_perseverante(perseverante, nome, whatsapp, observacoes)
 
 
-def editar_perseverante(perseverante_id, nome, ciclo_id):
+def editar_perseverante(perseverante_id, nome, ciclo_id, whatsapp="", observacoes=""):
     perseverante = repositories.buscar_perseverante(perseverante_id)
-    perseverante.nome = (nome or "").strip()
     perseverante.ciclo = _buscar_ciclo_perseverante(ciclo_id)
+    return _preencher_e_salvar_perseverante(perseverante, nome, whatsapp, observacoes)
+
+
+def _preencher_e_salvar_perseverante(perseverante, nome, whatsapp, observacoes):
+    perseverante.nome = (nome or "").strip()
+    perseverante.whatsapp = (whatsapp or "").strip()
+    perseverante.observacoes = (observacoes or "").strip()
     return _validar_e_salvar_perseverante(perseverante)
 
 
@@ -327,18 +335,37 @@ def buscar_indicado(indicado_id):
     return repositories.buscar_indicado(indicado_id)
 
 
-def cadastrar_indicado(nome, observacoes="", **encontros):
-    indicado = Indicado(nome=(nome or "").strip(), observacoes=(observacoes or "").strip())
-    return _preencher_e_salvar_indicado(indicado, encontros)
+def cadastrar_indicado(nome, observacoes="", whatsapp="", **encontros):
+    indicado = Indicado()
+    return _preencher_e_salvar_indicado(indicado, nome, observacoes, whatsapp, encontros)
 
 
-def editar_indicado(indicado_id, nome, observacoes="", **encontros):
+def editar_indicado(indicado_id, nome, observacoes="", whatsapp="", **encontros):
     indicado = repositories.buscar_indicado(indicado_id)
-    indicado.nome, indicado.observacoes = (nome or "").strip(), (observacoes or "").strip()
-    return _preencher_e_salvar_indicado(indicado, encontros)
+    return _preencher_e_salvar_indicado(indicado, nome, observacoes, whatsapp, encontros)
 
 
-def _preencher_e_salvar_indicado(indicado, encontros):
+def tornar_perseverante(indicado_id, hoje):
+    """Passa o nome para GP a perseverante da turma de hoje (ou da próxima aberta) e o tira da lista.
+
+    Leva o WhatsApp; as observações do perseverante começam vazias. Sem turma para receber, levanta ValidationError.
+    """
+    indicado = repositories.buscar_indicado(indicado_id)
+    ciclo = repositories.buscar_ciclo_da_data(hoje) or repositories.buscar_proximo_ciclo_aberto(hoje)
+    if ciclo is None:
+        raise ValidationError("Não há turma em andamento nem turma futura aberta. Cadastre a turma antes.")
+    perseverante = Perseverante(nome=indicado.nome, ciclo=ciclo, whatsapp=indicado.whatsapp)
+    perseverante.clean_fields(exclude=["ciclo"])
+    with transaction.atomic():  # cria um e apaga o outro, ou nada muda
+        repositories.salvar_perseverante(perseverante)
+        repositories.excluir_indicado(indicado)
+    return perseverante
+
+
+def _preencher_e_salvar_indicado(indicado, nome, observacoes, whatsapp, encontros):
+    indicado.nome = (nome or "").strip()
+    indicado.observacoes = (observacoes or "").strip()
+    indicado.whatsapp = (whatsapp or "").strip()
     for campo in CAMPOS_ENCONTRO:
         setattr(indicado, campo, bool(encontros.get(campo)))
     indicado.clean_fields()

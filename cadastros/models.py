@@ -88,6 +88,7 @@ class Formador(RegistroBase):
     # Etapas da Formação para Formadores que a pessoa já concluiu.
     ff1 = models.BooleanField("formação para formadores 1", default=False)
     ff2 = models.BooleanField("formação para formadores 2", default=False)
+    especialidade = models.CharField(max_length=100, blank=True)
     ativo = models.BooleanField(default=True)
     # O login do formador. Opcional, porque o formador pode ser cadastrado
     # antes de ter acesso ao sistema. SET_NULL: apagar o login não apaga o formador.
@@ -113,6 +114,8 @@ class Perseverante(RegistroBase):
     nome = models.CharField(max_length=150)
     ciclo = models.ForeignKey(Ciclo, on_delete=models.PROTECT)
     ativo = models.BooleanField(default=True)
+    whatsapp = models.CharField("WhatsApp", max_length=20, blank=True)
+    observacoes = models.TextField("observações", blank=True)
 
     def __str__(self):
         return self.nome
@@ -130,6 +133,7 @@ class Indicado(RegistroBase):
     ruah = models.BooleanField("RUAH", default=False)
     flamma = models.BooleanField("FLAMMA", default=False)
     solis = models.BooleanField("SOLIS", default=False)
+    whatsapp = models.CharField("WhatsApp", max_length=20, blank=True)
     observacoes = models.TextField("observações", blank=True)
 
     def __str__(self):

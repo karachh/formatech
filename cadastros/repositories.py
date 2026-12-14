@@ -35,6 +35,11 @@ def buscar_ciclo_da_data(data):
     return Ciclo.objects.filter(inicio__lte=data, fim__gte=data).first()
 
 
+def buscar_proximo_ciclo_aberto(data):
+    """A turma aberta que começa depois da data mais cedo, ou None."""
+    return Ciclo.objects.filter(situacao=Ciclo.Situacao.ABERTO, inicio__gt=data).order_by("inicio").first()
+
+
 def salvar_ciclo(ciclo):
     return salvar(ciclo, "ciclo_sem_sobreposicao", PeriodoOcupado)
 
