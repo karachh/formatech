@@ -89,7 +89,7 @@ def _tela_de_edicao(request, usuario, form, senha_form):
 def editar_usuario(request, usuario_id):
     usuario = _buscar_usuario(usuario_id)
     form = EditarUsuarioForm(
-        request.POST or None, initial={"perfil": usuario.perfil, "ativo": usuario.is_active}
+        request.POST or None, initial={"nome": usuario.nome, "perfil": usuario.perfil, "ativo": usuario.is_active}
     )
     if request.method == "POST" and form.is_valid():
         try:
@@ -115,7 +115,7 @@ def redefinir_senha(request, usuario_id):
         else:
             messages.success(request, f"Senha de “{usuario}” redefinida.")
             return redirect("acesso:usuarios")
-    form = EditarUsuarioForm(initial={"perfil": usuario.perfil, "ativo": usuario.is_active})
+    form = EditarUsuarioForm(initial={"nome": usuario.nome, "perfil": usuario.perfil, "ativo": usuario.is_active})
     return _tela_de_edicao(request, usuario, form, senha_form)
 
 

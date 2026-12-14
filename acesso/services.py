@@ -28,13 +28,13 @@ def buscar_usuario(usuario_id):
     return repositories.buscar_usuario(usuario_id)
 
 
-def criar_usuario(username, perfil, senha, confirmacao):
-    usuario = Usuario(username=(username or "").strip(), perfil=perfil)
+def criar_usuario(username, perfil, senha, confirmacao, nome=""):
+    usuario = Usuario(username=(username or "").strip(), perfil=perfil, nome=(nome or "").strip())
     _definir_senha(usuario, senha, confirmacao)
     return _validar_e_salvar(usuario)
 
 
-def editar_usuario(usuario_id, perfil, ativo, quem_edita_id):
+def editar_usuario(usuario_id, perfil, ativo, quem_edita_id, nome=""):
     usuario = repositories.buscar_usuario(usuario_id)
     # Sem estas travas, o coordenador pode se trancar fora e deixar o sistema sem coordenador.
     if usuario.pk == quem_edita_id:
@@ -42,7 +42,7 @@ def editar_usuario(usuario_id, perfil, ativo, quem_edita_id):
             raise ValidationError({"perfil": "Você não pode tirar o próprio perfil de coordenador."})
         if not ativo:
             raise ValidationError({"ativo": "Você não pode desativar o próprio login."})
-    usuario.perfil, usuario.is_active = perfil, ativo
+    usuario.perfil, usuario.is_active, usuario.nome = perfil, ativo, (nome or "").strip()
     return _validar_e_salvar(usuario)
 
 

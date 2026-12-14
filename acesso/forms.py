@@ -15,11 +15,13 @@ class SenhaForm(forms.Form):
 
 class UsuarioForm(SenhaForm):
     username = forms.CharField(label="Login", max_length=150)
+    nome = forms.CharField(label="Nome", max_length=150, required=False)
     perfil = forms.ChoiceField(choices=Usuario.Perfil.choices, initial=Usuario.Perfil.FORMADOR)
 
-    field_order = ["username", "perfil", "senha", "confirmacao"]
+    field_order = ["username", "nome", "perfil", "senha", "confirmacao"]
 
 
 class EditarUsuarioForm(forms.Form):
+    nome = forms.CharField(label="Nome", max_length=150, required=False)
     perfil = forms.ChoiceField(choices=Usuario.Perfil.choices)
     ativo = forms.BooleanField(label="Login ativo", required=False)
