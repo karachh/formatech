@@ -1,9 +1,9 @@
-"""Regras da distribuição, sem banco (NFM001).
+"""Regras das responsabilidades, sem banco (NFM001).
 
 As funções daqui recebem listas e dicionários já buscados pelo serviço e não
 consultam o banco: dá para testá-las com objetos em memória.
 
-RN010: os avisos de distribuição são aviso, nunca bloqueio. Nenhuma função
+RN010: os avisos de responsabilidades são aviso, nunca bloqueio. Nenhuma função
 daqui levanta exceção por causa deles; só os devolve.
 """
 
@@ -23,12 +23,12 @@ TIPOS_DE_AVISO = [
     FRENTE_SEM_FORMADOR,
 ]
 
-MENSAGEM_TURMA_ENCERRADA = "Turma encerrada: a distribuição dela é só consulta."
+MENSAGEM_TURMA_ENCERRADA = "Turma encerrada: as responsabilidades dela são só consulta."
 
 
 @dataclass(frozen=True)
 class Aviso:
-    """RN010: um ponto a resolver na distribuição. `alvo` é o objeto de que se fala."""
+    """RN010: um ponto a resolver nas responsabilidades. `alvo` é o objeto de que se fala."""
 
     tipo: str
     texto: str
@@ -112,13 +112,13 @@ def conferir_perseverantes(pedidos, da_turma, exigir_ativos=True):
 
 
 def conferir_turma_aberta(ciclo):
-    """Turma encerrada é só consulta: atribuir, remover e definir frentes recusam."""
+    """Turma encerrada é só consulta: atribuir, remover e definir frentes ou ministérios recusam."""
     if ciclo.situacao == ciclo.Situacao.ENCERRADO:
         raise ValidationError(MENSAGEM_TURMA_ENCERRADA)
 
 
-def planejar_frentes(atuais, novas):
-    """atuais e novas: ids de frentes. Devolve (incluir, excluir), cada um em ordem crescente."""
+def planejar_conjunto(atuais, novas):
+    """atuais e novas: ids (de frentes ou de ministérios). Devolve (incluir, excluir), cada um em ordem crescente."""
     atuais, novas = set(atuais), set(novas)
     return sorted(novas - atuais), sorted(atuais - novas)
 
@@ -130,8 +130,8 @@ def _plural(quantidade, singular, plural):
     return f"{quantidade} {singular if quantidade == 1 else plural}"
 
 
-def avisos_da_distribuicao(formadores, perseverantes, frentes, frentes_por_formador, responsaveis):
-    """RN010: tudo o que falta na distribuição, sem bloquear nada.
+def avisos_das_responsabilidades(formadores, perseverantes, frentes, frentes_por_formador, responsaveis):
+    """RN010: tudo o que falta nas responsabilidades, sem bloquear nada.
 
     formadores: todos (ativos e inativos); perseverantes: os ativos da turma; frentes: as ativas;
     frentes_por_formador: {formador_id: [Frente ativa]} na turma; responsaveis: {perseverante_id: Formador}.
@@ -174,13 +174,21 @@ def _frentes_com_formador_ativo(formadores, frentes_por_formador):
     return {frente.pk for formador_id, lista in frentes_por_formador.items() if formador_id in ativos for frente in lista}
 
 
-def montar_distribuicao(ciclo, formadores, perseverantes, frentes, frentes_por_formador, responsaveis):
-    """O dicionário de distribuicao_do_ciclo, a partir dos dados já buscados (mesmas entradas dos avisos)."""
+def montar_responsabilidades(
+    ciclo, formadores, perseverantes, frentes, frentes_por_formador, responsaveis,
+    ministerios=(), ministerios_por_formador=None,
+):
+    """O dicionário de responsabilidades_do_ciclo, a partir dos dados já buscados (mesmas entradas dos avisos).
+
+    Ministério é 0 ou mais por formador: não ter nenhum não gera aviso.
+    """
+    ministerios_por_formador = ministerios_por_formador or {}
     por_formador = _perseverantes_por_formador(perseverantes, responsaveis)
     linhas = [
         {
             "formador": formador,
             "frentes": frentes_por_formador.get(formador.pk, []),
+            "ministerios": ministerios_por_formador.get(formador.pk, []),
             "perseverantes": por_formador.get(formador.pk, []),
             "carga": len(por_formador.get(formador.pk, [])),
         }
@@ -198,5 +206,9 @@ def montar_distribuicao(ciclo, formadores, perseverantes, frentes, frentes_por_f
             {"frente": frente, "formadores": [f for f in ativos if any(x.pk == frente.pk for x in frentes_por_formador.get(f.pk, []))]}
             for frente in frentes
         ],
-        "avisos": avisos_da_distribuicao(formadores, perseverantes, frentes, frentes_por_formador, responsaveis),
+        "ministerios": [
+            {"ministerio": ministerio, "formadores": [f for f in ativos if any(x.pk == ministerio.pk for x in ministerios_por_formador.get(f.pk, []))]}
+            for ministerio in ministerios
+        ],
+        "avisos": avisos_das_responsabilidades(formadores, perseverantes, frentes, frentes_por_formador, responsaveis),
     }

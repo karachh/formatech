@@ -60,7 +60,7 @@ class AutenticacaoTests(TestCase):
     def test_menu_completo_para_coordenador(self):
         self.client.force_login(self.coordenador)
         resposta = self.client.get(reverse("acesso:home"))
-        for item in ("Cronograma", "Turmas", "Perseverantes", "Formadores", "Distribuição"):
+        for item in ("Cronograma", "Turmas", "Perseverantes", "Formadores", "Responsabilidades"):
             self.assertContains(resposta, item)
 
     def test_menu_reduzido_para_formador(self):

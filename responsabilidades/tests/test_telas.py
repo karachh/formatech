@@ -1,4 +1,4 @@
-"""A tela de distribuição: permissão, perseverantes (select, lote, arrastar, desfazer), frentes e filtros.
+"""A tela de responsabilidades: permissão, perseverantes (select, lote, arrastar, desfazer), frentes e filtros.
 
 RN010: avisos nunca bloqueiam. NFR001: a gravação em lote é um serviço só (tudo ou nada). RN007: trocar
 de responsável fecha um acompanhamento e abre outro; o desfazer aplica o `anteriores`."""
@@ -32,7 +32,7 @@ class TelaBase(ComTurma, TestCase):
         self.coordenador = Usuario.objects.create_user("coord", password=SENHA, perfil=Usuario.Perfil.COORDENADOR)
         self.usuario_formador = Usuario.objects.create_user("form", password=SENHA, perfil=Usuario.Perfil.FORMADOR)
         self.client.force_login(self.coordenador)
-        self.url = reverse("responsabilidades:distribuicao")
+        self.url = reverse("responsabilidades:responsabilidades")
         self.mover = reverse("responsabilidades:mover")
 
     def ver(self, aba="perseverantes", **extra):
@@ -63,7 +63,7 @@ class PermissaoTests(TelaBase):
     def test_menu_do_coordenador_tem_a_tela_e_o_atalho(self):
         pagina = self.ver().content.decode()
         self.assertIn(self.url, pagina)
-        self.assertIn('data-atalho-ir="d"', pagina)
+        self.assertIn('data-atalho-ir="r"', pagina)
 
     def test_menu_do_formador_nao_tem_a_tela(self):
         self.client.force_login(self.usuario_formador)
@@ -113,7 +113,7 @@ class FiltroETelaTests(TelaBase):
 
 
 class SemAvisosTests(TelaBase):
-    def test_distribuicao_nao_mostra_avisos_nem_tudo_distribuido(self):
+    def test_responsabilidades_nao_mostram_avisos_nem_tudo_distribuido(self):
         pagina = self.ver().content.decode()  # as pendências ficam só no início
         self.assertNotIn("está sem responsável", pagina)
         self.assertNotIn("Tudo distribuído", pagina)
@@ -329,7 +329,7 @@ class TurmaEncerradaTests(TelaBase):
 
 class FrentesTests(TelaBase):
     def test_gerenciar_frentes_comeca_recolhido_e_abre_ao_editar(self):
-        url = reverse("responsabilidades:distribuicao")
+        url = reverse("responsabilidades:responsabilidades")
         fechado = self.client.get(url, {"ciclo": self.turma.pk, "aba": "frentes"}).content.decode()
         self.assertIn('<details class="gerenciar-frentes">', fechado)
         aberto = self.client.get(url, {"ciclo": self.turma.pk, "aba": "frentes", "editar": self.ruah.pk})

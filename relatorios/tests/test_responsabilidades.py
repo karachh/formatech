@@ -22,12 +22,12 @@ class RegrasPurasTests(SimpleTestCase):
     """As regras novas recebem listas simples e rodam sem banco (NFM001)."""
 
     def test_pendencias_escondem_o_que_esta_zerado(self):
-        todas = services.pendencias_da_distribuicao([pessoa(1)], [pessoa(2), pessoa(3)])
+        todas = services.pendencias_das_responsabilidades([pessoa(1)], [pessoa(2), pessoa(3)])
         self.assertEqual([(p["chave"], p["total"], p["aba"]) for p in todas],
                          [("sem-responsavel", 1, "perseverantes"), ("sem-frente", 2, "frentes")])
-        so_frente = services.pendencias_da_distribuicao([], [pessoa(2)])
+        so_frente = services.pendencias_das_responsabilidades([], [pessoa(2)])
         self.assertEqual([p["chave"] for p in so_frente], ["sem-frente"])
-        self.assertEqual(services.pendencias_da_distribuicao([], []), [])
+        self.assertEqual(services.pendencias_das_responsabilidades([], []), [])
 
     def test_meus_perseverantes_por_nome_com_faltas_so_a_partir_do_minimo(self):
         bia, ana = pessoa(1, "bia"), pessoa(2, "Ana")
@@ -40,12 +40,12 @@ class RegrasPurasTests(SimpleTestCase):
         self.assertEqual(services.montar_meus_perseverantes([], {}), [])
 
     def test_linhas_de_responsaveis_inclui_quem_nao_tem(self):
-        distribuicao = {
+        da_turma = {
             "formadores": [{"formador": pessoa(10, "Ana"), "perseverantes": [pessoa(2, "davi"), pessoa(1, "Bia")]}],
             "sem_responsavel": [pessoa(3, "Caio")],
         }
         self.assertEqual(
-            services.linhas_de_responsaveis(distribuicao),
+            services.linhas_de_responsaveis(da_turma),
             [("Bia", "Ana"), ("Caio", "Sem responsável"), ("davi", "Ana")],
         )
 
@@ -88,7 +88,7 @@ class InicioDoCoordenadorTests(Base):
             self.ana.pk, self.ciclo.pk, [responsabilidades.cadastrar_frente("Ruah").pk]
         )
         painel = services.painel_do_coordenador(self.hoje)
-        self.assertEqual([(p["chave"], p["total"]) for p in painel["distribuicao_pendente"]],
+        self.assertEqual([(p["chave"], p["total"]) for p in painel["responsabilidades_pendentes"]],
                          [("sem-responsavel", 3), ("sem-frente", 1)])
 
         self.client.force_login(self.coordenador)
@@ -131,7 +131,7 @@ class InicioDoFormadorTests(Base):
         self.assertNotContains(resposta, "Meus perseverantes")
 
 
-class FechamentoComDistribuicaoTests(Base):
+class FechamentoComResponsabilidadesTests(Base):
     def setUp(self):
         super().setUp()
         self.distribuir()
@@ -141,9 +141,9 @@ class FechamentoComDistribuicaoTests(Base):
         Ciclo.objects.filter(pk=self.ciclo.pk).update(situacao=Ciclo.Situacao.ENCERRADO)
         self.client.force_login(self.coordenador)
 
-    def test_tela_mostra_a_distribuicao(self):
+    def test_tela_mostra_as_responsabilidades(self):
         resposta = self.client.get(reverse("relatorios:fechamento"), {"ciclo": self.ciclo.pk})
-        self.assertContains(resposta, "Distribuição da turma")
+        self.assertContains(resposta, "Responsabilidades da turma")
         self.assertContains(resposta, "Nenhum formador")  # frente sem formador
         self.assertEqual(
             resposta.context["relatorio"]["responsaveis"],
@@ -153,7 +153,7 @@ class FechamentoComDistribuicaoTests(Base):
     def test_excel_tem_a_secao_com_frentes_e_responsaveis(self):
         resposta = self.client.get(reverse("relatorios:excel"), {"ciclo": self.ciclo.pk})
         valores = {c.value for linha in load_workbook(BytesIO(resposta.content)).active.iter_rows() for c in linha}
-        for texto in ("Distribuição da turma: frentes", "Distribuição da turma: perseverantes", "Ruah", "Sem responsável"):
+        for texto in ("Responsabilidades da turma: frentes", "Responsabilidades da turma: perseverantes", "Ruah", "Sem responsável"):
             self.assertIn(texto, valores)
 
     def test_pdf_continua_valido(self):
@@ -161,7 +161,7 @@ class FechamentoComDistribuicaoTests(Base):
         self.assertEqual(resposta.status_code, 200)
         self.assertTrue(resposta.content.startswith(b"%PDF-"))
 
-    def test_turma_sem_distribuicao_mostra_mensagens(self):
+    def test_turma_sem_responsabilidades_mostra_mensagens(self):
         from responsabilidades.models import Acompanhamento, AtribuicaoFrente, Frente
         Acompanhamento.objects.all().delete()
         AtribuicaoFrente.objects.all().delete()

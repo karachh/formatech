@@ -93,10 +93,10 @@ class IncludeDesfazerTests(SimpleTestCase):
 
     def test_mostra_o_form_para_a_url_guardada(self):
         request = _request()
-        token = desfazer.oferecer(request, "Feito.", "/distribuicao/desfazer/", 1)
+        token = desfazer.oferecer(request, "Feito.", "/responsabilidades/desfazer/", 1)
         mensagem = list(get_messages(request))[0]
         html = self._render(request, mensagem)
-        self.assertIn('<form method="post" action="/distribuicao/desfazer/"', html)
+        self.assertIn('<form method="post" action="/responsabilidades/desfazer/"', html)
         self.assertIn(f'name="token" value="{token}"', html)
         self.assertIn('name="csrfmiddlewaretoken"', html)
         self.assertIn("#i-desfazer", html)

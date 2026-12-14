@@ -232,7 +232,7 @@ def excluir_formador(formador_id):
         repositories.excluir_formador(formador)
     except RegistroEmUso:
         raise ValidationError(
-            f"O formador “{formador}” não pode ser excluído: já tem formação, troca, frente "
+            f"O formador “{formador}” não pode ser excluído: já tem formação, troca, frente, ministério "
             "ou perseverante ligado a ele. Use Inativar."
         )
     return formador

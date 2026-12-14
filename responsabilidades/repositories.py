@@ -2,15 +2,19 @@ from django.utils import timezone
 
 from core.repositories import excluir, gravar, salvar
 
-from .models import Acompanhamento, AtribuicaoFrente, Frente
+from .models import Acompanhamento, AtribuicaoFrente, AtribuicaoMinisterio, Frente, Ministerio
 
 
 class NomeDeFrenteEmUso(Exception):
     """O banco recusou a frente pela UNIQUE frente_nome_unico."""
 
 
+class NomeDeMinisterioEmUso(Exception):
+    """O banco recusou o ministério pela UNIQUE ministerio_nome_unico."""
+
+
 class MudancaSimultanea(Exception):
-    """O banco recusou pela UNIQUE acompanhamento_aberto_unico (RN009) ou atribuicao_frente_unica:
+    """O banco recusou pela UNIQUE acompanhamento_aberto_unico (RN009) ou por uma das atribuições únicas:
     outra gravação mexeu nos mesmos registros ao mesmo tempo."""
 
 
@@ -21,6 +25,7 @@ class FimAntesDoInicio(Exception):
 _EXCECOES = {
     "acompanhamento_aberto_unico": MudancaSimultanea,
     "atribuicao_frente_unica": MudancaSimultanea,
+    "atribuicao_ministerio_unica": MudancaSimultanea,
     "acompanhamento_fim_depois_inicio": FimAntesDoInicio,
 }
 
@@ -91,6 +96,74 @@ def frentes_por_formador(ciclo_id):
     agrupado = {}
     for atribuicao in _atribuicoes_ativas(ciclo_id).select_related("frente").order_by("frente__nome"):
         agrupado.setdefault(atribuicao.formador_id, []).append(atribuicao.frente)
+    return agrupado
+
+
+# ---------- Ministérios ----------
+
+
+def listar_ministerios(incluir_inativos=False):
+    consulta = Ministerio.objects.all() if incluir_inativos else Ministerio.objects.filter(ativo=True)
+    return list(consulta.order_by("nome"))
+
+
+def buscar_ministerio(ministerio_id):
+    """Levanta Ministerio.DoesNotExist se o id não existir."""
+    return Ministerio.objects.get(pk=ministerio_id)
+
+
+def existe_ministerio(nome):
+    return Ministerio.objects.filter(nome__iexact=nome).exists()
+
+
+def salvar_ministerio(ministerio):
+    return salvar(ministerio, "ministerio_nome_unico", NomeDeMinisterioEmUso)
+
+
+def excluir_ministerio(ministerio):
+    excluir(ministerio)
+
+
+def listar_ministerios_ativos_por_ids(ministerio_ids):
+    return list(Ministerio.objects.filter(pk__in=ministerio_ids, ativo=True))
+
+
+# ---------- Ministérios de cada formador ----------
+
+
+def _atribuicoes_de_ministerio_ativas(ciclo_id):
+    return AtribuicaoMinisterio.objects.filter(ciclo_id=ciclo_id, ministerio__ativo=True)
+
+
+def ids_de_ministerios_do_formador(formador_id, ciclo_id):
+    """Só os ministérios ativos: os inativos ficam guardados, sem aparecer nem ser trocados."""
+    atribuicoes = _atribuicoes_de_ministerio_ativas(ciclo_id).filter(formador_id=formador_id)
+    return list(atribuicoes.values_list("ministerio_id", flat=True))
+
+
+def trocar_ministerios_do_formador(formador_id, ciclo_id, incluir, excluir):
+    def _gravar():
+        AtribuicaoMinisterio.objects.filter(
+            formador_id=formador_id, ciclo_id=ciclo_id, ministerio_id__in=excluir
+        ).delete()
+        AtribuicaoMinisterio.objects.bulk_create(
+            AtribuicaoMinisterio(formador_id=formador_id, ciclo_id=ciclo_id, ministerio_id=ministerio_id)
+            for ministerio_id in incluir
+        )
+
+    gravar(_gravar, _EXCECOES)
+
+
+def ministerios_do_formador(formador_id, ciclo_id):
+    atribuicoes = _atribuicoes_de_ministerio_ativas(ciclo_id).filter(formador_id=formador_id).select_related("ministerio")
+    return [a.ministerio for a in atribuicoes.order_by("ministerio__nome")]
+
+
+def ministerios_por_formador(ciclo_id):
+    """{formador_id: [Ministerio ativo]} numa consulta só."""
+    agrupado = {}
+    for atribuicao in _atribuicoes_de_ministerio_ativas(ciclo_id).select_related("ministerio").order_by("ministerio__nome"):
+        agrupado.setdefault(atribuicao.formador_id, []).append(atribuicao.ministerio)
     return agrupado
 
 

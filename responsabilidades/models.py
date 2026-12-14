@@ -9,6 +9,8 @@ MENSAGEM_FRENTE_REPETIDA = "Já existe uma frente com esse nome."
 MENSAGEM_FRENTE_JA_ATRIBUIDA = "Este formador já está nesta frente nesta turma."
 MENSAGEM_DOIS_RESPONSAVEIS = "Este perseverante já tem um responsável."
 MENSAGEM_FIM_ANTES_DO_INICIO = "O fim do acompanhamento não pode ser antes do início."
+MENSAGEM_MINISTERIO_REPETIDO = "Já existe um ministério com esse nome."
+MENSAGEM_MINISTERIO_JA_ATRIBUIDO = "Este formador já está neste ministério nesta turma."
 
 
 class Frente(RegistroBase):
@@ -49,6 +51,45 @@ class AtribuicaoFrente(RegistroBase):
 
     def __str__(self):
         return f"{self.formador} em {self.frente} ({self.ciclo})"
+
+
+class Ministerio(RegistroBase):
+    """Ministério do grupo de oração (ex.: Intercessão). Herda criado_em/atualizado_em (RN008)."""
+
+    nome = models.CharField(max_length=100)
+    descricao = models.CharField("descrição", max_length=200, blank=True)
+    ativo = models.BooleanField(default=True)
+
+    class Meta:
+        verbose_name = "ministério"
+        constraints = [
+            models.UniqueConstraint(
+                Lower("nome"), name="ministerio_nome_unico", violation_error_message=MENSAGEM_MINISTERIO_REPETIDO
+            ),
+        ]
+
+    def __str__(self):
+        return self.nome
+
+
+class AtribuicaoMinisterio(RegistroBase):
+    """Um formador responde por um ministério durante uma turma (RN008). Como nas frentes: por turma."""
+
+    formador = models.ForeignKey(Formador, on_delete=models.PROTECT)
+    ministerio = models.ForeignKey(Ministerio, verbose_name="ministério", on_delete=models.PROTECT)
+    ciclo = models.ForeignKey(Ciclo, verbose_name="turma", on_delete=models.CASCADE)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["formador", "ministerio", "ciclo"],
+                name="atribuicao_ministerio_unica",
+                violation_error_message=MENSAGEM_MINISTERIO_JA_ATRIBUIDO,
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.formador} em {self.ministerio} ({self.ciclo})"
 
 
 class Acompanhamento(RegistroBase):

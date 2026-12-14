@@ -35,7 +35,7 @@ def consolidar_relatorio(ciclo_id, hoje=None):
     formadores = cronograma.carga_por_formador(ciclo)
 
     frequencias, totais_frequencia = presenca.frequencia_da_turma(cadastros.listar_perseverantes(ciclo.pk))
-    distribuicao = responsabilidades.distribuicao_do_ciclo(ciclo.pk, hoje or timezone.localdate())
+    da_turma = responsabilidades.responsabilidades_do_ciclo(ciclo.pk, hoje or timezone.localdate())
 
     return {
         "ciclo": ciclo,
@@ -55,19 +55,19 @@ def consolidar_relatorio(ciclo_id, hoje=None):
         "trocas": cronograma.numero_de_trocas_do_ciclo(ciclo),
         "frequencias": frequencias,
         "totais_frequencia": totais_frequencia,
-        "distribuicao": distribuicao,
-        "responsaveis": linhas_de_responsaveis(distribuicao),
+        "responsabilidades": da_turma,
+        "responsaveis": linhas_de_responsaveis(da_turma),
     }
 
 
-def linhas_de_responsaveis(distribuicao):
+def linhas_de_responsaveis(da_turma):
     """[(nome do perseverante, nome do responsável ou "Sem responsável")], por nome. Sem banco (NFM001)."""
     linhas = [
         (perseverante.nome, linha["formador"].nome)
-        for linha in distribuicao["formadores"]
+        for linha in da_turma["formadores"]
         for perseverante in linha["perseverantes"]
     ]
-    linhas += [(perseverante.nome, "Sem responsável") for perseverante in distribuicao["sem_responsavel"]]
+    linhas += [(perseverante.nome, "Sem responsável") for perseverante in da_turma["sem_responsavel"]]
     return sorted(linhas, key=lambda linha: linha[0].lower())
 
 
@@ -89,7 +89,7 @@ def painel_do_coordenador(hoje):
     carga = cronograma.carga_por_formador(ciclo)
     sem_formador = [f for f in previstas if f.formador_id is None]
     sem_presenca = presenca.formacoes_sem_presenca(realizadas)
-    distribuicao = responsabilidades.distribuicao_do_ciclo(ciclo.pk, hoje)
+    da_turma = responsabilidades.responsabilidades_do_ciclo(ciclo.pk, hoje)
     return {
         "ciclo": ciclo,
         "proxima": proxima,
@@ -97,8 +97,8 @@ def painel_do_coordenador(hoje):
         "avisos_proxima": cronograma.avisos_da_formacao(proxima) if proxima else [],
         "sem_formador": sem_formador,
         "sem_presenca": sem_presenca,
-        "distribuicao_pendente": pendencias_da_distribuicao(
-            distribuicao["sem_responsavel"], distribuicao["sem_frente"]
+        "responsabilidades_pendentes": pendencias_das_responsabilidades(
+            da_turma["sem_responsavel"], da_turma["sem_frente"]
         ),
         "agenda": previstas[:6],
         "trilha": cronograma.trilha_da_apostila(ciclo),
@@ -150,7 +150,7 @@ def _trocas_do_formador(formador, formacoes):
     return trocas
 
 
-# ---------- Pendências da distribuição (RN010: só avisam) ----------
+# ---------- Pendências das responsabilidades (RN010: só avisam) ----------
 
 ABA_PERSEVERANTES = "perseverantes"
 ABA_FRENTES = "frentes"
@@ -159,7 +159,7 @@ ABA_FRENTES = "frentes"
 # Regras que recebem listas simples e rodam sem banco (NFM001).
 
 
-def pendencias_da_distribuicao(sem_responsavel, sem_frente):
+def pendencias_das_responsabilidades(sem_responsavel, sem_frente):
     """[{chave, total, texto, aba}] do que falta distribuir; o que está zerado não entra (RN010)."""
     candidatos = [
         ("sem-responsavel", len(sem_responsavel), "perseverantes sem responsável", ABA_PERSEVERANTES),

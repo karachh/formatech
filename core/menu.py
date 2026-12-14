@@ -20,7 +20,7 @@ COORDENADOR = [
         ("Formadores", "cadastros:formadores", "pessoa", (
             "cadastros:editar_formador", "cronograma:carga", "cronograma:historico",
         )),
-        ("Distribuição", "responsabilidades:distribuicao", "equipe", ()),
+        ("Responsabilidades", "responsabilidades:responsabilidades", "equipe", ()),
         ("Temas", "cadastros:temas", "livro", ("cadastros:editar_tema",)),
         ("Nomes para GP", "cadastros:indicados", "convite", ()),
         ("Usuários", "acesso:usuarios", "chave", ("acesso:editar_usuario", "acesso:redefinir_senha")),
@@ -45,7 +45,7 @@ ATALHOS_IR = {
     "cronograma:cronograma": "c",
     "cronograma:meu_cronograma": "c",
     "cadastros:perseverantes": "p",
-    "responsabilidades:distribuicao": "d",
+    "responsabilidades:responsabilidades": "r",
 }
 
 # Pintura ao fundo de cada área do menu: (imagem em core/static, crédito), uma por área.
@@ -59,7 +59,7 @@ SANTOS = {
     "cadastros:ciclos": ("core/santos/fundo-maria.jpg", "Maria em oração (ilustração)"),
     "cadastros:perseverantes": ("core/santos/fundo-miguel.jpg", "São Miguel Arcanjo (ilustração)"),
     "cadastros:formadores": ("core/santos/fundo-jose.jpg", "São José com o Menino (ilustração)"),
-    "responsabilidades:distribuicao": ("core/santos/fundo-mateus.jpg", "Caravaggio, A vocação de São Mateus (1600)"),
+    "responsabilidades:responsabilidades": ("core/santos/fundo-mateus.jpg", "Caravaggio, A vocação de São Mateus (1600)"),
     "cadastros:temas": ("core/santos/fundo-sermao.jpg", "Carl Bloch, O Sermão da Montanha (1877)"),
     "cadastros:indicados": ("core/santos/fundo-emaus.jpg", "Caravaggio, A ceia em Emaús (1601)"),
     "acesso:usuarios": ("core/santos/fundo-prodigo.jpg", "Rembrandt, O retorno do filho pródigo (c. 1668)"),

@@ -53,7 +53,7 @@ def _linhas_frentes(relatorio):
             linha["frente"].nome,
             ", ".join(formador.nome for formador in linha["formadores"]) or "Nenhum formador",
         )
-        for linha in relatorio["distribuicao"]["frentes"]
+        for linha in relatorio["responsabilidades"]["frentes"]
     ]
 
 
@@ -132,7 +132,7 @@ def gerar_planilha(relatorio):
     linha = _adicionar_secao(
         planilha,
         linha,
-        "Distribuição da turma: frentes",
+        "Responsabilidades da turma: frentes",
         ("Frente", "Formadores"),
         _linhas_frentes(relatorio),
         "Nenhuma frente cadastrada.",
@@ -140,7 +140,7 @@ def gerar_planilha(relatorio):
     linha = _adicionar_secao(
         planilha,
         linha,
-        "Distribuição da turma: perseverantes",
+        "Responsabilidades da turma: perseverantes",
         ("Perseverante", "Responsável"),
         relatorio["responsaveis"],
         "Nenhum perseverante ativo nesta turma.",
@@ -306,7 +306,7 @@ def gerar_pdf(relatorio):
     _adicionar_tabela_pdf(
         conteudo,
         estilos,
-        "Distribuição da turma: frentes",
+        "Responsabilidades da turma: frentes",
         ("Frente", "Formadores"),
         _linhas_frentes(relatorio),
         (largura * 0.30, largura * 0.70),
@@ -315,7 +315,7 @@ def gerar_pdf(relatorio):
     _adicionar_tabela_pdf(
         conteudo,
         estilos,
-        "Distribuição da turma: perseverantes",
+        "Responsabilidades da turma: perseverantes",
         ("Perseverante", "Responsável"),
         relatorio["responsaveis"],
         (largura * 0.50, largura * 0.50),

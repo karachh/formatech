@@ -12,10 +12,10 @@ from core.repositories import RegistroEmUso
 from cadastros.models import Ciclo, Formador, Perseverante
 
 from . import regras, repositories
-from .models import MENSAGEM_FRENTE_REPETIDA, Frente
+from .models import MENSAGEM_FRENTE_REPETIDA, MENSAGEM_MINISTERIO_REPETIDO, Frente, Ministerio
 from .regras import TIPOS_DE_AVISO, Aviso, Resultado  # noqa: F401  (parte do contrato)
 
-MENSAGEM_MUDANCA_SIMULTANEA = "Outra pessoa mudou esta distribuição ao mesmo tempo. Recarregue a página e tente de novo."
+MENSAGEM_MUDANCA_SIMULTANEA = "Outra pessoa mudou estas responsabilidades ao mesmo tempo. Recarregue a página e tente de novo."
 MENSAGEM_DATA_ANTES_DO_INICIO = "A data da mudança é anterior ao início do acompanhamento atual."
 
 
@@ -42,7 +42,7 @@ def editar_frente(frente_id, nome, descricao=""):
 
 
 def inativar_frente(frente_id):
-    """A frente some das telas e da distribuição; as atribuições dela ficam guardadas."""
+    """A frente some das telas e das responsabilidades; as atribuições dela ficam guardadas."""
     frente = repositories.buscar_frente(frente_id)
     if not frente.ativa:
         raise ValidationError(f"A frente “{frente}” já está inativa.")
@@ -102,7 +102,7 @@ def definir_frentes_do_formador(formador_id, ciclo_id, frente_ids):
     if frente_ids and not formador.ativo:
         raise ValidationError(f"O formador “{formador}” está inativo e não recebe frentes.")
 
-    incluir, excluir = regras.planejar_frentes(repositories.ids_de_frentes_do_formador(formador.pk, ciclo.pk), frente_ids)
+    incluir, excluir = regras.planejar_conjunto(repositories.ids_de_frentes_do_formador(formador.pk, ciclo.pk), frente_ids)
     try:
         with transaction.atomic():  # NFR001: o conjunto muda inteiro ou nada muda
             repositories.trocar_frentes_do_formador(formador.pk, ciclo.pk, incluir, excluir)
@@ -124,6 +124,111 @@ def formadores_da_frente(frente_id, ciclo_id):
 def frentes_por_formador(ciclo_id):
     """{formador_id: [Frente]} da turma (para tabelas, sem consulta por linha)."""
     return repositories.frentes_por_formador(ciclo_id)
+
+
+# ---------- Ministérios ----------
+
+
+def listar_ministerios(incluir_inativos=False):
+    return repositories.listar_ministerios(incluir_inativos)
+
+
+def buscar_ministerio(ministerio_id):
+    """Ministério inexistente propaga Ministerio.DoesNotExist."""
+    return repositories.buscar_ministerio(ministerio_id)
+
+
+def cadastrar_ministerio(nome, descricao=""):
+    return _validar_e_salvar_ministerio(Ministerio(nome=(nome or "").strip(), descricao=(descricao or "").strip()))
+
+
+def editar_ministerio(ministerio_id, nome, descricao=""):
+    ministerio = repositories.buscar_ministerio(ministerio_id)
+    ministerio.nome, ministerio.descricao = (nome or "").strip(), (descricao or "").strip()
+    return _validar_e_salvar_ministerio(ministerio)
+
+
+def inativar_ministerio(ministerio_id):
+    """O ministério some das telas e das responsabilidades; as atribuições dele ficam guardadas."""
+    ministerio = repositories.buscar_ministerio(ministerio_id)
+    if not ministerio.ativo:
+        raise ValidationError(f"O ministério “{ministerio}” já está inativo.")
+    ministerio.ativo = False
+    return repositories.salvar_ministerio(ministerio)
+
+
+def reativar_ministerio(ministerio_id):
+    ministerio = repositories.buscar_ministerio(ministerio_id)
+    if ministerio.ativo:
+        raise ValidationError(f"O ministério “{ministerio}” já está ativo.")
+    ministerio.ativo = True
+    return repositories.salvar_ministerio(ministerio)
+
+
+def excluir_ministerio(ministerio_id):
+    """Apaga um ministério cadastrado por engano. Se já foi atribuído a alguém, recusa: o caminho é inativar."""
+    ministerio = repositories.buscar_ministerio(ministerio_id)
+    try:
+        repositories.excluir_ministerio(ministerio)
+    except RegistroEmUso:
+        raise ValidationError(
+            f"O ministério “{ministerio}” não pode ser excluído: já foi atribuído a formadores. Use Inativar."
+        )
+    return ministerio
+
+
+def carregar_ministerios(nomes):
+    """Carga inicial: cria os ministérios que ainda não existem. Devolve quantos foram criados."""
+    criados = 0
+    for nome in nomes:
+        nome = (nome or "").strip()
+        if nome and not repositories.existe_ministerio(nome):
+            cadastrar_ministerio(nome)
+            criados += 1
+    return criados
+
+
+def _validar_e_salvar_ministerio(ministerio):
+    # Sem full_clean() (NFM001): quem garante o nome único é a UNIQUE ministerio_nome_unico.
+    ministerio.clean_fields()
+    try:
+        return repositories.salvar_ministerio(ministerio)
+    except repositories.NomeDeMinisterioEmUso:
+        raise ValidationError({"nome": MENSAGEM_MINISTERIO_REPETIDO})
+
+
+# ---------- Ministérios de cada formador (por turma) ----------
+
+
+def definir_ministerios_do_formador(formador_id, ciclo_id, ministerio_ids):
+    """Troca o conjunto inteiro de ministérios ativos do formador na turma (0 ou mais). Devolve os que ficaram."""
+    ciclo = _buscar_ciclo(ciclo_id)
+    regras.conferir_turma_aberta(ciclo)
+    formador = _buscar_formador(formador_id)
+    ministerio_ids = regras.ids(ministerio_ids)
+    if len(repositories.listar_ministerios_ativos_por_ids(ministerio_ids)) != len(ministerio_ids):
+        raise ValidationError({"ministerio_ids": "Escolha só ministérios ativos."})
+    if ministerio_ids and not formador.ativo:
+        raise ValidationError(f"O formador “{formador}” está inativo e não recebe ministérios.")
+
+    atuais = repositories.ids_de_ministerios_do_formador(formador.pk, ciclo.pk)
+    incluir, excluir = regras.planejar_conjunto(atuais, ministerio_ids)
+    try:
+        with transaction.atomic():  # NFR001: o conjunto muda inteiro ou nada muda
+            repositories.trocar_ministerios_do_formador(formador.pk, ciclo.pk, incluir, excluir)
+    except repositories.MudancaSimultanea:
+        raise ValidationError(MENSAGEM_MUDANCA_SIMULTANEA)
+    return repositories.ministerios_do_formador(formador.pk, ciclo.pk)
+
+
+def ministerios_do_formador(formador_id, ciclo_id):
+    """[Ministerio] ativos do formador na turma, por nome."""
+    return repositories.ministerios_do_formador(formador_id, ciclo_id)
+
+
+def ministerios_por_formador(ciclo_id):
+    """{formador_id: [Ministerio]} da turma (para tabelas, sem consulta por linha)."""
+    return repositories.ministerios_por_formador(ciclo_id)
 
 
 # ---------- Responsável de cada perseverante ----------
@@ -220,21 +325,23 @@ def historico_do_perseverante(perseverante_id):
 # ---------- Visão geral ----------
 
 
-def distribuicao_do_ciclo(ciclo_id, hoje):
-    """Tudo o que a tela de distribuição mostra (veja regras.montar_distribuicao).
+def responsabilidades_do_ciclo(ciclo_id, hoje):
+    """Tudo o que a tela de responsabilidades mostra (veja regras.montar_responsabilidades).
 
     Sem ciclo_id, usa a turma que contém `hoje`; sem turma, devolve None. Turma encerrada vem com editavel=False.
     """
     ciclo = _buscar_ciclo(ciclo_id) if ciclo_id else cadastros.buscar_ciclo_da_data(hoje)
     if ciclo is None:
         return None
-    return regras.montar_distribuicao(
+    return regras.montar_responsabilidades(
         ciclo,
         formadores=cadastros.listar_formadores(),
         perseverantes=cadastros.listar_perseverantes_ativos(ciclo.pk),
         frentes=repositories.listar_frentes(),
         frentes_por_formador=repositories.frentes_por_formador(ciclo.pk),
         responsaveis=repositories.responsaveis_do_ciclo(ciclo.pk),
+        ministerios=repositories.listar_ministerios(),
+        ministerios_por_formador=repositories.ministerios_por_formador(ciclo.pk),
     )
 
 

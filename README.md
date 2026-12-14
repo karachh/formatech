@@ -7,7 +7,7 @@ Substitui a planilha, o papel e as mensagens de grupo na organização anual da 
 ## Funcionalidades
 
 - Cadastro de turmas, perseverantes, formadores e temas da apostila.
-- **Frentes e acompanhamento:** o coordenador define as frentes de cada formador e o responsável de cada perseverante, por turma, com histórico. Arrastar cartões é opcional; o seletor e o lote bastam. O formador consulta os dele. Distribuição incompleta gera aviso, não bloqueio.
+- **Responsabilidades:** o coordenador define as frentes e os ministérios de cada formador e o responsável de cada perseverante, por turma, com histórico. Arrastar cartões é opcional; o seletor e o lote bastam. O formador consulta os dele. Responsabilidades incompletas geram aviso, não bloqueio.
 - Cronograma da turma, com escala de formadores e **avisos que não bloqueiam** (ex.: formador que já ministrou aquele tema).
 - Troca de formador com histórico.
 - Avisos ao lado de cada nome antes de escalar e **Desfazer** depois de escalar, trocar, mudar situação ou distribuir.
@@ -28,7 +28,7 @@ Uma decisão orienta o sistema: **regras de qualidade da escala são conselho, n
 | Turmas | cadastro e, na turma encerrada, o relatório de fechamento |
 | Perseverantes | abas Lista e Frequência, com uma turma escolhida para as duas |
 | Formadores | abas Cadastro, Carga e Histórico de temas |
-| Distribuição | frentes de cada formador e responsável de cada perseverante |
+| Responsabilidades | abas Perseverantes, Frentes e Ministérios: responsável de cada perseverante e frentes e ministérios de cada formador |
 | Temas, Nomes para GP, Usuários | cadastros simples |
 
 O formador vê quatro: Início, Cronograma (com os temas que já ministrou), Perseverantes e Nomes para GP (consulta e adiciona; editar e excluir são do coordenador).
@@ -44,7 +44,7 @@ Monolito modular em camadas (view → serviço → repositório → modelo), com
 | `cadastros` | ciclos, perseverantes, formadores e temas |
 | `cronograma` | formações, escala, avisos, cobertura e carga |
 | `presenca` | presença em lote e frequência |
-| `responsabilidades` | frentes dos formadores e responsável de cada perseverante |
+| `responsabilidades` | frentes e ministérios dos formadores e responsável de cada perseverante |
 | `relatorios` | painel inicial e relatório de fechamento |
 
 **Stack:** Python 3.10+, Django 5.2, PostgreSQL 18 (Docker), openpyxl e ReportLab.
@@ -62,6 +62,7 @@ docker compose up -d              # sobe o PostgreSQL
 python manage.py migrate
 python manage.py carregar_temas   # opcional: temas da apostila
 python manage.py carregar_frentes # opcional: as 5 frentes iniciais
+python manage.py carregar_ministerios # opcional: os 7 ministérios iniciais
 python manage.py createsuperuser # no perfil, responda "coordenador"
 python manage.py runserver        # http://127.0.0.1:8000/
 ```
@@ -70,7 +71,7 @@ Só o primeiro usuário sai do `createsuperuser`. Os outros são criados pelo co
 
 ### Dados de demonstração
 
-Para explorar o sistema sem dados reais, o comando `popular_demo` preenche um banco **vazio** com uma turma fictícia: formadores, perseverantes, formações aos sábados (passadas e futuras), presenças lançadas e nomes para GP. Também carrega as frentes (`carregar_frentes`) e distribui frentes e perseverantes entre os formadores, para a tela de Distribuição ter o que mostrar. Ficam 9 perseverantes com responsável e 2 sem, 5 formadores com frentes e 1 sem, e uma troca de responsável para aparecer no histórico. As datas são relativas ao dia em que ele roda.
+Para explorar o sistema sem dados reais, o comando `popular_demo` preenche um banco **vazio** com uma turma fictícia: formadores, perseverantes, formações aos sábados (passadas e futuras), presenças lançadas e nomes para GP. Também carrega as frentes (`carregar_frentes`) e distribui frentes e perseverantes entre os formadores, para a tela de Responsabilidades ter o que mostrar. Ficam 9 perseverantes com responsável e 2 sem, 5 formadores com frentes e 1 sem, e uma troca de responsável para aparecer no histórico. As datas são relativas ao dia em que ele roda.
 
 ```bash
 # Um banco separado, só para a demonstração:
@@ -102,6 +103,7 @@ O site roda na **Vercel** e os dados ficam num PostgreSQL do **Neon**. A Vercel 
    python manage.py migrate
    python manage.py carregar_temas
    python manage.py carregar_frentes  # opcional
+   python manage.py carregar_ministerios  # opcional
    python manage.py createsuperuser   # só na primeira vez; perfil: coordenador
    ```
 

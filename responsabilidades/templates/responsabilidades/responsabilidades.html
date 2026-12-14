@@ -1,15 +1,17 @@
 {% extends "core/base.html" %}
 
-{% block titulo %}Distribuição · FORMATECH{% endblock %}
-{% block cabecalho %}Distribuição{% endblock %}
-{% block sub %}<p class="sub">Quem acompanha cada perseverante e em quais frentes cada formador atua.</p>{% endblock %}
+{% block titulo %}Responsabilidades · FORMATECH{% endblock %}
+{% block cabecalho %}Responsabilidades{% endblock %}
+{% block sub %}<p class="sub">Quem acompanha cada perseverante e em quais frentes e ministérios cada formador atua.</p>{% endblock %}
 
 {% block conteudo %}
 <section class="lobo lago costa-c" aria-labelledby="t-dist">
   <div class="cabeca">
-    <h2 id="t-dist"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-equipe"/></svg></span>{% if dados %}Distribuição de {{ dados.ciclo.nome }}{% else %}Consultar por turma{% endif %}</h2>
+    <h2 id="t-dist"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-equipe"/></svg></span>{% if dados %}Responsabilidades de {{ dados.ciclo.nome }}{% else %}Consultar por turma{% endif %}</h2>
     {% if dados.editavel and aba == "frentes" %}
       <button type="button" class="botao-novo" data-atalho="novo" aria-keyshortcuts="N" commandfor="dlg-frente" command="show-modal"><span class="chip"><svg class="i" aria-hidden="true"><use href="#i-mais"/></svg></span>Cadastrar frente<span class="dica-tecla" aria-hidden="true"><kbd>N</kbd></span></button>
+    {% elif dados.editavel and aba == "ministerios" %}
+      <button type="button" class="botao-novo" data-atalho="novo" aria-keyshortcuts="N" commandfor="dlg-ministerio" command="show-modal"><span class="chip"><svg class="i" aria-hidden="true"><use href="#i-mais"/></svg></span>Cadastrar ministério<span class="dica-tecla" aria-hidden="true"><kbd>N</kbd></span></button>
     {% endif %}
   </div>
 
@@ -20,7 +22,7 @@
       <button data-filtro-botao type="submit" class="clara">Filtrar</button>
     </form>
     {% if dados %}
-      <nav class="visoes" aria-label="Ver a distribuição por">
+      <nav class="visoes" aria-label="Ver as responsabilidades por">
         {% for a in abas %}<a href="{{ a.url }}"{% if a.atual %} aria-current="page"{% endif %}>{{ a.rotulo }}</a>{% endfor %}
       </nav>
     {% endif %}
@@ -31,11 +33,13 @@
     {% include "core/vazio.html" with titulo="Escolha uma turma" texto="Hoje não há turma em andamento. Escolha uma no filtro acima ou cadastre uma." acao_rotulo="Ver turmas" acao_url=url_turmas icone="equipe" %}
   {% else %}
     {% if not dados.editavel %}
-      <p class="aviso-turma" role="note">Esta turma está encerrada: a distribuição dela é só consulta.</p>
+      <p class="aviso-turma" role="note">Esta turma está encerrada: as responsabilidades dela são só consulta.</p>
     {% endif %}
 
     {% if aba == "frentes" %}
       {% include "responsabilidades/_frentes.html" %}
+    {% elif aba == "ministerios" %}
+      {% include "responsabilidades/_ministerios.html" %}
     {% else %}
       {% include "responsabilidades/_perseverantes.html" %}
     {% endif %}
@@ -52,6 +56,21 @@
     {% csrf_token %}
     <input type="hidden" name="ciclo" value="{{ ciclo_id }}">
     {{ form_frente.as_p }}
+    <div class="acoes"><button type="submit">Salvar</button></div>
+  </form>
+</dialog>
+{% endif %}
+
+{% if dados.editavel and aba == "ministerios" %}
+<dialog class="dialogo lilas" id="dlg-ministerio" aria-labelledby="t-ministerio"{% if form_ministerio.errors %} data-aberto{% endif %}>
+  <div class="dialogo-topo">
+    <h2 id="t-ministerio"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-mais"/></svg></span>Cadastrar ministério</h2>
+    <button type="button" class="cartao-fechar" commandfor="dlg-ministerio" command="close"><svg class="i" aria-hidden="true"><use href="#i-fechar"/></svg><span class="so-leitor">Fechar</span></button>
+  </div>
+  <form method="post" class="formulario" action="{% url 'responsabilidades:cadastrar_ministerio' %}?ciclo={{ ciclo_id }}&amp;aba=ministerios">
+    {% csrf_token %}
+    <input type="hidden" name="ciclo" value="{{ ciclo_id }}">
+    {{ form_ministerio.as_p }}
     <div class="acoes"><button type="submit">Salvar</button></div>
   </form>
 </dialog>

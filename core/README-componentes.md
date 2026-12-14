@@ -187,7 +187,7 @@ return redirect(...)
 
 # Na view de desfazer (só POST, com a mesma permissão da ação):
 @require_POST
-def desfazer_distribuicao(request):
+def desfazer_responsaveis(request):
     dados = desfazer.consumir(request, request.POST.get("token"))
     if dados is None:
         messages.warning(request, "Não dá mais para desfazer.")
@@ -206,7 +206,7 @@ def desfazer_distribuicao(request):
 
 ## Ícones
 
-Ficam em `core/templates/core/icones.html` e se usam pelo id: `<svg class="i" aria-hidden="true"><use href="#i-equipe"/></svg>`. Entre eles, `equipe` (frentes e distribuição), `desfazer` e `arrastar` (seis pontinhos, para a alça).
+Ficam em `core/templates/core/icones.html` e se usam pelo id: `<svg class="i" aria-hidden="true"><use href="#i-equipe"/></svg>`. Entre eles, `equipe` (frentes e responsabilidades), `desfazer` e `arrastar` (seis pontinhos, para a alça).
 
 ## Testes ao mesmo tempo
 

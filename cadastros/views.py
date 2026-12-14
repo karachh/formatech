@@ -278,8 +278,8 @@ def _formadores_com_responsabilidades():
     frentes, carga = {}, {}
     if ciclo:
         frentes = responsabilidades.frentes_por_formador(ciclo.pk)
-        distribuicao = responsabilidades.distribuicao_do_ciclo(ciclo.pk, hoje)
-        carga = {linha["formador"].pk: linha["carga"] for linha in distribuicao["formadores"]}
+        da_turma = responsabilidades.responsabilidades_do_ciclo(ciclo.pk, hoje)
+        carga = {linha["formador"].pk: linha["carga"] for linha in da_turma["formadores"]}
     for formador in lista:
         formador.frentes_da_turma = frentes.get(formador.pk, [])
         formador.frentes_visiveis = formador.frentes_da_turma[:MAX_FRENTES_NA_LISTA]
