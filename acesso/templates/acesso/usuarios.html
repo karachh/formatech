@@ -15,10 +15,11 @@
     {% if usuarios %}
       <div class="tabela-rolo" tabindex="0" role="region" aria-labelledby="t-lista">
         <table>
-          <thead><tr>{% coluna "login" "Login" %}{% coluna "perfil" "Perfil" %}{% coluna "situacao" "Situação" %}{% coluna "formador" "Formador ligado" %}<th scope="col"><span class="so-leitor">Ações</span></th></tr></thead>
+          <thead><tr>{% coluna "nome" "Nome" %}{% coluna "login" "Login" %}{% coluna "perfil" "Perfil" %}{% coluna "situacao" "Situação" %}{% coluna "formador" "Formador ligado" %}<th scope="col"><span class="so-leitor">Ações</span></th></tr></thead>
           <tbody>
             {% for usuario in usuarios %}
               <tr>
+                <td>{{ usuario.nome|default:"—" }}</td>
                 <td>{{ usuario.username }}</td>
                 <td>{{ usuario.get_perfil_display }}</td>
                 <td>{% if usuario.is_active %}<span class="etq ativo">Ativo</span>{% else %}<span class="etq inativo">Inativo</span>{% endif %}</td>
