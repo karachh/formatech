@@ -59,7 +59,7 @@ Os nomes vêm do tema anterior e continuam nos templates:
 
 ## Regras
 
-- **Pinturas:** o topo é sempre o *São Jerônimo escrevendo* (Caravaggio), numa faixa 2:1 inteira à direita, fundida no couro por máscara, com filete dourado embaixo; ali o texto é sempre claro. Cada área do menu tem outra pintura ao fundo do conteúdo (`SANTOS` em `core/menu.py`), sem repetir: fixa à direita, já apagada no arquivo (menos cor, luz e contraste), sumindo para a esquerda; no claro ela multiplica sobre a pedra. O login usa o Consolador de Bloch em tela cheia.
+- **Pinturas:** o topo é sempre o *São Jerônimo escrevendo* (Caravaggio), numa faixa 2:1 inteira à direita, fundida no couro por máscara, com filete dourado embaixo; ali o texto é sempre claro. Cada área do menu tem outra pintura ao fundo do conteúdo (`SANTOS` em `core/menu.py`), sem repetir: fixa à direita, já apagada no arquivo (menos cor, luz e contraste), sumindo para a esquerda; no claro ela multiplica sobre a pedra. O login usa a *Madalena penitente* (La Tour) em tela cheia, com as duas chamas da vela tremulando (`core/vela.js`, WebGL); sem WebGL ou com "reduzir movimento", a pintura fica parada.
 - **Bloco (`.lobo`):** moldura reta, raio de 8px, borda de 1px, um filete dourado de 1px 4px para dentro (`outline-offset`) e fundo 90% opaco, para a pintura da área aparecer de leve. Nada de contorno ondulado.
 - **Arco pleno:** é o gesto do tema. Aparece na trilha da apostila, nos números dos temas e no bloco de data. Sem auréola nem disco atrás.
 - **Botões:** retos (raio de 5px), texto sem serifa, a seta na ponta sem disco. O principal é ouro; o secundário é só contorno.

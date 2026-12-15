@@ -1,3 +1,4 @@
+from django.contrib.staticfiles import finders
 from django.core.management import call_command
 from django.test import TestCase
 from django.urls import reverse
@@ -38,6 +39,15 @@ class AutenticacaoTests(TestCase):
 
     def test_tela_de_login_abre_sem_estar_logado(self):
         self.assertEqual(self.client.get(reverse("acesso:login")).status_code, 200)
+
+    def test_login_traz_a_chama_da_vela(self):
+        resposta = self.client.get(reverse("acesso:login"))
+        self.assertContains(resposta, 'class="vela"')
+        self.assertContains(resposta, "core/santos/login-madalena.jpg")
+        self.assertContains(resposta, "core/vela.js")
+        # Em produção o manifesto do whitenoise dá erro 500 se o arquivo faltar.
+        self.assertIsNotNone(finders.find("core/vela.js"))
+        self.assertIsNotNone(finders.find("core/santos/login-madalena.jpg"))
 
     def test_login_valido_vai_para_a_home(self):
         resposta = self.client.post(

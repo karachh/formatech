@@ -1,9 +1,11 @@
 {% extends "core/base.html" %}
+{% load static %}
 
 {% block titulo %}Entrar · FORMATECH{% endblock %}
 
 {% block corpo %}
 <main class="pagina-login" id="conteudo">
+  <canvas class="vela" width="1100" height="1589" aria-hidden="true" data-pintura="{% static 'core/santos/login-madalena.jpg' %}"></canvas>
   <div class="login">
     <p class="marca"><svg class="i" aria-hidden="true"><use href="#i-bussola"/></svg>FORMATECH</p>
     <section class="lobo tenda" aria-labelledby="t-login">
@@ -19,4 +21,5 @@
   </div>
   <p class="santo-credito">Georges de La Tour, Madalena penitente (c. 1640)</p>
 </main>
+<script src="{% static 'core/vela.js' %}" defer></script>
 {% endblock %}
