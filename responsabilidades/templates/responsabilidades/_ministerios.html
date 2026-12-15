@@ -46,7 +46,7 @@
 
 {% if lista_ministerios %}
 <details class="gerenciar-frentes"{% if editar_id %} open{% endif %}>
-  <summary id="t-lista-ministerios">Gerenciar ministérios <span class="contagem">({{ lista_ministerios|length }})</span></summary>
+  <summary id="t-lista-ministerios">Gerenciar ministérios</summary>
   <div class="tabela-rolo" tabindex="0" role="region" aria-labelledby="t-lista-ministerios">
     <table>
       <thead><tr><th scope="col" class="c-nome">Ministério</th><th scope="col">Descrição</th><th scope="col">Situação</th><th scope="col">Formadores</th>{% if dados.editavel %}<th scope="col"><span class="so-leitor">Ações</span></th>{% endif %}</tr></thead>
