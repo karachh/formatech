@@ -54,7 +54,7 @@
       </section>
     </div>
   {% else %}
-    {% include "core/vazio.html" with tipo="filtro" titulo="Escolha uma turma" texto="Não há turma em andamento hoje. Escolha uma no filtro acima." %}
+    {% include "core/vazio.html" with tipo="filtro" titulo="Escolha uma turma" texto="Não há turma em andamento nem próxima turma aberta. Escolha uma no filtro acima." %}
   {% endif %}
 
   {# De todas as turmas, só as realizadas. Ordena por ?ordem2= para não mexer na tabela de cima. #}

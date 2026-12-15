@@ -1,7 +1,7 @@
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.http import Http404, JsonResponse
+from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -9,6 +9,7 @@ from django.utils.http import url_has_allowed_host_and_scheme, urlencode
 from django.views.decorators.http import require_POST
 
 from acesso.decorators import coordenador_para_gravar, coordenador_required
+from core import autosalvar
 from core.ordenacao import ordenar
 from responsabilidades import services as responsabilidades
 
@@ -392,8 +393,8 @@ def perseverantes(request):
     ciclos = services.listar_ciclos()
     dados = request.GET.copy()
     if "ciclo" not in dados:
-        # Sem escolha na tela, abre na turma em andamento; o select continua livre para trocar.
-        atual = services.buscar_ciclo_da_data(timezone.localdate())
+        # Sem escolha na tela, abre na turma em andamento (ou na próxima); o select continua livre para trocar.
+        atual = services.buscar_ciclo_padrao(timezone.localdate())
         if atual:
             dados["ciclo"] = atual.pk
     filtro = CicloFiltroForm(dados or None, ciclos=ciclos)
@@ -598,7 +599,7 @@ def indicados(request):
 @require_POST
 def editar_indicado(request, indicado_id):
     # Com JS a linha salva sozinha (autosalvar.js) e quer só um JSON; sem JS, o "Salvar" volta para a tela.
-    automatico = request.headers.get("X-Autosalvar") == "1"
+    automatico = autosalvar.pedido_automatico(request)
     consulta = request.POST.get("consulta", "")
     form = IndicadoForm(request.POST)
     erro = None
@@ -612,7 +613,7 @@ def editar_indicado(request, indicado_id):
         except ValidationError as falha:
             erro = "; ".join(falha.messages)
     if automatico:
-        return JsonResponse({"ok": erro is None, "erro": erro}, status=200 if erro is None else 400)
+        return autosalvar.resposta(erro)
     if erro:
         messages.error(request, erro)
     else:

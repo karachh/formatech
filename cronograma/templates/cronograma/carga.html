@@ -10,7 +10,7 @@
 {% include "cronograma/_filtro_ciclo.html" with selecionado=ciclo.id %}
 
 {% if not ciclo %}
-  {% include "core/vazio.html" with tipo="filtro" titulo="Escolha uma turma" texto="Não há turma em andamento hoje. Escolha uma no filtro acima." %}
+  {% include "core/vazio.html" with tipo="filtro" titulo="Escolha uma turma" texto="Não há turma em andamento nem próxima turma aberta. Escolha uma no filtro acima." %}
 {% else %}
   <section class="lobo lilas" aria-labelledby="t-carga">
     <h2 id="t-carga"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-carga"/></svg></span>{{ ciclo.nome }}</h2>

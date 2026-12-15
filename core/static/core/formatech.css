@@ -1359,9 +1359,56 @@ tr[data-linha-form] > td { background: var(--veu-forte); padding: 10px 12px; }
 .sub-titulo { margin: 22px 0 10px; font: 700 17px/1.25 var(--fonte-titulo); }
 .quadro-vazio { padding: 8px 10px; color: var(--tinta-2); font-size: 14px; }
 .quadro-coluna.solta-alvo .quadro-vazio { color: var(--tinta); }
-.tabela-frentes th, .tabela-frentes td { text-align: center; }
-.tabela-frentes th.c-nome, .tabela-frentes td.c-nome { text-align: left; }
-.tabela-frentes .c-marca input { width: 20px; height: 20px; accent-color: var(--acao); }
+/* Grade formador x frente/ministério: marca dourada; coluna sem ninguém em --placa (pendência, RN010). */
+.grade-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 22px 0 12px; }
+.grade-topo .sub-titulo { margin: 0; }
+.grade-resumo { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 14.5px; line-height: 1.35; color: var(--tinta-2); }
+.grade-resumo svg { display: none; }
+.grade-resumo.pendente { padding: 6px 12px 6px 10px; border-radius: var(--raio-p); background: var(--placa); color: var(--tinta); }
+.grade-resumo.pendente svg { display: block; width: 16px; height: 16px; color: var(--lago-forte); }
+.grade-resumo strong { font-weight: 700; }
+.tabela-grade th, .tabela-grade td { text-align: center; }
+.tabela-grade .c-nome { text-align: left; }
+.tabela-grade thead th { vertical-align: bottom; }
+.tabela-grade th.c-item { min-width: 108px; max-width: 168px; white-space: normal; padding-inline: 10px; }
+.grade-nome { display: block; line-height: 1.3; }
+.grade-total {
+  display: block; margin-top: 4px; font: 500 12.5px/1.2 var(--fonte-texto);
+  letter-spacing: 0; text-transform: none; color: var(--tinta-2); font-variant-numeric: tabular-nums;
+}
+/* O nome do formador é dado, não título de coluna: texto comum, sem versalete. */
+.tabela-grade tbody th.c-nome {
+  font: 600 15px/1.3 var(--fonte-texto); letter-spacing: 0; text-transform: none;
+  color: var(--tinta); border-bottom: 0; border-top: 1px solid var(--linha);
+}
+.tabela-grade td.c-marca { padding-block: 6px; }
+.tabela-grade .sem-responsavel { background: color-mix(in srgb, var(--placa) 72%, transparent); }
+.tabela-grade thead th.sem-responsavel { background: var(--placa); border-radius: var(--raio-p) var(--raio-p) 0 0; color: var(--tinta); }
+.tabela-grade th.sem-responsavel .grade-total { color: var(--lago-forte); font-weight: 700; }
+.tabela-grade td.c-salvo { min-width: 84px; text-align: left; }
+.marca-grade { position: relative; display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: var(--raio-p); cursor: pointer; }
+.marca-grade input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.tabela-grade .marca-ok {
+  display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 4px;
+  color: transparent; box-shadow: inset 0 0 0 1.5px var(--moldura); vertical-align: middle;
+  transition: background-color .18s ease, color .18s ease, box-shadow .18s ease;
+}
+.tabela-grade .marca-ok svg { width: 14px; height: 14px; stroke-width: 2.8; }
+.marca-grade:hover .marca-ok { box-shadow: inset 0 0 0 1.5px var(--tenda-forte); }
+.marca-grade:has(input:checked) .marca-ok, .tabela-grade .marca-ok.marcada { background: var(--tenda-forte); color: var(--tenda-forte-texto); box-shadow: none; }
+.marca-grade:has(input:focus-visible) { outline: 3px solid var(--foco); outline-offset: -2px; }
+/* Só leitura (formador, turma encerrada): o vazio fica mais quieto que a caixa clicável. */
+.c-marca > .marca-ok:not(.marcada) { box-shadow: inset 0 0 0 1.5px var(--linha); }
+@media (max-width: 880px) {
+  /* A grade rola para o lado: o nome do formador fica preso à esquerda. */
+  .tabela-rolo .tabela-grade th.c-nome {
+    position: sticky; left: 0; z-index: 1; background: var(--superficie);
+    min-width: 108px; max-width: 124px; white-space: normal; padding-inline: 4px 10px;
+  }
+  /* Cobre a folga de 8px da .tabela-rolo, por onde a coluna rolada aparecia (sombra não pinta com border-collapse). */
+  .tabela-rolo .tabela-grade th.c-nome::before { content: ""; position: absolute; top: 0; bottom: 0; left: -8px; width: 8px; background: var(--superficie); }
+  .tabela-rolo .tabela-grade th.c-nome::after { content: ""; position: absolute; top: 0; bottom: 0; right: 0; width: 1px; background: var(--linha); }
+}
 .quadro ~ .barra-lote select { min-height: 36px; padding-block: 4px; font-size: 14px; width: auto; max-width: 100%; }
 @media (max-width: 880px) {
 }

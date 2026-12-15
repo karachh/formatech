@@ -8,40 +8,7 @@
     {% include "core/vazio.html" with titulo="Nenhum ministério ativo" texto="Não há ministérios ativos para mostrar." icone="equipe" %}
   {% endif %}
 {% else %}
-  <h3 id="t-matriz" class="sub-titulo">Ministérios de cada formador</h3>
-  <div class="tabela-rolo" tabindex="0" role="region" aria-labelledby="t-matriz">
-    <table class="tabela-frentes">
-      <thead><tr>
-        <th scope="col" class="c-nome">Formador</th>
-        {% for item in dados.ministerios %}<th scope="col">{{ item.ministerio.nome }}</th>{% endfor %}
-        {% if dados.editavel %}<th scope="col"><span class="so-leitor">Ações</span></th>{% endif %}
-      </tr></thead>
-      <tbody>
-        {% for linha in linhas_ministerios %}
-          <tr id="formador-{{ linha.formador.id }}">
-            <th scope="row" class="c-nome">{{ linha.formador.nome }}</th>
-            {% for celula in linha.celulas %}
-              <td class="c-marca">
-                {% if dados.editavel %}
-                  <input type="checkbox" form="f-ministerios-{{ linha.formador.id }}" name="ministerio_ids" value="{{ celula.ministerio.id }}"{% if celula.marcada %} checked{% endif %} aria-label="{{ linha.formador.nome }} responde por {{ celula.ministerio.nome }}">
-                {% elif celula.marcada %}Sim<span class="so-leitor"> ({{ linha.formador.nome }} responde por {{ celula.ministerio.nome }})</span>{% else %}<span aria-hidden="true">—</span><span class="so-leitor">Não</span>{% endif %}
-              </td>
-            {% endfor %}
-            {% if dados.editavel %}<td><button type="submit" class="pequeno" form="f-ministerios-{{ linha.formador.id }}">Salvar<span class="so-leitor"> ministérios de {{ linha.formador.nome }}</span></button></td>{% endif %}
-          </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-  {% if dados.editavel %}
-    {% for linha in linhas_ministerios %}
-      <form id="f-ministerios-{{ linha.formador.id }}" method="post" action="{% url 'responsabilidades:salvar_ministerios' linha.formador.id %}" hidden>
-        {% csrf_token %}
-        <input type="hidden" name="ciclo" value="{{ ciclo_id }}">
-        <input type="hidden" name="next" value="{{ request.get_full_path }}#formador-{{ linha.formador.id }}">
-      </form>
-    {% endfor %}
-  {% endif %}
+  {% include "responsabilidades/_grade.html" with grade=grade_ministerios tipo="ministerios" nome_tipo="ministérios" campo="ministerio_ids" verbo="responde por" titulo="Ministérios de cada formador" rotulo_resumo="Ministérios sem responsável" texto_completo="Todo ministério tem pelo menos um formador." url_salvar="responsabilidades:salvar_ministerios" %}
 {% endif %}
 
 {% if lista_ministerios %}

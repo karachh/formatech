@@ -32,6 +32,11 @@ def buscar_ciclo_da_data(data):
     return repositories.buscar_ciclo_da_data(data)
 
 
+def buscar_ciclo_padrao(data):
+    """A turma que as telas abrem sem escolha: a que contém a data; se não houver, a próxima aberta; ou None."""
+    return repositories.buscar_ciclo_da_data(data) or repositories.buscar_proximo_ciclo_aberto(data)
+
+
 def abrir_ciclo(nome, inicio, fim):
     """Cria um ciclo (RF002). Levanta ValidationError com a mensagem para o usuário."""
     return _validar_e_salvar(Ciclo(nome=(nome or "").strip(), inicio=inicio, fim=fim))
@@ -351,7 +356,7 @@ def tornar_perseverante(indicado_id, hoje):
     Leva o WhatsApp; as observações do perseverante começam vazias. Sem turma para receber, levanta ValidationError.
     """
     indicado = repositories.buscar_indicado(indicado_id)
-    ciclo = repositories.buscar_ciclo_da_data(hoje) or repositories.buscar_proximo_ciclo_aberto(hoje)
+    ciclo = buscar_ciclo_padrao(hoje)
     if ciclo is None:
         raise ValidationError("Não há turma em andamento nem turma futura aberta. Cadastre a turma antes.")
     perseverante = Perseverante(nome=indicado.nome, ciclo=ciclo, whatsapp=indicado.whatsapp)
