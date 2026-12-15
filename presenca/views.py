@@ -54,8 +54,8 @@ def lancar_presenca(request, formacao_id):
 def frequencia(request):
     """Consulta: aberta aos dois perfis (o login já é exigido pelo middleware)."""
     ciclos = services.listar_ciclos()
-    # Sem escolha, a turma em andamento; sem turma em andamento, a primeira da lista.
-    atual = services.buscar_ciclo_da_data(timezone.localdate())
+    # Sem escolha, a turma em andamento (ou a próxima aberta); sem nenhuma das duas, a primeira da lista.
+    atual = services.buscar_ciclo_padrao(timezone.localdate())
     padrao = atual.pk if atual else (ciclos[0].pk if ciclos else 0)
     try:
         ciclo_id = int(request.GET.get("ciclo") or padrao)

@@ -58,10 +58,10 @@ class UsuariosTests(TestCase):
         self.assertContains(resposta, services.MENSAGEM_SENHAS_DIFERENTES)
         self.assertFalse(Usuario.objects.filter(username="bia").exists())
 
-    def test_aceita_senha_simples(self):
-        self.criar(senha="123", confirmacao="123")
-        self.client.logout()
-        self.assertTrue(self.client.login(username="bia", password="123"))
+    def test_recusa_senha_simples_com_o_motivo(self):
+        resposta = self.criar(senha="123", confirmacao="123")
+        self.assertContains(resposta, "pelo menos 8 caracteres")
+        self.assertFalse(Usuario.objects.filter(username="bia").exists())
 
     def test_login_repetido_vira_mensagem(self):
         resposta = self.criar(username="ana")

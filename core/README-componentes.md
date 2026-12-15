@@ -92,7 +92,9 @@ A linha de leitura (`data-linha`) e, logo abaixo dela, a linha do formulário (`
 
 ## Linha que salva sozinha (`autosalvar.js`)
 
-Usado em Nomes para GP. O `<form data-autosalvar id="gp-{{ id }}">` vazio fica fora da tabela e os campos apontam para ele com `form="gp-{{ id }}"`. Cada mudança (caixa no toque, texto ao sair do campo) envia a linha inteira com o cabeçalho `X-Autosalvar: 1`; a view responde `{"ok": ..., "erro": ...}` em vez de redirecionar. O resultado aparece em `<span data-autosalvar-status="gp-{{ id }}" role="status">`. Sem JS, o botão `data-autosalvar-botao` ("Salvar") envia o form normalmente; com JS ele some.
+Regra: caixa de marcar que só existe para ser salva (sem outro campo junto esperando um "Salvar") salva sozinha. Usado em Nomes para GP e nas frentes e ministérios de Responsabilidades.
+
+O `<form data-autosalvar id="f-...">` vazio fica fora da tabela e os campos apontam para ele com `form="f-..."`. Cada mudança (caixa no toque, texto ao sair do campo) envia o form inteiro com o cabeçalho `X-Autosalvar: 1`. A view testa `core.autosalvar.pedido_automatico(request)` e, se for, devolve `core.autosalvar.resposta(erro)` (`{"ok": ..., "erro": ...}`) em vez de `messages` + redirect. O resultado aparece em `<span data-autosalvar-status="f-..." role="status">`. Sem JS, o botão `data-autosalvar-botao` ("Salvar") envia o form normalmente; com JS ele some.
 
 ## Ações da linha
 

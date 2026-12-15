@@ -15,7 +15,7 @@ from django.views.decorators.http import require_POST
 
 from acesso.decorators import coordenador_required
 from cadastros import services as cadastros
-from core import desfazer
+from core import autosalvar, desfazer
 
 from . import services
 from .forms import FrenteForm, MinisterioForm, TurmaFiltroForm
@@ -57,16 +57,39 @@ def _nomes(perseverantes, limite=3):
 
 
 def _dados_da_consulta(request):
-    """Filtro e dados da turma de ?ciclo=; sem ele (ou inválido), a turma de hoje, como no cronograma."""
+    """Filtro e dados da turma de ?ciclo=; sem ele, a turma de hoje (ou a próxima), como no cronograma."""
     hoje = timezone.localdate()
     pedido = request.GET.copy()
     if not pedido.get("ciclo"):
-        atual = cadastros.buscar_ciclo_da_data(hoje)
+        atual = cadastros.buscar_ciclo_padrao(hoje)
         pedido["ciclo"] = atual.pk if atual else ""
     filtro = TurmaFiltroForm(pedido, ciclos=cadastros.listar_ciclos())
     filtro.fields["ciclo"].widget.attrs["data-atalho"] = "busca"
     ciclo_id = filtro.cleaned_data["ciclo"] if filtro.is_valid() else None
     return filtro, services.responsabilidades_do_ciclo(ciclo_id or None, hoje)
+
+
+def _grade(dados, lista, chave):
+    """A grade formador x frente (ou ministério) no mesmo formato para as duas abas.
+
+    Coluna sem ninguém marcado vem com `total` 0: é a frente ou o ministério sem responsável (RN010: só aviso).
+    """
+    colunas = [{"item": coluna[chave], "total": len(coluna["formadores"])} for coluna in dados[lista]]
+    return {
+        "colunas": colunas,
+        "linhas": [
+            {
+                "formador": linha["formador"],
+                "celulas": [
+                    {"item": coluna["item"], "marcada": coluna["item"] in linha[lista], "vazia": not coluna["total"]}
+                    for coluna in colunas
+                ],
+            }
+            for linha in dados["formadores"]
+            if linha["formador"].ativo
+        ],
+        "sem_responsavel": [coluna["item"].nome for coluna in colunas if not coluna["total"]],
+    }
 
 
 def _renderizar(request, form_frente=None, form_ministerio=None, aba=None):
@@ -86,36 +109,16 @@ def _renderizar(request, form_frente=None, form_ministerio=None, aba=None):
         ativos = [linha["formador"] for linha in dados["formadores"] if linha["formador"].ativo]
         por_frente = {item["frente"].pk: len(item["formadores"]) for item in dados["frentes"]}
         por_ministerio = {item["ministerio"].pk: len(item["formadores"]) for item in dados["ministerios"]}
-        marcadas = services.frentes_por_formador(ciclo_id)
         contexto.update(
             abas=[{"rotulo": r, "url": _url(ciclo_id, a), "atual": a == aba} for a, r in ABAS],
             formadores_ativos=ativos,
             total_perseverantes=len(dados["sem_responsavel"]) + sum(l["carga"] for l in dados["formadores"]),
-            linhas_frentes=[
-                {
-                    "formador": formador,
-                    "celulas": [
-                        {"frente": item["frente"], "marcada": item["frente"] in marcadas.get(formador.pk, [])}
-                        for item in dados["frentes"]
-                    ],
-                }
-                for formador in ativos
-            ],
+            grade_frentes=_grade(dados, "frentes", "frente"),
             lista_frentes=[
                 {"frente": f, "formadores": por_frente.get(f.pk) if f.ativa else None}
                 for f in services.listar_frentes(incluir_inativas=True)
             ],
-            linhas_ministerios=[
-                {
-                    "formador": linha["formador"],
-                    "celulas": [
-                        {"ministerio": item["ministerio"], "marcada": item["ministerio"] in linha["ministerios"]}
-                        for item in dados["ministerios"]
-                    ],
-                }
-                for linha in dados["formadores"]
-                if linha["formador"].ativo
-            ],
+            grade_ministerios=_grade(dados, "ministerios", "ministerio"),
             lista_ministerios=[
                 {"ministerio": m, "formadores": por_ministerio.get(m.pk) if m.ativo else None}
                 for m in services.listar_ministerios(incluir_inativos=True)
@@ -241,8 +244,13 @@ def salvar_frentes(request, formador_id):
         frentes = services.definir_frentes_do_formador(formador_id, ciclo_id, _ids(request.POST.getlist("frente_ids")))
         nome = cadastros.buscar_formador(formador_id).nome
     except ValidationError as erro:
+        if autosalvar.pedido_automatico(request):
+            return autosalvar.resposta(" ".join(erro.messages))
         messages.error(request, " ".join(erro.messages))
     else:
+        # Caixa marcada com JS: salva sozinha e só confirma, sem recarregar a página.
+        if autosalvar.pedido_automatico(request):
+            return autosalvar.resposta()
         messages.success(request, f"Frentes de {nome} salvas ({len(frentes)}).")
     return redirect(_proximo(request, _url(ciclo_id, "frentes")))
 
@@ -314,8 +322,12 @@ def salvar_ministerios(request, formador_id):
         )
         nome = cadastros.buscar_formador(formador_id).nome
     except ValidationError as erro:
+        if autosalvar.pedido_automatico(request):
+            return autosalvar.resposta(" ".join(erro.messages))
         messages.error(request, " ".join(erro.messages))
     else:
+        if autosalvar.pedido_automatico(request):
+            return autosalvar.resposta()
         messages.success(request, f"Ministérios de {nome} salvos ({len(ministerios)}).")
     return redirect(_proximo(request, _url(ciclo_id, "ministerios")))
 

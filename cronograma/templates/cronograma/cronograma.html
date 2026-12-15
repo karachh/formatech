@@ -32,7 +32,7 @@
 
   {% if not ciclo %}
     {% if ha_ciclos %}
-      {% include "core/vazio.html" with tipo="filtro" titulo="Escolha uma turma" texto="Hoje não há turma em andamento. Escolha uma no filtro acima para ver o cronograma." %}
+      {% include "core/vazio.html" with tipo="filtro" titulo="Escolha uma turma" texto="Não há turma em andamento nem próxima turma aberta. Escolha uma no filtro acima para ver o cronograma." %}
     {% else %}
       {% url 'cadastros:ciclos' as url_turmas %}
       {% include "core/vazio.html" with titulo="Escolha uma turma" texto="Ainda não há turma cadastrada. O cronograma é montado dentro de uma turma." acao_rotulo="Cadastrar turma" acao_url=url_turmas %}

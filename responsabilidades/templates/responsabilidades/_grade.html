@@ -1,0 +1,63 @@
+{% comment %}
+Grade formador x frente (ou ministério), igual nas duas abas.
+Recebe: grade (views._grade), tipo ("frentes"), nome_tipo ("frentes", "ministérios"), campo ("frente_ids"), verbo ("atua em"), titulo,
+rotulo_resumo ("Frentes sem responsável"), texto_completo ("Toda frente tem pelo menos um formador."), url_salvar.
+A coluna sem ninguém (`sem-responsavel`) é pendência, nunca bloqueio (RN010); com JS, grade.js a atualiza ao marcar.
+{% endcomment %}
+<div class="grade-topo">
+  <h3 id="t-matriz" class="sub-titulo">{{ titulo }}</h3>
+  <p class="grade-resumo{% if grade.sem_responsavel %} pendente{% endif %}" data-grade-resumo data-rotulo="{{ rotulo_resumo }}" data-completo="{{ texto_completo }}" role="status">
+    <svg class="i" aria-hidden="true"><use href="#i-placa"/></svg>
+    <span data-grade-resumo-texto>{% if grade.sem_responsavel %}{{ rotulo_resumo }}: <strong>{{ grade.sem_responsavel|join:", " }}</strong>{% else %}{{ texto_completo }}{% endif %}</span>
+  </p>
+</div>
+<div class="tabela-rolo" tabindex="0" role="region" aria-labelledby="t-matriz">
+  <table class="tabela-grade" data-grade>
+    <thead><tr>
+      <th scope="col" class="c-nome">Formador</th>
+      {% for coluna in grade.colunas %}
+        <th scope="col" class="c-item{% if not coluna.total %} sem-responsavel{% endif %}" data-coluna="{{ forloop.counter0 }}">
+          <span class="grade-nome">{{ coluna.item.nome }}</span>
+          <small class="grade-total" data-grade-total>{% if not coluna.total %}Sem responsável{% elif coluna.total == 1 %}1 formador{% else %}{{ coluna.total }} formadores{% endif %}</small>
+        </th>
+      {% endfor %}
+      {% if dados.editavel %}<th scope="col" class="c-salvo"><span class="so-leitor">Salvamento</span></th>{% endif %}
+    </tr></thead>
+    <tbody>
+      {% for linha in grade.linhas %}
+        <tr id="formador-{{ linha.formador.id }}">
+          <th scope="row" class="c-nome">{{ linha.formador.nome }}</th>
+          {% for celula in linha.celulas %}
+            <td class="c-marca{% if celula.vazia %} sem-responsavel{% endif %}" data-coluna="{{ forloop.counter0 }}">
+              {% if dados.editavel %}
+                <label class="marca-grade">
+                  <input type="checkbox" form="f-{{ tipo }}-{{ linha.formador.id }}" name="{{ campo }}" value="{{ celula.item.id }}"{% if celula.marcada %} checked{% endif %} aria-label="{{ linha.formador.nome }} {{ verbo }} {{ celula.item.nome }}">
+                  <span class="marca-ok" aria-hidden="true"><svg class="i"><use href="#i-ok"/></svg></span>
+                </label>
+              {% else %}
+                <span class="marca-ok{% if celula.marcada %} marcada{% endif %}" aria-hidden="true"><svg class="i"><use href="#i-ok"/></svg></span>
+                <span class="so-leitor">{% if celula.marcada %}Sim{% else %}Não{% endif %} ({{ linha.formador.nome }} {{ verbo }} {{ celula.item.nome }})</span>
+              {% endif %}
+            </td>
+          {% endfor %}
+          {% if dados.editavel %}
+            <td class="c-salvo">
+              {# "Salvar" só sem JS; com JS a caixa salva no toque e aqui aparece "Salvo". #}
+              <button type="submit" class="pequeno" form="f-{{ tipo }}-{{ linha.formador.id }}" data-autosalvar-botao>Salvar<span class="so-leitor"> {{ nome_tipo }} de {{ linha.formador.nome }}</span></button>
+              <span class="autosalvo" data-autosalvar-status="f-{{ tipo }}-{{ linha.formador.id }}" role="status"></span>
+            </td>
+          {% endif %}
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if dados.editavel %}
+  {% for linha in grade.linhas %}
+    <form id="f-{{ tipo }}-{{ linha.formador.id }}" method="post" action="{% url url_salvar linha.formador.id %}" data-autosalvar hidden>
+      {% csrf_token %}
+      <input type="hidden" name="ciclo" value="{{ ciclo_id }}">
+      <input type="hidden" name="next" value="{{ request.get_full_path }}#formador-{{ linha.formador.id }}">
+    </form>
+  {% endfor %}
+{% endif %}

@@ -2,16 +2,36 @@ from django.contrib.auth import authenticate
 
 from core.repositories import excluir, salvar
 
-from .models import Usuario
+from .models import TentativaLogin, Usuario
 
 
 class LoginEmUso(Exception):
     """O banco recusou o usuário pela UNIQUE do username (nome gerado pelo Django)."""
 
 
-def autenticar_usuario(username, senha):
+def autenticar_usuario(username, senha, ip=None):
     """Devolve o Usuario se as credenciais forem válidas; senão, None."""
-    return authenticate(username=username, password=senha)
+    return authenticate(username=username, password=senha, ip=ip)
+
+
+def contar_falhas_de_login(desde, username=None, ip=None):
+    """Falhas desde a hora dada, de um login ou de um IP."""
+    filtro = {"username": username} if username is not None else {"ip": ip}
+    return TentativaLogin.objects.filter(criado_em__gte=desde, **filtro).count()
+
+
+def registrar_falha_de_login(username, ip):
+    TentativaLogin.objects.create(username=username, ip=ip)
+
+
+def apagar_falhas_de_login(username=None, antes_de=None):
+    """Apaga as falhas de um login (depois de entrar) ou as anteriores a uma hora (limpeza)."""
+    consulta = TentativaLogin.objects.all()
+    if username is not None:
+        consulta = consulta.filter(username=username)
+    if antes_de is not None:
+        consulta = consulta.filter(criado_em__lt=antes_de)
+    consulta.delete()
 
 
 def listar_usuarios_formadores():

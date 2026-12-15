@@ -30,7 +30,7 @@
 
   {% if not dados %}
     {% url 'cadastros:ciclos' as url_turmas %}
-    {% include "core/vazio.html" with titulo="Escolha uma turma" texto="Hoje não há turma em andamento. Escolha uma no filtro acima ou cadastre uma." acao_rotulo="Ver turmas" acao_url=url_turmas icone="equipe" %}
+    {% include "core/vazio.html" with titulo="Escolha uma turma" texto="Não há turma em andamento nem próxima turma aberta. Escolha uma no filtro acima ou cadastre uma." acao_rotulo="Ver turmas" acao_url=url_turmas icone="equipe" %}
   {% else %}
     {% if not dados.editavel %}
       <p class="aviso-turma" role="note">Esta turma está encerrada: as responsabilidades dela são só consulta.</p>

@@ -39,10 +39,10 @@ def buscar_tema(tema_id):
 
 
 def ciclo_do_cronograma(ciclo_id=None):
-    """O ciclo escolhido na tela; sem escolha, o ciclo que contém o dia de hoje (ou None)."""
+    """O ciclo escolhido na tela; sem escolha, o de hoje ou o próximo aberto (ou None)."""
     if ciclo_id:
         return cadastros.buscar_ciclo(ciclo_id)
-    return cadastros.buscar_ciclo_da_data(timezone.localdate())
+    return cadastros.buscar_ciclo_padrao(timezone.localdate())
 
 
 def ciclo_da_data(data):

@@ -31,3 +31,16 @@ class Usuario(RegistroBase, AbstractUser):
     def is_coordenador(self):
         """Para os templates decidirem o que mostrar; a trava de acesso fica nos decorators."""
         return self.perfil == self.Perfil.COORDENADOR
+
+
+class TentativaLogin(RegistroBase):
+    """Login que falhou. Serve para contar as falhas recentes; criado_em é a hora da tentativa."""
+
+    username = models.CharField(max_length=150)
+    ip = models.GenericIPAddressField(null=True, blank=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["username", "criado_em"], name="tentativa_login_usuario"),
+            models.Index(fields=["ip", "criado_em"], name="tentativa_login_ip"),
+        ]

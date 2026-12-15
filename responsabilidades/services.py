@@ -339,9 +339,9 @@ def historico_do_perseverante(perseverante_id):
 def responsabilidades_do_ciclo(ciclo_id, hoje):
     """Tudo o que a tela de responsabilidades mostra (veja regras.montar_responsabilidades).
 
-    Sem ciclo_id, usa a turma que contém `hoje`; sem turma, devolve None. Turma encerrada vem com editavel=False.
+    Sem ciclo_id, usa a turma de `hoje` (ou a próxima aberta); sem turma, devolve None. Turma encerrada vem com editavel=False.
     """
-    ciclo = _buscar_ciclo(ciclo_id) if ciclo_id else cadastros.buscar_ciclo_da_data(hoje)
+    ciclo = _buscar_ciclo(ciclo_id) if ciclo_id else cadastros.buscar_ciclo_padrao(hoje)
     if ciclo is None:
         return None
     return regras.montar_responsabilidades(

@@ -1,18 +1,48 @@
+from datetime import timedelta
+
 from django.contrib.auth import password_validation
 from django.core.exceptions import ValidationError
+from django.utils import timezone
 
 from . import repositories
 from .models import Usuario
 
 MENSAGEM_LOGIN_EM_USO = "Já existe um usuário com esse login."
 MENSAGEM_SENHAS_DIFERENTES = "As duas senhas não conferem."
+MENSAGEM_BLOQUEIO = "Muitas tentativas erradas. Espere 15 minutos e tente de novo."
+
+# Limite de tentativas: por login (quem tenta adivinhar uma senha) e por IP (quem tenta
+# uma senha em vários logins). Conta só as falhas da janela.
+JANELA_LOGIN = timedelta(minutes=15)
+FALHAS_POR_LOGIN = 5
+FALHAS_POR_IP = 20
 
 
-def autenticar(username, senha):
-    usuario = repositories.autenticar_usuario(username, senha)
+def autenticar(username, senha, ip=None):
+    # A mesma mensagem com ou sem o login existir: não revela quem tem conta.
+    if login_bloqueado(username, ip):
+        raise ValidationError(MENSAGEM_BLOQUEIO)
+    usuario = repositories.autenticar_usuario(username, senha, ip)
     if usuario is None:
         raise ValidationError("Usuário ou senha inválidos.")
     return usuario
+
+
+def login_bloqueado(username, ip):
+    desde = timezone.now() - JANELA_LOGIN
+    if repositories.contar_falhas_de_login(desde, username=username) >= FALHAS_POR_LOGIN:
+        return True
+    return ip is not None and repositories.contar_falhas_de_login(desde, ip=ip) >= FALHAS_POR_IP
+
+
+def registrar_resultado_do_login(username, ip, entrou):
+    """Falha conta para o bloqueio; acerto zera as falhas daquele login."""
+    if entrou:
+        repositories.apagar_falhas_de_login(username=username)
+        return
+    repositories.registrar_falha_de_login(username, ip)
+    # Limpeza: o que saiu da janela não conta mais.
+    repositories.apagar_falhas_de_login(antes_de=timezone.now() - JANELA_LOGIN)
 
 
 def listar_usuarios_formadores():

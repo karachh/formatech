@@ -64,8 +64,8 @@ class AbasPerseverantesTests(TestCase):
         self.assertEqual([href for href, _ in abas], [f"{LISTA}?ciclo={turma.pk}", f"{FREQ}?ciclo={turma.pk}"])
 
     def test_sem_turma_os_links_nao_levam_parametro_vazio(self):
-        # Turma futura: a Lista abre sem turma escolhida.
-        Ciclo.objects.create(nome="Futura", inicio=HOJE + timedelta(days=10), fim=HOJE + timedelta(days=200))
+        # Só turma passada (sem turma de hoje nem próxima): a Lista abre sem turma escolhida.
+        Ciclo.objects.create(nome="Passada", inicio=HOJE - timedelta(days=300), fim=HOJE - timedelta(days=100))
         abas = _abas(self.client.get(LISTA))
         self.assertEqual([href for href, _ in abas], [LISTA, FREQ])
 
@@ -122,8 +122,9 @@ class TurmaUnicaTests(TestCase):
         resposta = self.client.get(FREQ)
         self.assertEqual(resposta.context["ciclo_id"], self.futura.pk)
 
-    def test_lista_sem_turma_em_andamento_pede_para_escolher(self):
+    def test_lista_sem_turma_em_andamento_nem_proxima_pede_para_escolher(self):
         self.atual.delete()
+        self.futura.delete()
         html = self.client.get(LISTA).content.decode()
         self.assertInHTML('<option value="">Selecione uma turma</option>', html)
         filtro = html[html.index('aria-label="Filtrar por responsável"'):]

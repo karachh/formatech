@@ -164,6 +164,15 @@ class AbaMinisteriosTests(ComMinisterios, TelaBase):
         )
         self.assertIn("Ministérios de Marina salvos (2).", mensagens(resposta))
 
+    def test_caixa_salva_sozinha_e_responde_json(self):
+        resposta = self.client.post(
+            reverse("responsabilidades:salvar_ministerios", args=[self.marina.pk]),
+            {"ciclo": self.turma.pk, "ministerio_ids": [self.musica.pk]},
+            headers={"X-Autosalvar": "1"},
+        )
+        self.assertEqual(resposta.json(), {"ok": True, "erro": None})
+        self.assertEqual(services.ministerios_do_formador(self.marina.pk, self.turma.pk), [self.musica])
+
     def test_cadastrar_volta_para_a_aba_e_repetido_reabre_o_dialogo(self):
         url = reverse("responsabilidades:cadastrar_ministerio")
         resposta = self.client.post(url, {"nome": "Artes", "ciclo": self.turma.pk})
