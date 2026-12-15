@@ -8,7 +8,7 @@
     {% include "core/vazio.html" with titulo="Nenhum ministério ativo" texto="Não há ministérios ativos para mostrar." icone="equipe" %}
   {% endif %}
 {% else %}
-  {% include "responsabilidades/_grade.html" with grade=grade_ministerios tipo="ministerios" nome_tipo="ministérios" campo="ministerio_ids" verbo="responde por" titulo="Ministérios de cada formador" rotulo_resumo="Ministérios sem responsável" texto_completo="Todo ministério tem pelo menos um formador." url_salvar="responsabilidades:salvar_ministerios" %}
+  {% include "responsabilidades/_grade.html" with grade=grade_ministerios tipo="ministerios" nome_tipo="ministérios" campo="ministerio_ids" verbo="responde por" titulo="Ministérios de cada formador" url_salvar="responsabilidades:salvar_ministerios" %}
 {% endif %}
 
 {% if lista_ministerios %}

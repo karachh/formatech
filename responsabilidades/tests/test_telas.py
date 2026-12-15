@@ -352,16 +352,14 @@ class FrentesTests(TelaBase):
         self.assertEqual(services.frentes_do_formador(self.marina.pk, self.turma.pk), [self.servos])
         self.assertIn("Frentes de Marina salvas (1).", mensagens(resposta))
 
-    def test_frente_sem_ninguem_fica_destacada_e_no_resumo(self):
+    def test_frente_sem_ninguem_fica_destacada(self):
         services.definir_frentes_do_formador(self.marina.pk, self.turma.pk, [self.ruah.pk])
         pagina = self.ver("frentes").content.decode()
-        self.assertIn("Frentes sem responsável: <strong>Formação de servos</strong>", pagina)
         self.assertIn('class="c-item sem-responsavel"', pagina)
-        # Com alguém em cada frente, o destaque some e o resumo diz que está completo.
+        # Com alguém em cada frente, o destaque some.
         services.definir_frentes_do_formador(self.marina.pk, self.turma.pk, [self.ruah.pk, self.servos.pk])
         pagina = self.ver("frentes").content.decode()
         self.assertNotIn("sem-responsavel", pagina)
-        self.assertIn("Toda frente tem pelo menos um formador.", pagina)
 
     def test_caixa_salva_sozinha_e_responde_json(self):
         url = reverse("responsabilidades:salvar_frentes", args=[self.marina.pk])

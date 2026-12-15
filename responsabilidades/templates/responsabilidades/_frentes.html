@@ -8,7 +8,7 @@
     {% include "core/vazio.html" with titulo="Nenhuma frente ativa" texto="Não há frentes ativas para mostrar." icone="equipe" %}
   {% endif %}
 {% else %}
-  {% include "responsabilidades/_grade.html" with grade=grade_frentes tipo="frentes" nome_tipo="frentes" campo="frente_ids" verbo="atua em" titulo="Frentes de cada formador" rotulo_resumo="Frentes sem responsável" texto_completo="Toda frente tem pelo menos um formador." url_salvar="responsabilidades:salvar_frentes" %}
+  {% include "responsabilidades/_grade.html" with grade=grade_frentes tipo="frentes" nome_tipo="frentes" campo="frente_ids" verbo="atua em" titulo="Frentes de cada formador" url_salvar="responsabilidades:salvar_frentes" %}
 {% endif %}
 
 {% if lista_frentes %}
