@@ -96,8 +96,16 @@ DATABASES['default']['CONN_HEALTH_CHECKS'] = True
 if env('DB_TEST_NAME', default=''):
     DATABASES['default']['TEST'] = {'NAME': env('DB_TEST_NAME')}
 
-# Sem validadores: a coordenação cadastra formadores com senha simples (ex.: 123).
-AUTH_PASSWORD_VALIDATORS = []
+# O app fica na internet: senha curta ou comum cai em poucas tentativas.
+AUTH_PASSWORD_VALIDATORS = [
+    {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
+    {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator', 'OPTIONS': {'min_length': 8}},
+    {'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator'},
+    {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
+]
+
+# O limite de tentativas de login (acesso/backends.py) vale para a tela do app e para o /admin/.
+AUTHENTICATION_BACKENDS = ['acesso.backends.BackendComLimite']
 
 LANGUAGE_CODE = 'pt-br'
 

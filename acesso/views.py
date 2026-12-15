@@ -12,6 +12,7 @@ from core.ordenacao import ordenar
 from relatorios import services as relatorios
 
 from . import services
+from .backends import ip_do_cliente
 from .decorators import coordenador_required
 from .forms import EditarUsuarioForm, LoginForm, SenhaForm, UsuarioForm
 from .models import Usuario
@@ -22,7 +23,7 @@ def login(request):
     form = LoginForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         try:
-            usuario = services.autenticar(**form.cleaned_data)
+            usuario = services.autenticar(**form.cleaned_data, ip=ip_do_cliente(request))
         except ValidationError as erro:
             form.add_error(None, erro)
         else:
