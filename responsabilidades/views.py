@@ -88,7 +88,6 @@ def _grade(dados, lista, chave):
             for linha in dados["formadores"]
             if linha["formador"].ativo
         ],
-        "sem_responsavel": [coluna["item"].nome for coluna in colunas if not coluna["total"]],
     }
 
 

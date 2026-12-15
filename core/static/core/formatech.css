@@ -1360,13 +1360,6 @@ tr[data-linha-form] > td { background: var(--veu-forte); padding: 10px 12px; }
 .quadro-vazio { padding: 8px 10px; color: var(--tinta-2); font-size: 14px; }
 .quadro-coluna.solta-alvo .quadro-vazio { color: var(--tinta); }
 /* Grade formador x frente/ministério: marca dourada; coluna sem ninguém em --placa (pendência, RN010). */
-.grade-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 22px 0 12px; }
-.grade-topo .sub-titulo { margin: 0; }
-.grade-resumo { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 14.5px; line-height: 1.35; color: var(--tinta-2); }
-.grade-resumo svg { display: none; }
-.grade-resumo.pendente { padding: 6px 12px 6px 10px; border-radius: var(--raio-p); background: var(--placa); color: var(--tinta); }
-.grade-resumo.pendente svg { display: block; width: 16px; height: 16px; color: var(--lago-forte); }
-.grade-resumo strong { font-weight: 700; }
 .tabela-grade th, .tabela-grade td { text-align: center; }
 .tabela-grade .c-nome { text-align: left; }
 .tabela-grade thead th { vertical-align: bottom; }
@@ -1385,7 +1378,9 @@ tr[data-linha-form] > td { background: var(--veu-forte); padding: 10px 12px; }
 .tabela-grade .sem-responsavel { background: color-mix(in srgb, var(--placa) 72%, transparent); }
 .tabela-grade thead th.sem-responsavel { background: var(--placa); border-radius: var(--raio-p) var(--raio-p) 0 0; color: var(--tinta); }
 .tabela-grade th.sem-responsavel .grade-total { color: var(--lago-forte); font-weight: 700; }
-.tabela-grade td.c-salvo { min-width: 84px; text-align: left; }
+/* "Salvando…" e "Salvo" ficam só para o leitor de tela; o erro aparece sob o nome. */
+.tabela-grade .autosalvo:not(.erro) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.tabela-grade .autosalvo.erro { display: block; }
 .marca-grade { position: relative; display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: var(--raio-p); cursor: pointer; }
 .marca-grade input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .tabela-grade .marca-ok {
