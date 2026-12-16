@@ -75,7 +75,7 @@ class TelaSemDataTests(ComoCoordenador, ComTurma, TestCase):
         self.assertContains(resposta, f'action="{reverse("cronograma:editar_formacao", args=[formacao.pk])}"')
         self.assertContains(resposta, f'action="{reverse("cronograma:editar_compromisso", args=[compromisso.pk])}"')
         # Campos já preenchidos, com ids próprios para não repetir entre os diálogos.
-        self.assertContains(resposta, f'value="Oração" maxlength="200" aria-describedby="sd-f{formacao.pk}-descricao_helptext"')
+        self.assertContains(resposta, f'value="Oração" placeholder="Encontro sem tema da apostila (ex.: Oração, Dinâmica)" maxlength="200" id="sd-f{formacao.pk}-descricao"')
         self.assertContains(resposta, f'value="Chácara" maxlength="200" id="sd-c{compromisso.pk}-local"')
 
     def test_dialogo_salva_e_volta_para_o_cronograma(self):

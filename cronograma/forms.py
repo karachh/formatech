@@ -3,12 +3,14 @@ from django import forms
 from cadastros.forms import CAMPO_DATA
 from cadastros.models import Tema
 from core.forms import opcoes
+from core.ordenacao import ordenar
 
 from .models import Compromisso, Formacao
 
 
 def grupos_de_tema(temas):
-    """[(rótulo do grupo, [(id, nome)])]: apostila e opcionais, sem os grupos vazios."""
+    """[(rótulo do grupo, [(id, nome)])]: apostila e opcionais em ordem alfabética, sem os grupos vazios."""
+    temas, _ = ordenar(temas, "nome", {"nome": lambda tema: tema.nome})
     apostila = [
         (str(tema.pk), f"{tema.nome} (Apostila {tema.rotulo})" if tema.rotulo else tema.nome)
         for tema in temas
@@ -32,7 +34,7 @@ class FormacaoForm(forms.Form):
         label="Descrição",
         max_length=200,
         required=False,
-        help_text="Para encontro sem tema da apostila, descreva-o aqui (ex.: Oração, Dinâmica).",
+        widget=forms.TextInput(attrs={"placeholder": "Encontro sem tema da apostila (ex.: Oração, Dinâmica)"}),
     )
 
     def __init__(self, *args, temas=(), **kwargs):
