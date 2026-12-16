@@ -214,7 +214,7 @@
   <form method="post" class="formulario">
     {% csrf_token %}
     {{ form.as_p }}
-    <p class="nota-form">A turma é identificada pela data. <button type="button" class="link" data-trocar-para-outro>É outro compromisso?</button></p>
+    <p class="nota-form">A turma é identificada pela data.</p>
     <div class="acoes"><button type="submit">Agendar</button></div>
   </form>
 </dialog>
@@ -228,7 +228,6 @@
     {% csrf_token %}
     <input type="hidden" name="tipo" value="compromisso">
     {% include "cronograma/_campos_compromisso.html" with form=form_outro %}
-    <p class="nota-form">Frente da igreja, feriado ou outro evento. Sem data, ele fica no quadro “Sem data”.</p>
     <div class="acoes"><button type="submit">Agendar</button></div>
   </form>
 </dialog>
@@ -246,18 +245,6 @@
     if (link.dataset.agendarTema) campos.tema_id.value = link.dataset.agendarTema;
     if (!dialogo.open) dialogo.showModal();
     campos.data.focus();
-  });
-
-  // Do diálogo da formação para o de outro compromisso, levando a data já escolhida.
-  document.addEventListener("click", function (evento) {
-    if (!evento.target.closest("[data-trocar-para-outro]")) return;
-    var formacao = document.getElementById("dlg-agendar");
-    var outro = document.getElementById("dlg-outro");
-    var data = formacao.querySelector("form").elements.data.value;
-    formacao.close();
-    if (data) outro.querySelector("form").elements["outro-inicio"].value = data;
-    outro.showModal();
-    outro.querySelector("form").elements["outro-descricao"].focus();
   });
 </script>
 {% endblock %}
