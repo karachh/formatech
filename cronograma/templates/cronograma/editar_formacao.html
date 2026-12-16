@@ -25,7 +25,7 @@
   <form method="post" action="{% url 'cronograma:excluir_formacao' formacao.id %}">
     {% csrf_token %}
     <input type="hidden" name="next" value="{{ voltar }}">
-    <div class="acoes"><button type="submit" class="perigo" data-confirmar="Excluir a formação de {{ formacao.data|date:'d/m/Y' }}? Use só para formação agendada por engano; não pode ser desfeito." data-confirmar-rotulo="Excluir">Excluir formação</button></div>
+    <div class="acoes"><button type="submit" class="perigo" data-confirmar="Excluir a formação {% if formacao.data %}de {{ formacao.data|date:'d/m/Y' }}{% else %}sem data{% endif %}? Use só para formação agendada por engano; não pode ser desfeito." data-confirmar-rotulo="Excluir">Excluir formação</button></div>
   </form>
 </section>
 {% endblock %}

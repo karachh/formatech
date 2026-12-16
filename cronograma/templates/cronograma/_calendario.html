@@ -1,11 +1,11 @@
 {% comment %}
 Tabela do calendário do mês e legenda. Usada no início (acesso/_agenda.html) e na visão
-"Calendário" do cronograma. Recebe cal (services.calendario_do_mes) e meu (o formador logado, ou nada).
+"Calendário" do cronograma. Recebe cal (services.calendario_do_mes, com formações e outros compromissos) e meu (o formador logado, ou nada).
 O coordenador vê um "+" em cada dia: sem JS é um link para o cronograma com ?data=, que abre o
 diálogo de agendar já com a data; na tela do cronograma, o JS abre o diálogo ali mesmo.
 {% endcomment %}
 <table class="cal{% if user.perfil == 'coordenador' %} cal-agendar{% endif %}">
-  <caption class="so-leitor">Formações de {{ cal.titulo }}. Toque numa formação para ver os detalhes.</caption>
+  <caption class="so-leitor">Formações e compromissos de {{ cal.titulo }}. Toque num deles para ver os detalhes.</caption>
   <thead>
     <tr>{% for curto, longo in cal.dias_da_semana %}<th scope="col"><abbr title="{{ longo }}">{{ curto }}</abbr></th>{% endfor %}</tr>
   </thead>
@@ -18,6 +18,12 @@ diálogo de agendar já com a data; na tela do cronograma, o JS abre o diálogo 
             {% if user.perfil == "coordenador" %}
               <a class="cal-mais" href="{% url 'cronograma:cronograma' %}?data={{ dia.data|date:'Y-m-d' }}" data-agendar-data="{{ dia.data|date:'Y-m-d' }}"><svg class="i" aria-hidden="true"><use href="#i-mais"/></svg><span class="so-leitor">Agendar formação em {{ dia.data|date:"d/m/Y" }}</span></a>
             {% endif %}
+            {# Compromisso de vários dias: um trecho por dia, que o CSS emenda numa faixa. O título repete a cada semana. #}
+            {% for trecho in dia.compromissos %}{% with compromisso=trecho.compromisso %}
+              <button type="button" class="cal-evento compromisso {{ compromisso.etiqueta }}{% if not trecho.comeca %} continua-antes{% endif %}{% if not trecho.termina %} continua-depois{% endif %}" popovertarget="compromisso-{{ compromisso.pk }}">
+                <span class="cal-titulo{% if not trecho.titulo %} so-leitor{% endif %}">{{ compromisso.descricao }}</span><span class="so-leitor">, {{ compromisso.get_etiqueta_display }}{% if compromisso.varios_dias %}, {{ compromisso.quando }}{% endif %}</span>
+              </button>
+            {% endwith %}{% endfor %}
             {% for formacao in dia.formacoes %}
               <button type="button" class="cal-evento {{ formacao.situacao }}{% if meu and formacao.formador_id == meu.pk %} minha{% endif %}" popovertarget="formacao-{{ formacao.pk }}">
                 <span class="cal-titulo">{{ formacao.titulo }}</span><span class="so-leitor">, {{ formacao.get_situacao_display|lower }}</span>
@@ -35,4 +41,8 @@ diálogo de agendar já com a data; na tela do cronograma, o JS abre o diálogo 
   <span><i class="realizada"></i>Realizada</span>
   <span><i class="cancelada"></i>Cancelada</span>
   {% if meu %}<span><i class="minha"></i>Sua data</span>{% endif %}
+  <span><i class="rcc"></i>RCC</span>
+  <span><i class="fogo"></i>Fogo</span>
+  <span><i class="paroquia"></i>Paróquia</span>
+  <span><i class="civil"></i>Civil</span>
 </p>

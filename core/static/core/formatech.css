@@ -72,6 +72,12 @@
   --campo-forte-texto: #FFFFFF;
   --lilas: #EFE7DA;
   --lilas-forte: #6B4A1F;
+  /* Etiquetas dos outros compromissos do calendário (RCC, Fogo, Paróquia, Civil). */
+  --etq-rcc: #2F5E9E;
+  --etq-fogo: #6A3D8F;
+  --etq-paroquia: #7A4E2A;
+  --etq-civil: #3F7A3A;
+  --etq-texto: #FFFFFF;
   --madeira: #2B1F14;
   --madeira-texto: #F5E6C4;
   --madeira-suave: #CDB88F;
@@ -122,6 +128,11 @@
   --campo-forte-texto: #10261A;
   --lilas: #241B13;
   --lilas-forte: #C9A26A;
+  --etq-rcc: #8DB4E8;
+  --etq-fogo: #C3A0E0;
+  --etq-paroquia: #D2A47A;
+  --etq-civil: #8CCB8A;
+  --etq-texto: #17110C;
   --madeira: #3A2A1A;
 
   --acao: #DCAA3C;
@@ -929,7 +940,7 @@ table.cal { border-collapse: separate; border-spacing: 5px; margin: 0 -5px; tabl
 .cal td.hoje { background: var(--tenda); box-shadow: inset 0 0 0 1px var(--tenda-forte); }
 .cal td.hoje .cal-num { background: var(--acao); color: var(--acao-texto); }
 
-/* Etiqueta da formação no dia: a cor é a situação (prevista, realizada, cancelada, sua). */
+/* Etiqueta do dia: na formação a cor é a situação (prevista, realizada, cancelada, sua); no compromisso, a etiqueta. */
 button.cal-evento {
   display: flex; width: 100%; min-height: 26px; margin-top: 3px; padding: 4px 8px;
   justify-content: flex-start; border-radius: 3px;
@@ -1443,3 +1454,72 @@ td.c-num { text-align: right; font-variant-numeric: tabular-nums; }
   font-size: .75rem; padding: .1rem .5rem; border-radius: 999px;
   background: var(--tenda); color: var(--tenda-forte); border: 1px solid var(--filete);
 }
+
+/* ---------- Outros compromissos: menu "Agendar", cores das etiquetas e quadro "Sem data" ---------- */
+.rcc { --cor-etq: var(--etq-rcc); }
+.fogo { --cor-etq: var(--etq-fogo); }
+.paroquia { --cor-etq: var(--etq-paroquia); }
+.civil { --cor-etq: var(--etq-civil); }
+
+.etq.rcc, .etq.fogo, .etq.paroquia, .etq.civil { background: var(--cor-etq); color: var(--etq-texto); }
+button.cal-evento.compromisso, button.cal-evento.compromisso:hover { background: var(--cor-etq); color: var(--etq-texto); }
+/* Compromisso de vários dias: cada dia tem um trecho, que avança até o meio do vão entre as
+   células (padding do dia + metade do border-spacing) para os trechos se emendarem numa faixa.
+   Na primeira e na última coluna a ponta fica reta, sem avançar para fora do calendário.
+   --emenda acompanha o padding de .cal td e o border-spacing de table.cal (e os do celular). */
+.cal { --emenda: 8.5px; }
+button.cal-evento.compromisso {
+  --esq: 0px; --dir: 0px;
+  margin-left: calc(-1 * var(--esq)); width: calc(100% + var(--esq) + var(--dir));
+}
+button.cal-evento.continua-antes { --esq: var(--emenda); border-top-left-radius: 0; border-bottom-left-radius: 0; }
+button.cal-evento.continua-depois { --dir: var(--emenda); border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.cal td:first-child button.continua-antes { --esq: 0px; }
+.cal td:last-child button.continua-depois { --dir: 0px; }
+button.cal-evento.continua-antes:hover, button.cal-evento.continua-depois:hover { transform: none; }
+@media (max-width: 880px) {
+  .cal { --emenda: 4.5px; }
+}
+.cal-legenda i.rcc, .cal-legenda i.fogo, .cal-legenda i.paroquia, .cal-legenda i.civil { background: var(--cor-etq); }
+.cartao-formacao.compromisso { background: var(--superficie); border-top: 6px solid var(--cor-etq); }
+.cartao-formacao.compromisso .cartao-quando { color: var(--tinta-2); }
+tr.linha-compromisso td:first-child { box-shadow: inset 4px 0 0 var(--cor-etq); }
+.linha-local { color: var(--tinta-2); }
+
+/* Sem ancoragem CSS, o menu abre no centro da tela (padrão do popover). */
+@supports (position-area: bottom) {
+  .menu-agendar { inset: auto; position-area: bottom span-left; margin: 6px 0 0; }
+}
+.menu-agendar {
+  padding: 6px; min-width: 220px;
+  border: 1px solid var(--moldura); border-radius: var(--raio-p); background: var(--superficie); box-shadow: var(--sombra);
+}
+.menu-agendar button {
+  display: flex; flex-direction: column; align-items: flex-start; width: 100%; padding: 10px 12px;
+  background: transparent; color: var(--tinta); box-shadow: none; text-align: left;
+}
+.menu-agendar button:hover, .menu-agendar button:focus-visible { background: var(--veu-forte); }
+
+button.link { min-height: 0; padding: 0; background: none; box-shadow: none; color: var(--tenda-forte); font: inherit; text-decoration: underline; }
+
+.etiquetas { margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 8px; }
+.etiquetas legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
+.etiquetas-opcoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.etiqueta-opcao {
+  display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 10px; border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--linha); cursor: pointer; font-weight: 600;
+}
+.etiqueta-opcao input { position: absolute; opacity: 0; pointer-events: none; }
+.etiqueta-opcao i { width: 14px; height: 14px; border-radius: 50%; background: var(--cor-etq); }
+.etiqueta-opcao:has(input:checked) { background: var(--cor-etq); color: var(--etq-texto); box-shadow: none; }
+.etiqueta-opcao:has(input:checked) i { background: var(--etq-texto); }
+.etiqueta-opcao:has(input:focus-visible) { outline: 2px solid var(--tenda-forte); outline-offset: 2px; }
+
+.lista-sem-data { list-style: none; margin: 0; padding: 0; }
+.lista-sem-data li {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  padding: 12px 4px; border-top: 1px solid var(--linha);
+}
+.lista-sem-data li:first-child { border-top: 0; }
+.sem-data-oque { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.sem-data-extra { color: var(--tinta-2); }

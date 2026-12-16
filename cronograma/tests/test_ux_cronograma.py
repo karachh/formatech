@@ -212,6 +212,17 @@ class VisoesTests(Cenario, TestCase):
         self.assertIn("visao=calendario", cal["url_proximo"])
         self.assertIn(f"ciclo={self.ciclo.pk}", cal["url_anterior"])
 
+    @mock.patch("cronograma.views.timezone.localdate", return_value=date(2026, 12, 16))
+    def test_voltar_para_hoje_vai_ao_mes_de_hoje_mesmo_fora_da_turma(self, _hoje):
+        # A turma começa em fevereiro/2027; hoje é dezembro/2026, fora dela.
+        resposta = self.client.get(URL, {"ciclo": self.ciclo.pk, "visao": "calendario", "mes": "2027-05"})
+        url_hoje = resposta.context["calendario"]["url_hoje"]
+        self.assertIn("mes=2026-12", url_hoje)
+        self.assertIn(f"ciclo={self.ciclo.pk}", url_hoje)
+        destino = self.client.get(URL + url_hoje)
+        self.assertContains(destino, "Dezembro de 2026")
+        self.assertNotContains(destino, "Voltar para hoje")
+
 
 class AgendarPeloCalendarioTests(Cenario, TestCase):
     def test_data_na_url_preenche_o_form_e_abre_o_dialogo(self):

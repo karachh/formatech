@@ -9,9 +9,10 @@ from cadastros.models import Formador, Tema
 
 from . import avisos, repositories, selos
 from .exportacao import ExportadorTexto
-from .models import Formacao
+from .models import Compromisso, Formacao
 
 MENSAGEM_SEM_CICLO = "Não há turma cadastrada para esta data."
+MENSAGEM_SEM_DATA = "Só formação prevista pode ficar sem data. Informe a data em que ela aconteceu."
 
 
 def listar_ciclos():
@@ -51,7 +52,9 @@ def ciclo_da_data(data):
 
 
 def ciclo_da_formacao(formacao):
-    """RN002: o ciclo não é guardado na formação, é derivado da data."""
+    """RN002: o ciclo não é guardado na formação, é derivado da data. Sem data, sem ciclo."""
+    if formacao.data is None:
+        return None
     return cadastros.buscar_ciclo_da_data(formacao.data)
 
 
@@ -75,7 +78,7 @@ def datas_do_formador(formador, formacoes):
 
 
 def agendar_formacao(data, tema_id, formador_id, descricao=""):
-    """Agenda uma formação (RF006). Toda formação nasce prevista."""
+    """Agenda uma formação (RF006). Toda formação nasce prevista; a data pode ficar para depois."""
     formacao = Formacao(
         data=data,
         tema=_buscar_tema(tema_id),
@@ -109,7 +112,7 @@ def excluir_formacao(formacao_id):
         repositories.excluir_formacao(formacao)
     except repositories.FormacaoComPresencas:
         raise ValidationError(
-            f"A formação de {formacao.data:%d/%m/%Y} tem presenças lançadas e não pode ser excluída. "
+            f"A formação {formacao.quando} tem presenças lançadas e não pode ser excluída. "
             "Para tirá-la da cobertura e da exportação, marque como cancelada."
         )
     return formacao
@@ -165,6 +168,8 @@ def alterar_situacao(formacao_id, situacao):
     if situacao not in Formacao.Situacao.values:
         raise ValidationError({"situacao": "Selecione uma situação válida."})
     formacao = repositories.buscar_formacao(formacao_id)
+    if formacao.data is None and situacao != Formacao.Situacao.PREVISTA:
+        raise ValidationError(MENSAGEM_SEM_DATA)
     formacao.situacao = situacao
     return repositories.salvar_formacao(formacao)
 
@@ -187,9 +192,11 @@ def _buscar_formacao_sem_formador(formacao_id):
 def _validar_e_salvar(formacao):
     # tema e formador já foram conferidos; excluí-los evita consultar o banco de novo.
     formacao.clean_fields(exclude=["tema", "formador"])
-    # Integridade estrutural, não regra opinativa (RN001): sem ciclo, a formação
-    # não apareceria em cronograma nenhum.
-    if ciclo_da_formacao(formacao) is None:
+    if formacao.data is None and formacao.situacao != Formacao.Situacao.PREVISTA:
+        raise ValidationError({"data": MENSAGEM_SEM_DATA})
+    # Integridade estrutural, não regra opinativa (RN001): com data fora de turma, a
+    # formação não apareceria em cronograma nenhum. Sem data, ela fica no quadro "Sem data".
+    if formacao.data is not None and ciclo_da_formacao(formacao) is None:
         raise ValidationError({"data": MENSAGEM_SEM_CICLO})
     return repositories.salvar_formacao(formacao)
 
@@ -362,9 +369,11 @@ def calendario_do_mes(valor_mes, hoje):
     while len(semanas) < 6:
         semanas.append([dia + timedelta(days=7) for dia in semanas[-1]])
     formacoes = repositories.listar_formacoes_entre(semanas[0][0], semanas[-1][-1])
+    compromissos = repositories.listar_compromissos_entre(semanas[0][0], semanas[-1][-1])
     por_dia = {}
     for formacao in formacoes:
         por_dia.setdefault(formacao.data, []).append(formacao)
+    trechos_por_dia = _trechos_por_dia(compromissos, semanas[0][0], semanas[-1][-1])
 
     anterior, proximo = _mes_vizinho(ano, mes, -1), _mes_vizinho(ano, mes, 1)
     return {
@@ -378,16 +387,113 @@ def calendario_do_mes(valor_mes, hoje):
         "dias_da_semana": DIAS_DA_SEMANA,
         "semanas": [
             [
-                {"data": dia, "do_mes": dia.month == mes, "hoje": dia == hoje, "formacoes": por_dia.get(dia, [])}
+                {
+                    "data": dia,
+                    "do_mes": dia.month == mes,
+                    "hoje": dia == hoje,
+                    "formacoes": por_dia.get(dia, []),
+                    "compromissos": trechos_por_dia.get(dia, []),
+                }
                 for dia in semana
             ]
             for semana in semanas
         ],
         # Só as do mês exibido ganham cartão: os dias de borda (outro mês) também abrem o deles.
         "formacoes": formacoes,
+        "compromissos": compromissos,
     }
+
+
+def _trechos_por_dia(compromissos, primeiro, ultimo):
+    """{dia: [trecho]}: o compromisso de vários dias aparece em cada dia do período, como uma faixa.
+
+    Cada trecho diz se a faixa começa ou termina naquele dia e se o título aparece: no
+    primeiro dia e em cada domingo, onde a faixa recomeça na linha da semana seguinte
+    (a janela do calendário também começa num domingo).
+    Os de vários dias vêm antes no dia, para as faixas tenderem a ficar na mesma altura.
+    """
+    trechos = {}
+    ordem = sorted(compromissos, key=lambda c: (not c.varios_dias, c.inicio, -c.ultimo_dia.toordinal(), c.pk))
+    for compromisso in ordem:
+        dia = max(compromisso.inicio, primeiro)
+        while dia <= min(compromisso.ultimo_dia, ultimo):
+            trechos.setdefault(dia, []).append(
+                {
+                    "compromisso": compromisso,
+                    "comeca": dia == compromisso.inicio,
+                    "termina": dia == compromisso.ultimo_dia,
+                    "titulo": dia == compromisso.inicio or dia.weekday() == 6,
+                }
+            )
+            dia += timedelta(days=1)
+    return trechos
 
 
 def proximas_formacoes(hoje, limite=6):
     """As próximas formações previstas a partir de hoje, com quantos dias faltam (calculado, RN006)."""
     return [(formacao, (formacao.data - hoje).days) for formacao in repositories.listar_proximas_previstas(hoje, limite)]
+
+
+# ---------- Outros compromissos (frentes da igreja, feriados) ----------
+
+
+def _periodo(inicio, fim):
+    """Confere o período e devolve (inicio, fim). Fim igual ao início vira vazio: um dia só."""
+    if fim and not inicio:
+        raise ValidationError({"inicio": "Informe a data inicial."})
+    if fim and fim < inicio:
+        raise ValidationError({"fim": "A data final não pode ser antes da inicial."})
+    return inicio, (fim if fim != inicio else None)
+
+
+def agendar_compromisso(descricao, inicio, fim, horario, local, etiqueta):
+    inicio, fim = _periodo(inicio, fim)
+    compromisso = Compromisso(
+        descricao=(descricao or "").strip(),
+        inicio=inicio,
+        fim=fim,
+        horario=horario,
+        local=(local or "").strip(),
+        etiqueta=etiqueta,
+    )
+    return repositories.salvar_compromisso(compromisso)
+
+
+def buscar_compromisso(compromisso_id):
+    """Compromisso inexistente propaga Compromisso.DoesNotExist."""
+    return repositories.buscar_compromisso(compromisso_id)
+
+
+def editar_compromisso(compromisso_id, descricao, inicio, fim, horario, local, etiqueta):
+    inicio, fim = _periodo(inicio, fim)
+    compromisso = repositories.buscar_compromisso(compromisso_id)
+    compromisso.descricao = (descricao or "").strip()
+    compromisso.inicio = inicio
+    compromisso.fim = fim
+    compromisso.horario = horario
+    compromisso.local = (local or "").strip()
+    compromisso.etiqueta = etiqueta
+    return repositories.salvar_compromisso(compromisso)
+
+
+def excluir_compromisso(compromisso_id):
+    compromisso = repositories.buscar_compromisso(compromisso_id)
+    repositories.excluir_compromisso(compromisso)
+    return compromisso
+
+
+def itens_da_lista(ciclo):
+    """Formações da turma e os compromissos que cruzam as datas dela, juntos pela data (ou início)."""
+    formacoes = listar_formacoes_do_ciclo(ciclo)
+    compromissos = repositories.listar_compromissos_entre(ciclo.inicio, ciclo.fim)
+    return sorted(formacoes + compromissos, key=data_do_item)
+
+
+def data_do_item(item):
+    """A data que ordena a lista: a da formação ou o início do compromisso."""
+    return item.data if item.tipo == "formacao" else item.inicio
+
+
+def pendentes_sem_data():
+    """Formações e compromissos ainda sem data, para o quadro "Sem data" (de todas as turmas)."""
+    return repositories.listar_formacoes_sem_data() + repositories.listar_compromissos_sem_data()

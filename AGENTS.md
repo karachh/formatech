@@ -15,7 +15,7 @@ Monolito modular em camadas. Cada app do Django é um módulo de domínio:
 | `core` | `RegistroBase` (abstrata) | o que todos os módulos compartilham: modelo base, menu, `opcoes()` dos selects, layout e tema |
 | `acesso` | `Usuario` | login, perfis (coordenador / formador) e a tela de usuários |
 | `cadastros` | `Ciclo`, `Perseverante`, `Formador`, `Tema` | cadastros de base |
-| `cronograma` | `Formacao`, `TrocaFormador` | agenda, escala, avisos, cobertura, carga, exportação |
+| `cronograma` | `Formacao`, `TrocaFormador`, `Compromisso` | agenda, escala, avisos, cobertura, carga, exportação; `Compromisso` é o que não é formação (frentes da igreja, feriados), em tabela própria para as regras da escala não o enxergarem |
 | `presenca` | `Presenca` | presença em lote e frequência |
 | `responsabilidades` | `Frente`, `AtribuicaoFrente`, `Ministerio`, `AtribuicaoMinisterio`, `Acompanhamento` | frentes e ministérios (0 ou mais) de cada formador por turma e acompanhamento dos perseverantes (quem é o responsável de quem) |
 | `relatorios` | (nenhuma) | painel inicial e relatório de fechamento (Excel/PDF) |
@@ -40,7 +40,7 @@ Os códigos aparecem nos comentários e nos testes.
 | Código | Regra |
 |---|---|
 | RN001 | Regras de qualidade da escala (ex.: "formador já deu este tema") são **aviso, nunca bloqueio**: não viram constraint nem exceção. O serviço devolve os avisos junto com o registro já salvo. |
-| RN002 | A formação não guarda o ciclo: ele vem da data. Por isso ciclos não se sobrepõem (`EXCLUDE` no banco). |
+| RN002 | A formação não guarda o ciclo: ele vem da data. Por isso ciclos não se sobrepõem (`EXCLUDE` no banco). Formação sem data não tem turma e fica no quadro "Sem data" do cronograma. |
 | RN005 / RN006 | Nada que possa ser calculado é armazenado: sem contadores nem campos de "total". |
 | RN007 | Troca de formador é registrada como fato (`TrocaFormador`), não sobrescrita. |
 | RN008 | Todo modelo herda de `RegistroBase` (`criado_em`, `atualizado_em`). |

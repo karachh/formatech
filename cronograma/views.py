@@ -20,6 +20,7 @@ from . import desfazer as desfazer_cronograma
 from . import services
 from .forms import (
     AgendamentoForm,
+    CompromissoForm,
     EscalacaoForm,
     FormacaoForm,
     HistoricoFormadorForm,
@@ -27,11 +28,50 @@ from .forms import (
     SituacaoForm,
     grupos_de_tema,
 )
-from .models import Formacao
+from .models import Compromisso, Formacao
 
 
 def _url_do_cronograma(ciclo):
+    """O cronograma da turma; sem turma (item sem data), o quadro "Sem data"."""
+    if ciclo is None:
+        return f"{reverse('cronograma:cronograma')}#sem-data"
     return f"{reverse('cronograma:cronograma')}?ciclo={ciclo.pk}"
+
+
+def _inicial_da_formacao(formacao):
+    return {"data": formacao.data, "tema_id": formacao.tema_id, "descricao": formacao.descricao}
+
+
+def _inicial_do_compromisso(compromisso):
+    campos = ("descricao", "inicio", "fim", "horario", "local", "etiqueta")
+    return {campo: getattr(compromisso, campo) for campo in campos}
+
+
+def _forms_sem_data(itens, temas):
+    """[(item, form)]: o form de edição de cada item do quadro "Sem data", para o diálogo "Agendar data".
+
+    O auto_id próprio evita ids repetidos entre os diálogos; os nomes dos campos não mudam,
+    então o envio vai para a mesma tela de edição.
+    """
+    forms = []
+    for item in itens:
+        if item.tipo == "formacao":
+            form = FormacaoForm(initial=_inicial_da_formacao(item), temas=temas, auto_id=f"sd-f{item.pk}-%s")
+        else:
+            form = CompromissoForm(initial=_inicial_do_compromisso(item), auto_id=f"sd-c{item.pk}-%s")
+        forms.append((item, form))
+    return forms
+
+
+def _url_do_compromisso(compromisso):
+    """O calendário no mês do compromisso (feriado pode cair fora de turma); sem data, o quadro "Sem data"."""
+    if compromisso.inicio is None:
+        return _url_do_cronograma(None)
+    consulta = QueryDict(mutable=True)
+    if ciclo := services.ciclo_da_data(compromisso.inicio):
+        consulta["ciclo"] = ciclo.pk
+    consulta["mes"] = f"{compromisso.inicio:%Y-%m}"
+    return f"{reverse('cronograma:cronograma')}?{consulta.urlencode()}#calendario"
 
 
 def _ciclo_da_consulta(request):
@@ -89,34 +129,49 @@ def cronograma(request):
             ciclo = services.ciclo_da_data(data) or ciclo
     if request.GET.get("tema", "").isdigit():
         inicial["tema_id"] = request.GET["tema"]
+    # Os dois diálogos de "Agendar" postam aqui; o campo "tipo" diz qual foi enviado.
+    outro = request.method == "POST" and request.POST.get("tipo") == "compromisso"
     form = AgendamentoForm(
-        request.POST or None,
+        request.POST if request.method == "POST" and not outro else None,
         initial=inicial,
         temas=temas,
         formadores=services.listar_formadores_ativos(),
     )
-    if request.method == "POST" and form.is_valid():
+    form_outro = CompromissoForm(
+        request.POST if outro else None, prefix="outro", initial={"inicio": inicial.get("data")}
+    )
+    if outro and form_outro.is_valid():
+        try:
+            compromisso = services.agendar_compromisso(**form_outro.cleaned_data)
+        except ValidationError as erro:
+            form_outro.add_error(None, erro)
+        else:
+            messages.success(request, f"Compromisso {compromisso.quando} agendado.")
+            return redirect(_url_do_compromisso(compromisso))
+    if request.method == "POST" and not outro and form.is_valid():
         try:
             formacao = services.agendar_formacao(**form.cleaned_data)
         except ValidationError as erro:
             form.add_error(None, erro)
         else:
-            messages.success(request, f"Formação de {formacao.data:%d/%m/%Y} agendada.")
+            messages.success(request, f"Formação {formacao.quando} agendada.")
             return redirect(_url_do_cronograma(services.ciclo_da_formacao(formacao)))
 
     visao = request.GET.get("visao")
     if visao not in dict(VISOES):
         visao = "calendario"
-    formacoes, ordem = ordenar(
-        services.listar_formacoes_do_ciclo(ciclo) if ciclo else [], request.GET.get("ordem"), COLUNAS_CRONOGRAMA
-    )
+    itens, ordem = ordenar(services.itens_da_lista(ciclo) if ciclo else [], request.GET.get("ordem"), COLUNAS_CRONOGRAMA)
     contexto = {
         "form": form,
-        "abrir_agendar": bool(form.errors or inicial),
+        "form_outro": form_outro,
+        "abrir_agendar": bool(form.errors or (inicial and not outro)),
+        "abrir_outro": bool(form_outro.errors),
+        "itens": itens,
+        "sem_data": _forms_sem_data(services.pendentes_sem_data(), temas),
         "filtro": filtro,
         "ciclo": ciclo,
         "ha_ciclos": bool(ciclos),
-        "formacoes": formacoes,
+        "formacoes": [item for item in itens if item.tipo == "formacao"],
         "ordem_aplicada": ordem,
         "buracos": services.buracos_da_turma(ciclo),
         "visao": visao,
@@ -139,7 +194,8 @@ def cronograma(request):
         cal = services.calendario_do_mes(request.GET.get("mes") or services.mes_do_calendario(ciclo, hoje), hoje)
         cal["url_anterior"] = _consulta(request, mes=cal["anterior"]["valor"], data=None, tema=None)
         cal["url_proximo"] = _consulta(request, mes=cal["proximo"]["valor"], data=None, tema=None)
-        cal["url_hoje"] = _consulta(request, mes=None, data=None, tema=None)
+        # Mês explícito: sem ele, turma fora de andamento abriria no primeiro mês dela.
+        cal["url_hoje"] = _consulta(request, mes=f"{hoje:%Y-%m}", data=None, tema=None)
         # O seletor de mês é um form GET: leva junto turma, visão e ordem.
         cal["manter"] = [(chave, valor) for chave, valor in request.GET.items() if chave not in ("mes", "data", "tema")]
         contexto["calendario"] = cal
@@ -155,7 +211,7 @@ def editar_formacao(request, formacao_id):
     form = FormacaoForm(
         request.POST or None,
         temas=services.listar_temas(),
-        initial={"data": formacao.data, "tema_id": formacao.tema_id, "descricao": formacao.descricao},
+        initial=_inicial_da_formacao(formacao),
     )
     if request.method == "POST" and form.is_valid():
         try:
@@ -163,7 +219,7 @@ def editar_formacao(request, formacao_id):
         except ValidationError as erro:
             form.add_error(None, erro)
         else:
-            messages.success(request, f"Formação de {formacao.data:%d/%m/%Y} alterada.")
+            messages.success(request, f"Formação {formacao.quando} alterada.")
             # Da edição na linha, volta para a mesma tela (com turma, visão e ordem).
             return redirect(_destino(request, _url_do_cronograma(services.ciclo_da_formacao(formacao))))
     return render(
@@ -187,8 +243,43 @@ def excluir_formacao(request, formacao_id):
     except ValidationError as erro:
         messages.error(request, erro.message)
     else:
-        messages.success(request, f"Formação de {formacao.data:%d/%m/%Y} excluída.")
+        messages.success(request, f"Formação {formacao.quando} excluída.")
     return redirect(_destino(request, padrao))
+
+
+def _buscar_compromisso(compromisso_id):
+    try:
+        return services.buscar_compromisso(compromisso_id)
+    except Compromisso.DoesNotExist:
+        raise Http404("Compromisso não encontrado.")
+
+
+@coordenador_required
+def editar_compromisso(request, compromisso_id):
+    compromisso = _buscar_compromisso(compromisso_id)
+    form = CompromissoForm(request.POST or None, initial=_inicial_do_compromisso(compromisso))
+    if request.method == "POST" and form.is_valid():
+        try:
+            compromisso = services.editar_compromisso(compromisso_id, **form.cleaned_data)
+        except ValidationError as erro:
+            form.add_error(None, erro)
+        else:
+            messages.success(request, f"Compromisso {compromisso.quando} alterado.")
+            return redirect(_destino(request, _url_do_compromisso(compromisso)))
+    return render(
+        request,
+        "cronograma/editar_compromisso.html",
+        {"form": form, "compromisso": compromisso, "voltar": _destino(request)},
+    )
+
+
+@coordenador_required
+@require_POST
+def excluir_compromisso(request, compromisso_id):
+    compromisso = _buscar_compromisso(compromisso_id)
+    services.excluir_compromisso(compromisso.pk)
+    messages.success(request, f"Compromisso {compromisso.quando} excluído.")
+    return redirect(_destino(request))
 
 
 @coordenador_required
@@ -336,11 +427,12 @@ COLUNAS_MEU_CRONOGRAMA = {
     "formador": lambda formacao: formacao.formador.nome if formacao.formador else None,
     "situacao": lambda formacao: formacao.get_situacao_display(),
 }
+# A lista do cronograma junta formações e compromissos: no compromisso, a situação dá lugar à etiqueta.
 COLUNAS_CRONOGRAMA = {
-    "data": lambda formacao: formacao.data,
-    "tema": lambda formacao: formacao.titulo,
-    "formador": lambda formacao: formacao.formador.nome if formacao.formador else None,
-    "situacao": lambda formacao: formacao.get_situacao_display(),
+    "data": services.data_do_item,
+    "tema": lambda item: item.titulo,
+    "formador": lambda item: item.formador.nome if getattr(item, "formador", None) else None,
+    "situacao": lambda item: item.get_situacao_display() if item.tipo == "formacao" else item.get_etiqueta_display(),
 }
 
 

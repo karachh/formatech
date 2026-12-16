@@ -1,4 +1,4 @@
-{% comment %}Cartões (popover) das formações do calendário. Ficam fora das regiões para abrir por cima da tela.
+{% comment %}Cartões (popover) das formações e dos outros compromissos do calendário. Ficam fora das regiões para abrir por cima da tela.
    Recebe cal. Usado junto com cronograma/_calendario.html.{% endcomment %}
 {% for formacao in cal.formacoes %}
   <div popover id="formacao-{{ formacao.pk }}" class="cartao-formacao {{ formacao.situacao }}" aria-labelledby="formacao-{{ formacao.pk }}-t">
@@ -25,6 +25,29 @@
           {% csrf_token %}
           <input type="hidden" name="next" value="{{ request.get_full_path }}">
           <button type="submit" class="perigo pequeno" data-confirmar="Excluir a formação de {{ formacao.data|date:'d/m/Y' }}? Use só para formação agendada por engano; não pode ser desfeito." data-confirmar-rotulo="Excluir">Excluir</button>
+        </form>
+      </div>
+    {% endif %}
+  </div>
+{% endfor %}
+{% for compromisso in cal.compromissos %}
+  <div popover id="compromisso-{{ compromisso.pk }}" class="cartao-formacao compromisso {{ compromisso.etiqueta }}" aria-labelledby="compromisso-{{ compromisso.pk }}-t">
+    <div class="cartao-topo">
+      <p class="cartao-quando">{% if compromisso.varios_dias %}{{ compromisso.inicio|date:"j \d\e F"|lower }} a {{ compromisso.fim|date:"j \d\e F"|lower }}{% else %}{{ compromisso.inicio|date:"l, d"|capfirst }} de {{ compromisso.inicio|date:"F"|lower }}{% endif %}{% if compromisso.horario %} · {{ compromisso.horario|time:"H:i" }}{% endif %}</p>
+      <button type="button" class="cartao-fechar" popovertarget="compromisso-{{ compromisso.pk }}" popovertargetaction="hide"><svg class="i" aria-hidden="true"><use href="#i-fechar"/></svg><span class="so-leitor">Fechar</span></button>
+    </div>
+    <h3 id="compromisso-{{ compromisso.pk }}-t">{{ compromisso.descricao }}</h3>
+    <dl class="fatos">
+      <div><dt>Etiqueta</dt><dd><span class="etq {{ compromisso.etiqueta }}">{{ compromisso.get_etiqueta_display }}</span></dd></div>
+      {% if compromisso.local %}<div><dt>Local</dt><dd>{{ compromisso.local }}</dd></div>{% endif %}
+    </dl>
+    {% if user.perfil == "coordenador" %}
+      <div class="acoes">
+        <a class="capsula clara pequeno" href="{% url 'cronograma:editar_compromisso' compromisso.id %}?next={{ request.get_full_path|urlencode }}">Editar compromisso <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-seta"/></svg></span></a>
+        <form method="post" action="{% url 'cronograma:excluir_compromisso' compromisso.id %}">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <button type="submit" class="perigo pequeno" data-confirmar="Excluir o compromisso “{{ compromisso.descricao }}”? Não pode ser desfeito." data-confirmar-rotulo="Excluir">Excluir</button>
         </form>
       </div>
     {% endif %}

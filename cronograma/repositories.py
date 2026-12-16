@@ -1,9 +1,9 @@
 from django.db import transaction
-from django.db.models import Count, ProtectedError
+from django.db.models import Count, ProtectedError, Q
 
 from cadastros.models import Formador, Tema
 
-from .models import Formacao, TrocaFormador
+from .models import Compromisso, Formacao, TrocaFormador
 
 
 def listar_formacoes_do_ciclo(ciclo):
@@ -191,3 +191,32 @@ def listar_proximas_previstas(hoje, limite):
         .select_related("tema", "formador")
         .order_by("data", "id")[:limite]
     )
+
+
+def listar_formacoes_sem_data():
+    return list(Formacao.objects.filter(data__isnull=True).select_related("tema", "formador").order_by("id"))
+
+
+def buscar_compromisso(compromisso_id):
+    return Compromisso.objects.get(pk=compromisso_id)
+
+
+def salvar_compromisso(compromisso):
+    compromisso.save()
+    return compromisso
+
+
+def excluir_compromisso(compromisso):
+    compromisso.delete()
+
+
+def listar_compromissos_entre(inicio, fim):
+    """Os que cruzam o intervalo: começam até o fim dele e terminam (fim, ou o próprio início) depois do começo."""
+    termina_depois = Q(fim__gte=inicio) | Q(fim__isnull=True, inicio__gte=inicio)
+    return list(
+        Compromisso.objects.filter(termina_depois, inicio__lte=fim).order_by("inicio", "horario", "id")
+    )
+
+
+def listar_compromissos_sem_data():
+    return list(Compromisso.objects.filter(inicio__isnull=True).order_by("id"))
