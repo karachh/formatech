@@ -4,7 +4,7 @@ from cadastros.forms import CAMPO_DATA
 from cadastros.models import Tema
 from core.forms import opcoes
 
-from .models import Formacao
+from .models import Compromisso, Formacao
 
 
 def grupos_de_tema(temas):
@@ -26,7 +26,7 @@ def _opcoes_de_tema(temas):
 class FormacaoForm(forms.Form):
     """Não há campo de ciclo: o sistema o deriva da data (RN002)."""
 
-    data = forms.DateField(widget=CAMPO_DATA)
+    data = forms.DateField(widget=CAMPO_DATA, required=False, help_text="Sem data, ela fica no quadro “Sem data”.")
     tema_id = forms.ChoiceField(label="Tema", required=False)
     descricao = forms.CharField(
         label="Descrição",
@@ -50,6 +50,19 @@ class AgendamentoForm(FormacaoForm):
     def __init__(self, *args, formadores=(), **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["formador_id"].choices = opcoes("A escalar", formadores)
+
+
+class CompromissoForm(forms.Form):
+    """Outro compromisso no calendário: frente da igreja, feriado etc."""
+
+    descricao = forms.CharField(label="Descrição", max_length=200)
+    inicio = forms.DateField(label="Data inicial", widget=CAMPO_DATA, required=False)
+    fim = forms.DateField(label="Data final", widget=CAMPO_DATA, required=False)
+    horario = forms.TimeField(
+        label="Horário", required=False, widget=forms.TimeInput(attrs={"type": "time"}, format="%H:%M")
+    )
+    local = forms.CharField(max_length=200, required=False)
+    etiqueta = forms.ChoiceField(choices=Compromisso.Etiqueta.choices, widget=forms.RadioSelect)
 
 
 class EscalacaoForm(forms.Form):

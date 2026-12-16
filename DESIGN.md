@@ -56,6 +56,7 @@ Os nomes vêm do tema anterior e continuam nos templates:
 | `--lilas` / `--lilas-forte` | pessoas e carga | bronze |
 | `--madeira` | observação (RN001/RN010): placa de couro com letra dourada, aviso que nunca bloqueia | couro + ouro |
 | `--moldura` / `--filete` | contornos de botão, campo e bloco | bronze |
+| `--etq-rcc` / `--etq-fogo` / `--etq-paroquia` / `--etq-civil` (texto: `--etq-texto`) | etiqueta dos outros compromissos do calendário (RCC, Fogo, Paróquia, Civil) | azul / roxo / marrom / verde |
 
 ## Regras
 

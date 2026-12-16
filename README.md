@@ -9,6 +9,7 @@ Substitui a planilha, o papel e as mensagens de grupo na organização anual da 
 - Cadastro de turmas, perseverantes, formadores e temas da apostila.
 - **Responsabilidades:** o coordenador define as frentes e os ministérios de cada formador e o responsável de cada perseverante, por turma, com histórico. Arrastar cartões é opcional; o seletor e o lote bastam. O formador consulta os dele. Responsabilidades incompletas geram aviso, não bloqueio.
 - Cronograma da turma, com escala de formadores e **avisos que não bloqueiam** (ex.: formador que já ministrou aquele tema).
+- **Agendar** no Cronograma abre duas opções: formação ou outro compromisso (frentes da igreja, feriados), com descrição, data inicial e final (vários dias viram uma faixa no calendário), horário, local e etiqueta de cor (RCC, Fogo, Paróquia, Civil). Formação e compromisso podem ficar sem data e esperam no quadro "Sem data", no fim da tela, onde "Agendar data" abre o cadastro num pop-up.
 - Troca de formador com histórico.
 - Avisos ao lado de cada nome antes de escalar e **Desfazer** depois de escalar, trocar, mudar situação ou distribuir.
 - Presença em lote, uma tela por encontro, marcando só as exceções.
@@ -24,7 +25,7 @@ Uma decisão orienta o sistema: **regras de qualidade da escala são conselho, n
 | Coordenador | O que mora nela |
 |---|---|
 | Início | próxima formação, pendências, frequência, carga e calendário |
-| Cronograma | visões Lista, Calendário e Cobertura; agendar, escalar, trocar, presença e exportar o mês |
+| Cronograma | visões Lista, Calendário e Cobertura; agendar formação ou outro compromisso, quadro "Sem data", escalar, trocar, presença e exportar o mês |
 | Turmas | cadastro e, na turma encerrada, o relatório de fechamento |
 | Perseverantes | abas Lista e Frequência, com uma turma escolhida para as duas |
 | Formadores | abas Cadastro, Carga e Histórico de temas |
@@ -42,7 +43,7 @@ Monolito modular em camadas (view → serviço → repositório → modelo), com
 | `core` | base compartilhada: layout, menu, tema, componentes (arrastar, desfazer) |
 | `acesso` | login, perfis e usuários |
 | `cadastros` | ciclos, perseverantes, formadores e temas |
-| `cronograma` | formações, escala, avisos, cobertura e carga |
+| `cronograma` | formações, outros compromissos, escala, avisos, cobertura e carga |
 | `presenca` | presença em lote e frequência |
 | `responsabilidades` | frentes e ministérios dos formadores e responsável de cada perseverante |
 | `relatorios` | painel inicial e relatório de fechamento |

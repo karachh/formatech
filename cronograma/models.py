@@ -17,7 +17,10 @@ class Formacao(RegistroBase):
         REALIZADA = "realizada", "Realizada"
         CANCELADA = "cancelada", "Cancelada"
 
-    data = models.DateField()
+    tipo = "formacao"  # Não é campo: separa formação de compromisso nas telas que juntam os dois.
+
+    # Sem data: ainda a planejar. Fica fora de turma (RN002) até ganhar uma.
+    data = models.DateField(null=True, blank=True)
     # O tema pode ficar em branco. PROTECT impede apagar um tema já usado.
     tema = models.ForeignKey(Tema, on_delete=models.PROTECT, null=True, blank=True)
     # Opcional: a formação pode ser agendada e o formador escalado depois.
@@ -32,6 +35,11 @@ class Formacao(RegistroBase):
                 condition=Q(situacao__in=["prevista", "realizada", "cancelada"]),
                 name="formacao_situacao_valida",
             ),
+            # Realizada ou cancelada já tem dia: sem data, ficaria no histórico sem quando.
+            models.CheckConstraint(
+                condition=Q(data__isnull=False) | Q(situacao="prevista"),
+                name="formacao_sem_data_so_prevista",
+            ),
         ]
 
     @property
@@ -45,8 +53,84 @@ class Formacao(RegistroBase):
             return self.tema.nome
         return self.descricao or "Sem tema"
 
+    @property
+    def quando(self):
+        return _quando(self.data)
+
     def __str__(self):
-        return f"{self.data:%d/%m/%Y} · {self.titulo}"
+        return f"{_data_curta(self.data)} · {self.titulo}"
+
+
+def _data_curta(data):
+    return f"{data:%d/%m/%Y}" if data else "Sem data"
+
+
+def _quando(data):
+    """Para mensagens: "de 06/03/2027" ou "sem data"."""
+    return f"de {data:%d/%m/%Y}" if data else "sem data"
+
+
+class Compromisso(RegistroBase):
+    """Outro compromisso no calendário (frentes da igreja, feriados): não é formação.
+
+    Fica em tabela própria para cobertura, carga, escala e exportação nem o enxergarem.
+    """
+
+    class Etiqueta(models.TextChoices):
+        RCC = "rcc", "RCC"
+        FOGO = "fogo", "Fogo"
+        PAROQUIA = "paroquia", "Paróquia"
+        CIVIL = "civil", "Civil"
+
+    tipo = "compromisso"
+
+    descricao = models.CharField("descrição", max_length=200)
+    inicio = models.DateField("data inicial", null=True, blank=True)
+    # Vazio: o compromisso dura um dia só. Não copia o início (RN006).
+    fim = models.DateField("data final", null=True, blank=True)
+    horario = models.TimeField("horário", null=True, blank=True)
+    local = models.CharField(max_length=200, blank=True)
+    etiqueta = models.CharField(max_length=10, choices=Etiqueta)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(etiqueta__in=["rcc", "fogo", "paroquia", "civil"]),
+                name="compromisso_etiqueta_valida",
+            ),
+            models.CheckConstraint(condition=~Q(descricao=""), name="compromisso_descricao_preenchida"),
+            models.CheckConstraint(
+                condition=Q(fim__isnull=True) | Q(inicio__isnull=False, fim__gte=models.F("inicio")),
+                name="compromisso_fim_depois_do_inicio",
+            ),
+        ]
+
+    @property
+    def titulo(self):
+        return self.descricao
+
+    @property
+    def ultimo_dia(self):
+        """O último dia do período: a data final ou, sem ela, o próprio início."""
+        return self.fim or self.inicio
+
+    @property
+    def varios_dias(self):
+        return bool(self.fim and self.fim > self.inicio)
+
+    @property
+    def periodo(self):
+        """ "06/03/2027", "06/03/2027 a 08/03/2027" ou "Sem data"."""
+        if self.varios_dias:
+            return f"{self.inicio:%d/%m/%Y} a {self.fim:%d/%m/%Y}"
+        return _data_curta(self.inicio)
+
+    @property
+    def quando(self):
+        return f"de {self.periodo}" if self.inicio else "sem data"
+
+    def __str__(self):
+        return f"{_data_curta(self.inicio)} · {self.descricao}"
 
 
 class TrocaFormador(RegistroBase):

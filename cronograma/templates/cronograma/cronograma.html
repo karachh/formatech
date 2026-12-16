@@ -11,7 +11,12 @@
     <h2 id="t-crono"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-mural"/></svg></span>{% if ciclo %}Cronograma de {{ ciclo.nome }}{% else %}Consultar por turma{% endif %}</h2>
     <div class="cabeca-acoes">
       <a class="capsula clara" href="{{ url_exportar }}">Exportar o mês <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-exportar"/></svg></span></a>
-      <button type="button" class="botao-novo" data-atalho="novo" aria-keyshortcuts="N" commandfor="dlg-agendar" command="show-modal"><span class="chip"><svg class="i" aria-hidden="true"><use href="#i-mais"/></svg></span>Agendar formação<span class="dica-tecla" aria-hidden="true"><kbd>N</kbd></span></button>
+      {# "Agendar" abre um menu: formação ou outro compromisso (frente da igreja, feriado). #}
+      <button type="button" class="botao-novo" id="btn-agendar" data-atalho="novo" aria-keyshortcuts="N" popovertarget="menu-agendar" aria-haspopup="menu"><span class="chip"><svg class="i" aria-hidden="true"><use href="#i-mais"/></svg></span>Agendar<span class="dica-tecla" aria-hidden="true"><kbd>N</kbd></span></button>
+      <div popover id="menu-agendar" class="menu-agendar" role="menu" aria-labelledby="btn-agendar">
+        <button type="button" role="menuitem" commandfor="dlg-agendar" command="show-modal" popovertarget="menu-agendar" popovertargetaction="hide">Formação</button>
+        <button type="button" role="menuitem" commandfor="dlg-outro" command="show-modal" popovertarget="menu-agendar" popovertargetaction="hide">Outro</button>
+      </div>
     </div>
   </div>
 
@@ -40,7 +45,8 @@
   {% elif visao != "cobertura" %}
     {% if formacoes %}
       {% include "cronograma/_buracos.html" %}
-    {% else %}
+    {% endif %}
+    {% if not itens %}
       {% include "core/vazio.html" with titulo="Nenhuma formação nesta turma" texto="Comece pela primeira data. O formador pode ser escalado depois." acao_rotulo="Agendar a primeira formação" acao_dialogo="dlg-agendar" %}
     {% endif %}
 
@@ -55,7 +61,7 @@
       </div>
       {% include "cronograma/_calendario.html" with cal=calendario %}
       {% include "cronograma/_seletor_mes.html" with cal=calendario %}
-    {% elif formacoes %}
+    {% elif itens %}
       <form method="post" data-lote>
         {% csrf_token %}
         <input type="hidden" name="next" value="{{ aqui }}">
@@ -66,7 +72,24 @@
               {% coluna "data" "Data" %}{% coluna "tema" "Tema" %}{% coluna "formador" "Formador" %}{% coluna "situacao" "Situação" %}<th scope="col"><span class="so-leitor">Ações</span></th>
             </tr></thead>
             <tbody>
-              {% for formacao in formacoes %}
+              {% for formacao in itens %}
+                {% if formacao.tipo == "compromisso" %}
+                  {% with compromisso=formacao %}
+                  <tr class="linha-compromisso {{ compromisso.etiqueta }}">
+                    <td class="c-sel"></td>
+                    <td>{{ compromisso.periodo }}{% if compromisso.horario %} · {{ compromisso.horario|time:"H:i" }}{% endif %}</td>
+                    <td>{{ compromisso.descricao }}{% if compromisso.local %} <span class="linha-local">· {{ compromisso.local }}</span>{% endif %}</td>
+                    <td></td>
+                    <td><span class="etq {{ compromisso.etiqueta }}">{{ compromisso.get_etiqueta_display }}</span></td>
+                    <td>
+                      <div class="acoes-linha">
+                        <a href="{% url 'cronograma:editar_compromisso' compromisso.id %}?next={{ aqui|urlencode }}">Editar</a>
+                        <button type="submit" class="perigo pequeno" formaction="{% url 'cronograma:excluir_compromisso' compromisso.id %}" data-confirmar="Excluir o compromisso “{{ compromisso.descricao }}”? Não pode ser desfeito." data-confirmar-rotulo="Excluir">Excluir<span class="so-leitor"> compromisso “{{ compromisso.descricao }}”</span></button>
+                      </div>
+                    </td>
+                  </tr>
+                  {% endwith %}
+                {% else %}
                 <tr data-linha>
                   <td class="c-sel"><input type="checkbox" name="ids" value="{{ formacao.id }}" aria-label="Selecionar formação de {{ formacao.data|date:'d/m/Y' }}"></td>
                   <td>{{ formacao.data|date:"d/m/Y" }}</td>
@@ -109,6 +132,7 @@
                     </div>
                   </td>
                 </tr>
+                {% endif %}
               {% endfor %}
             </tbody>
           </table>
@@ -136,6 +160,52 @@
 
 {% if calendario %}{% include "cronograma/_cartoes_calendario.html" with cal=calendario %}{% endif %}
 
+{# Formações e compromissos ainda sem data, de qualquer turma: "Agendar data" abre o cadastro num diálogo. #}
+{% if sem_data %}
+<section class="lobo sem-data" id="sem-data" aria-labelledby="t-sem-data">
+  <div class="cabeca">
+    <h2 id="t-sem-data"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-mural"/></svg></span>Sem data</h2>
+  </div>
+  <ul class="lista-sem-data">
+    {% for item, form_item in sem_data %}
+      <li class="{% if item.tipo == 'compromisso' %}{{ item.etiqueta }}{% else %}formacao{% endif %}">
+        <span class="sem-data-oque">
+          <span class="etq {% if item.tipo == 'compromisso' %}{{ item.etiqueta }}">{{ item.get_etiqueta_display }}{% else %}prevista">Formação{% endif %}</span>
+          {{ item.titulo }}
+          {% if item.tipo == "formacao" and item.formador %}<span class="sem-data-extra">· {{ item.formador.nome }}</span>{% endif %}
+          {% if item.tipo == "compromisso" and item.local %}<span class="sem-data-extra">· {{ item.local }}</span>{% endif %}
+        </span>
+        <button type="button" class="capsula clara pequeno" commandfor="dlg-sd-{{ item.tipo }}-{{ item.id }}" command="show-modal">Agendar data<span class="so-leitor"> de “{{ item.titulo }}”</span></button>
+      </li>
+    {% endfor %}
+  </ul>
+</section>
+{% for item, form_item in sem_data %}
+  <dialog class="dialogo tenda" id="dlg-sd-{{ item.tipo }}-{{ item.id }}" aria-labelledby="t-sd-{{ item.tipo }}-{{ item.id }}">
+    <div class="dialogo-topo">
+      <h2 id="t-sd-{{ item.tipo }}-{{ item.id }}"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-mais"/></svg></span>Agendar data</h2>
+      <button type="button" class="cartao-fechar" commandfor="dlg-sd-{{ item.tipo }}-{{ item.id }}" command="close"><svg class="i" aria-hidden="true"><use href="#i-fechar"/></svg><span class="so-leitor">Fechar</span></button>
+    </div>
+    {% if item.tipo == "compromisso" %}
+      <form method="post" action="{% url 'cronograma:editar_compromisso' item.id %}" class="formulario form-compromisso">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ aqui }}">
+        {% include "cronograma/_campos_compromisso.html" with form=form_item %}
+        <div class="acoes"><button type="submit">Salvar</button></div>
+      </form>
+    {% else %}
+      <form method="post" action="{% url 'cronograma:editar_formacao' item.id %}" class="formulario">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ aqui }}">
+        {{ form_item.as_p }}
+        <p class="nota-form">O formador é escalado depois, pelo cronograma.</p>
+        <div class="acoes"><button type="submit">Salvar</button></div>
+      </form>
+    {% endif %}
+  </dialog>
+{% endfor %}
+{% endif %}
+
 <dialog class="dialogo tenda" id="dlg-agendar" aria-labelledby="t-agendar"{% if abrir_agendar %} data-aberto{% endif %}>
   <div class="dialogo-topo">
     <h2 id="t-agendar"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-mais"/></svg></span>Agendar formação</h2>
@@ -144,7 +214,21 @@
   <form method="post" class="formulario">
     {% csrf_token %}
     {{ form.as_p }}
-    <p class="nota-form">A turma é identificada pela data.</p>
+    <p class="nota-form">A turma é identificada pela data. <button type="button" class="link" data-trocar-para-outro>É outro compromisso?</button></p>
+    <div class="acoes"><button type="submit">Agendar</button></div>
+  </form>
+</dialog>
+
+<dialog class="dialogo tenda" id="dlg-outro" aria-labelledby="t-outro"{% if abrir_outro %} data-aberto{% endif %}>
+  <div class="dialogo-topo">
+    <h2 id="t-outro"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-mais"/></svg></span>Agendar outro compromisso</h2>
+    <button type="button" class="cartao-fechar" commandfor="dlg-outro" command="close"><svg class="i" aria-hidden="true"><use href="#i-fechar"/></svg><span class="so-leitor">Fechar</span></button>
+  </div>
+  <form method="post" class="formulario form-compromisso">
+    {% csrf_token %}
+    <input type="hidden" name="tipo" value="compromisso">
+    {% include "cronograma/_campos_compromisso.html" with form=form_outro %}
+    <p class="nota-form">Frente da igreja, feriado ou outro evento. Sem data, ele fica no quadro “Sem data”.</p>
     <div class="acoes"><button type="submit">Agendar</button></div>
   </form>
 </dialog>
@@ -162,6 +246,18 @@
     if (link.dataset.agendarTema) campos.tema_id.value = link.dataset.agendarTema;
     if (!dialogo.open) dialogo.showModal();
     campos.data.focus();
+  });
+
+  // Do diálogo da formação para o de outro compromisso, levando a data já escolhida.
+  document.addEventListener("click", function (evento) {
+    if (!evento.target.closest("[data-trocar-para-outro]")) return;
+    var formacao = document.getElementById("dlg-agendar");
+    var outro = document.getElementById("dlg-outro");
+    var data = formacao.querySelector("form").elements.data.value;
+    formacao.close();
+    if (data) outro.querySelector("form").elements["outro-inicio"].value = data;
+    outro.showModal();
+    outro.querySelector("form").elements["outro-descricao"].focus();
   });
 </script>
 {% endblock %}

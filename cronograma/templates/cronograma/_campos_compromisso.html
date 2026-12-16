@@ -1,0 +1,18 @@
+{% comment %}Campos do compromisso (diálogo "Outro" e edição). A etiqueta vira botões de cor, em vez do as_p:
+   o RadioSelect põe <div> dentro de <p>, que o navegador desmonta.{% endcomment %}
+{{ form.non_field_errors }}
+{% for campo in form %}
+  {% if campo.name == "etiqueta" %}
+    <fieldset class="etiquetas">
+      <legend>{{ campo.label }}</legend>
+      {{ campo.errors }}
+      <div class="etiquetas-opcoes">
+        {% for opcao in campo %}
+          <label class="etiqueta-opcao {{ opcao.data.value }}">{{ opcao.tag }}<i aria-hidden="true"></i>{{ opcao.choice_label }}</label>
+        {% endfor %}
+      </div>
+    </fieldset>
+  {% else %}
+    <p>{{ campo.label_tag }}{{ campo }}{{ campo.errors }}{% if campo.help_text %}<span class="helptext">{{ campo.help_text }}</span>{% endif %}</p>
+  {% endif %}
+{% endfor %}

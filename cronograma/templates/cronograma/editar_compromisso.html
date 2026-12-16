@@ -1,0 +1,29 @@
+{% extends "core/base.html" %}
+
+{% block titulo %}Editar compromisso · FORMATECH{% endblock %}
+{% block voltar %}<a class="voltar" href="{{ voltar }}"><svg class="i" aria-hidden="true"><use href="#i-voltar"/></svg>Cronograma</a>{% endblock %}
+{% block cabecalho %}Editar compromisso{% endblock %}
+{% block sub %}<p class="sub">{{ compromisso.get_etiqueta_display }} · {{ compromisso.periodo }}</p>{% endblock %}
+
+{% block conteudo %}
+<section class="lobo tenda" aria-label="Dados do compromisso">
+  <form method="post" class="formulario form-compromisso">
+    {% csrf_token %}
+    {% if request.GET.next or request.POST.next %}<input type="hidden" name="next" value="{{ voltar }}">{% endif %}
+    {% include "cronograma/_campos_compromisso.html" %}
+    <div class="acoes">
+      <button type="submit">Salvar</button>
+      <a class="capsula clara" href="{{ voltar }}">Cancelar</a>
+    </div>
+  </form>
+</section>
+
+<section class="lobo" aria-labelledby="t-excluir">
+  <h2 id="t-excluir">Excluir compromisso</h2>
+  <form method="post" action="{% url 'cronograma:excluir_compromisso' compromisso.id %}">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ voltar }}">
+    <div class="acoes"><button type="submit" class="perigo" data-confirmar="Excluir o compromisso “{{ compromisso.descricao }}”? Não pode ser desfeito." data-confirmar-rotulo="Excluir">Excluir compromisso</button></div>
+  </form>
+</section>
+{% endblock %}
