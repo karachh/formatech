@@ -943,6 +943,7 @@ button.cal-evento.realizada, button.cal-evento.realizada:hover { background: var
 button.cal-evento.cancelada, button.cal-evento.cancelada:hover { background: transparent; color: var(--tinta-2); box-shadow: inset 0 0 0 1.5px var(--tinta-2); }
 button.cal-evento.cancelada .cal-titulo { text-decoration: line-through; }
 button.cal-evento.minha, button.cal-evento.minha:hover { background: var(--tenda-forte); color: var(--tenda-forte-texto); }
+button.cal-evento.ministerio, button.cal-evento.ministerio:hover { background: var(--campo-forte); color: var(--campo-forte-texto); }
 
 .cal-legenda { margin-top: 12px; }
 
@@ -965,6 +966,7 @@ button.cal-seta { padding: 0; min-height: 0; }
 .cal-legenda i.realizada { background: var(--tenda); box-shadow: inset 0 0 0 1px var(--tenda-forte); }
 .cal-legenda i.cancelada { box-shadow: inset 0 0 0 1.5px var(--tinta-2); }
 .cal-legenda i.minha { background: var(--tenda-forte); }
+.cal-legenda i.ministerio { background: var(--campo-forte); }
 
 .proximas { display: flex; flex-direction: column; }
 .proximas-lista { list-style: none; padding: 0; margin: 0 -4px; flex: 1 1 auto; min-height: 0; overflow: auto; }
@@ -1062,14 +1064,11 @@ button.cartao-fechar:hover { background: var(--veu); box-shadow: inset 0 0 0 1px
 /* ---------- Cadastro em pop-up ---------- */
 /* As telas de cadastro mostram a lista na largura toda; o formulário abre por cima, no meio da tela. */
 .cabeca-acoes { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; }
-button.botao-novo { padding: 5px 18px 5px 12px; }
-.botao-novo .chip {
-  width: 22px; height: 22px; flex: none;
-  display: grid; place-items: center;
-  transition: transform .3s var(--curva);
-}
-.botao-novo .chip svg { width: 16px; height: 16px; stroke-width: 2.4; }
-.botao-novo:hover .chip { transform: rotate(90deg); }
+/* O N (atalho) fica onde era o "+": a caixa é mais baixa que os outros botões. */
+button.botao-novo { min-height: 38px; padding: 5px 16px 5px 8px; gap: 8px; }
+.botao-novo .dica-tecla { margin-left: 0; }
+.botao-novo kbd { min-width: 22px; height: 22px; padding: 0 5px; font-size: 12px; }
+@media (hover: none) { button.botao-novo { padding-left: 16px; } }
 .tabela-rolo th.c-nome { min-width: 200px; }
 
 .dialogo {
@@ -1246,9 +1245,26 @@ tr[data-linha-form] > td { background: var(--veu-forte); padding: 10px 12px; }
 .visoes a:hover { color: var(--tinta); background: var(--veu); }
 .visoes a[aria-current="page"] { background: var(--acao); color: var(--acao-texto); }
 .abas-modulo { margin-bottom: 16px; }
-.barra-turma { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; margin-bottom: 16px; }
+/* Perseverantes: turma e responsável lado a lado numa caixa; o switch Lista | Frequência no canto superior direito. */
+.barra-turma {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 12px 16px;
+  margin-bottom: 16px; padding: 14px 16px; border-radius: var(--raio);
+  background: var(--veu); box-shadow: inset 0 0 0 1px var(--linha);
+}
 .barra-turma .filtro, .barra-turma .abas-modulo { margin: 0; }
-.barra-turma .filtro { flex-wrap: nowrap; }
+.barra-turma .abas-modulo { grid-column: 2; grid-row: 1; }
+@media (max-width: 880px) {
+  .barra-turma { grid-template-columns: minmax(0, 1fr); }
+  .barra-turma .abas-modulo { grid-column: 1; justify-self: end; }
+  .barra-turma .filtro { grid-row: 2; }
+}
+
+/* A pílula do switch desliza até a aba nova (o JS do base.html só liga isso num clique no switch). */
+@view-transition { navigation: auto; }
+html.troca-visao .visoes a[aria-current="page"] { view-transition-name: visao-atual; }
+::view-transition-group(visao-atual) { animation-duration: .3s; animation-timing-function: var(--curva); }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+@media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
 
 /* Buracos da escala: placa de couro (RN001, aviso e nunca bloqueio) */
 .buracos { margin: 0 0 18px; padding: 14px 18px; border-radius: var(--raio); box-shadow: inset 0 0 0 1px var(--moldura); background: var(--madeira); color: var(--madeira-texto); }
@@ -1277,8 +1293,9 @@ tr[data-linha-form] > td { background: var(--veu-forte); padding: 10px 12px; }
 .tabela-crono td > .acoes-linha { min-width: 0; }
 
 /* Calendário: o "+" de agendar em cada dia (só para o coordenador) */
+.cal-bloco { scroll-margin-top: 16px; }
 .cal-cabeca { margin-top: 4px; }
-.cal-cabeca h3 { margin: 0; }
+.cal-cabeca h2, .cal-cabeca h3 { margin: 0; }
 .cal.cal-agendar td { position: relative; }
 .cal-mais {
   position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; border-radius: 50%;

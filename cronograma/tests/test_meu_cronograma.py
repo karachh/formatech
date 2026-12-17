@@ -76,6 +76,11 @@ class TelaMeuCronogramaTests(ComFormadorLogado, TestCase):
     def abrir(self):
         return self.client.get(URL, {"ciclo": self.ciclo.pk})
 
+    def test_sem_turma_na_url_o_select_vem_com_a_turma_do_titulo(self):
+        resposta = self.client.get(URL)
+        self.assertEqual(resposta.context["ciclo"], self.ciclo)
+        self.assertContains(resposta, f'<option value="{self.ciclo.pk}" selected>')
+
     def test_mostra_as_datas_em_que_esta_escalado(self):
         resposta = self.abrir()
 

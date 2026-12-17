@@ -127,8 +127,6 @@ class TurmaUnicaTests(TestCase):
         self.futura.delete()
         html = self.client.get(LISTA).content.decode()
         self.assertInHTML('<option value="">Selecione uma turma</option>', html)
-        filtro = html[html.index('aria-label="Filtrar por responsável"'):]
-        self.assertNotIn('name="ciclo"', filtro)
 
     def test_trocar_a_turma_fica_na_aba_e_mantem_responsavel_e_ordem(self):
         for url in (LISTA, FREQ):
@@ -137,12 +135,15 @@ class TurmaUnicaTests(TestCase):
                 seletor = html[html.index('<form method="get" action='):html.index('aria-label="Telas de perseverantes"')]
                 self.assertIn(f'action="{url}"', seletor)
                 self.assertIn('data-atalho="busca"', seletor)
-                self.assertIn('<input type="hidden" name="responsavel" value="sem">', seletor)
+                self.assertIn('<option value="sem" selected>', seletor)
                 self.assertIn('<input type="hidden" name="ordem" value="-nome">', seletor)
 
-    def test_filtro_de_responsavel_mantem_a_turma(self):
+    def test_turma_e_responsavel_no_mesmo_filtro_antes_do_switch(self):
         for url in (LISTA, FREQ):
             with self.subTest(url=url):
                 html = self.client.get(url, {"ciclo": self.antiga.pk}).content.decode()
-                filtro = html[html.index('aria-label="Filtrar por responsável"'):]
-                self.assertIn(f'<input type="hidden" name="ciclo" value="{self.antiga.pk}">', filtro)
+                filtro = html[html.index('<form method="get" action='):html.index("</form>")]
+                self.assertIn(f'<option value="{self.antiga.pk}" selected>', filtro)
+                self.assertIn('<select name="responsavel" id="responsavel">', filtro)
+                self.assertEqual(html.count('name="responsavel"'), 1)
+                self.assertLess(html.index('name="responsavel"'), html.index('aria-label="Telas de perseverantes"'))

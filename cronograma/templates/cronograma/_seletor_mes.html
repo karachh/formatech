@@ -1,10 +1,11 @@
 {% comment %}
 Cartão para ir direto a um mês do calendário, aberto pelo título do mês (popovertarget="cal-meses").
-Recebe cal; cal.manter (opcional) são os parâmetros da URL que o GET leva junto (turma, visão).
-Sem JS, as setas do ano levam ao mesmo mês do ano vizinho; com JS, só trocam o ano mostrado.
+Recebe cal; leva junto os parâmetros da URL (turma, visão), menos o mês.
+Sem JS, as setas do ano levam ao mesmo mês do ano vizinho; com JS (core/calendario.js), só trocam o ano mostrado.
 {% endcomment %}
+{% load calendario %}
 <form popover id="cal-meses" class="cal-meses" method="get" action="#calendario" aria-labelledby="cal-meses-t" data-seletor-mes data-ano="{{ cal.ano }}" data-mes="{{ cal.mes }}">
-  {% for chave, valor in cal.manter %}<input type="hidden" name="{{ chave }}" value="{{ valor }}">{% endfor %}
+  {% mantidos_do_mes as mantidos %}{% for chave, valor in mantidos %}<input type="hidden" name="{{ chave }}" value="{{ valor }}">{% endfor %}
   <div class="cartao-topo">
     <p class="cartao-quando" id="cal-meses-t">Ir para o mês</p>
     <button type="button" class="cartao-fechar" popovertarget="cal-meses" popovertargetaction="hide"><svg class="i" aria-hidden="true"><use href="#i-fechar"/></svg><span class="so-leitor">Fechar</span></button>
@@ -21,21 +22,3 @@ Sem JS, as setas do ano levam ao mesmo mês do ano vizinho; com JS, só trocam o
   </div>
 </form>
 
-<script>
-  // Setas do ano: trocam o ano dos botões dos meses sem sair da tela.
-  document.addEventListener("click", function (evento) {
-    var seta = evento.target.closest("[data-seletor-mes] [data-passo]");
-    if (!seta) return;
-    evento.preventDefault();
-    var form = seta.closest("[data-seletor-mes]");
-    var ano = Number(form.dataset.anoMostrado || form.dataset.ano) + Number(seta.dataset.passo);
-    form.dataset.anoMostrado = ano;
-    form.querySelector("[data-ano-texto]").textContent = ano;
-    form.querySelectorAll("button[data-mes]").forEach(function (botao) {
-      botao.value = ano + "-" + botao.dataset.mes;
-      var atual = String(ano) === form.dataset.ano && botao.dataset.mes === form.dataset.mes;
-      if (atual) botao.setAttribute("aria-current", "date");
-      else botao.removeAttribute("aria-current");
-    });
-  });
-</script>

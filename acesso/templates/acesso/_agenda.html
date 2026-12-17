@@ -1,18 +1,8 @@
 {# Calendário do mês (esquerda) e próximas formações (direita). Usado pelos dois perfis. #}
 {% with cal=agenda.calendario meu=painel.formador %}
 <div class="grade depois agenda">
-  <section class="lobo lago calendario col-8 costa-b" id="calendario" aria-labelledby="cal-t">
-    <div class="cabeca">
-      <h2 id="cal-t"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-mural"/></svg></span><button type="button" class="cal-mes-btn" popovertarget="cal-meses" aria-haspopup="dialog">{{ cal.titulo|capfirst }}<svg class="i" aria-hidden="true"><use href="#i-proximo"/></svg><span class="so-leitor"> (escolher outro mês)</span></button></h2>
-      <nav class="cal-nav" aria-label="Trocar o mês do calendário">
-        {% if not cal.do_mes_atual %}<a class="cal-hoje" href="{{ request.path }}#calendario">Voltar para hoje</a>{% endif %}
-        <a class="cal-seta" href="?mes={{ cal.anterior.valor }}#calendario"><svg class="i" aria-hidden="true"><use href="#i-anterior"/></svg><span class="so-leitor">Mês anterior: {{ cal.anterior.nome }}</span></a>
-        <a class="cal-seta" href="?mes={{ cal.proximo.valor }}#calendario"><svg class="i" aria-hidden="true"><use href="#i-proximo"/></svg><span class="so-leitor">Próximo mês: {{ cal.proximo.nome }}</span></a>
-      </nav>
-    </div>
-
-    {% include "cronograma/_calendario.html" %}
-    {% include "cronograma/_seletor_mes.html" %}
+  <section class="lobo lago calendario col-8 costa-b" aria-labelledby="cal-t">
+    {% include "cronograma/_calendario.html" with nivel=2 %}
   </section>
 
   <section class="lobo proximas col-4 costa-c" aria-labelledby="proximas-t">
