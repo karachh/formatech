@@ -87,3 +87,13 @@ class TelaInicialComCalendarioTests(TestCase):
         self.assertContains(resposta, "Retiro de janeiro")
         self.assertNotContains(resposta, "Editar formação")
         self.assertNotContains(resposta, "/excluir/")
+
+    def test_o_mesmo_calendario_do_cronograma_com_blocos_que_o_js_troca(self):
+        self.entrar(Usuario.Perfil.COORDENADOR)
+        resposta = self.client.get(reverse("acesso:home"), {"mes": "2027-01"})
+        self.assertContains(resposta, 'id="calendario" data-calendario data-troca-mes', count=1)
+        self.assertContains(resposta, 'id="cartoes-calendario" data-troca-mes', count=1)
+        self.assertContains(resposta, 'core/calendario.js')
+        # No início, o título do mês é h2; os links de mês ficam no endereço do início.
+        self.assertContains(resposta, '<h2 id="cal-t">')
+        self.assertContains(resposta, 'href="?mes=2027-02#calendario" data-mes-link="proximo"')

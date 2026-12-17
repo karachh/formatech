@@ -382,6 +382,7 @@ def calendario_do_mes(valor_mes, hoje):
         "mes": f"{mes:02d}",
         "meses": [(f"{numero:02d}", nome[:3]) for numero, nome in enumerate(MESES, start=1)],
         "do_mes_atual": (ano, mes) == (hoje.year, hoje.month),
+        "hoje": f"{hoje:%Y-%m}",
         "anterior": {"valor": f"{anterior[0]:04d}-{anterior[1]:02d}", "nome": f"{MESES[anterior[1] - 1]} de {anterior[0]}"},
         "proximo": {"valor": f"{proximo[0]:04d}-{proximo[1]:02d}", "nome": f"{MESES[proximo[1] - 1]} de {proximo[0]}"},
         "dias_da_semana": DIAS_DA_SEMANA,

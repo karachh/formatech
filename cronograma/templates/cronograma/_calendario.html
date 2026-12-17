@@ -1,48 +1,67 @@
 {% comment %}
-Tabela do calendário do mês e legenda. Usada no início (acesso/_agenda.html) e na visão
-"Calendário" do cronograma. Recebe cal (services.calendario_do_mes, com formações e outros compromissos) e meu (o formador logado, ou nada).
+O calendário do mês, o mesmo no início (acesso/_agenda.html) e na visão "Calendário" do cronograma:
+cabeçalho com o mês e as setas, tabela, legenda e seletor de mês. Recebe cal (services.calendario_do_mes,
+com formações e outros compromissos), meu (o formador logado, ou nada) e nivel (2 ou 3, o nível do título; padrão 3).
+Trocar de mês não muda a URL: core/calendario.js busca a página do mês pedido e troca os blocos
+data-troca-mes (este e os cartões). Sem JS, as setas são links ?mes= que mantêm turma e visão.
 O coordenador vê um "+" em cada dia: sem JS é um link para o cronograma com ?data=, que abre o
 diálogo de agendar já com a data; na tela do cronograma, o JS abre o diálogo ali mesmo.
 {% endcomment %}
-<table class="cal{% if user.perfil == 'coordenador' %} cal-agendar{% endif %}">
-  <caption class="so-leitor">Formações e compromissos de {{ cal.titulo }}. Toque num deles para ver os detalhes.</caption>
-  <thead>
-    <tr>{% for curto, longo in cal.dias_da_semana %}<th scope="col"><abbr title="{{ longo }}">{{ curto }}</abbr></th>{% endfor %}</tr>
-  </thead>
-  <tbody>
-    {% for semana in cal.semanas %}
-      <tr>
-        {% for dia in semana %}
-          <td class="{% if not dia.do_mes %}fora{% endif %}{% if dia.hoje %} hoje{% endif %}"{% if dia.hoje %} aria-current="date"{% endif %}>
-            <span class="cal-num">{{ dia.data.day }}{% if dia.hoje %}<span class="so-leitor"> (hoje)</span>{% endif %}</span>
-            {% if user.perfil == "coordenador" %}
-              <a class="cal-mais" href="{% url 'cronograma:cronograma' %}?data={{ dia.data|date:'Y-m-d' }}" data-agendar-data="{{ dia.data|date:'Y-m-d' }}"><svg class="i" aria-hidden="true"><use href="#i-mais"/></svg><span class="so-leitor">Agendar formação em {{ dia.data|date:"d/m/Y" }}</span></a>
-            {% endif %}
-            {# Compromisso de vários dias: um trecho por dia, que o CSS emenda numa faixa. O título repete a cada semana. #}
-            {% for trecho in dia.compromissos %}{% with compromisso=trecho.compromisso %}
-              <button type="button" class="cal-evento compromisso {{ compromisso.etiqueta }}{% if not trecho.comeca %} continua-antes{% endif %}{% if not trecho.termina %} continua-depois{% endif %}" popovertarget="compromisso-{{ compromisso.pk }}">
-                <span class="cal-titulo{% if not trecho.titulo %} so-leitor{% endif %}">{{ compromisso.descricao }}</span><span class="so-leitor">, {{ compromisso.get_etiqueta_display }}{% if compromisso.varios_dias %}, {{ compromisso.quando }}{% endif %}</span>
-              </button>
-            {% endwith %}{% endfor %}
-            {% for formacao in dia.formacoes %}
-              <button type="button" class="cal-evento {{ formacao.situacao }}{% if meu and formacao.formador_id == meu.pk %} minha{% endif %}" popovertarget="formacao-{{ formacao.pk }}">
-                <span class="cal-titulo">{{ formacao.titulo }}</span><span class="so-leitor">, {{ formacao.get_situacao_display|lower }}</span>
-              </button>
-            {% endfor %}
-          </td>
-        {% endfor %}
-      </tr>
-    {% endfor %}
-  </tbody>
-</table>
+{% load calendario %}
+<div class="cal-bloco" id="calendario" data-calendario data-troca-mes>
+  <div class="cabeca cal-cabeca">
+    {% if nivel == 2 %}<h2 id="cal-t"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-mural"/></svg></span>{% else %}<h3 id="cal-t">{% endif %}<button type="button" class="cal-mes-btn" popovertarget="cal-meses" aria-haspopup="dialog">{{ cal.titulo|capfirst }}<svg class="i" aria-hidden="true"><use href="#i-proximo"/></svg><span class="so-leitor"> (escolher outro mês)</span></button>{% if nivel == 2 %}</h2>{% else %}</h3>{% endif %}
+    <nav class="cal-nav" aria-label="Trocar o mês do calendário">
+      {# Mês explícito: sem ele, turma fora de andamento abriria no primeiro mês dela. #}
+      {% if not cal.do_mes_atual %}<a class="cal-hoje" href="{% url_do_mes cal.hoje %}#calendario" data-mes-link="hoje">Voltar para hoje</a>{% endif %}
+      <a class="cal-seta" href="{% url_do_mes cal.anterior.valor %}#calendario" data-mes-link="anterior"><svg class="i" aria-hidden="true"><use href="#i-anterior"/></svg><span class="so-leitor">Mês anterior: {{ cal.anterior.nome }}</span></a>
+      <a class="cal-seta" href="{% url_do_mes cal.proximo.valor %}#calendario" data-mes-link="proximo"><svg class="i" aria-hidden="true"><use href="#i-proximo"/></svg><span class="so-leitor">Próximo mês: {{ cal.proximo.nome }}</span></a>
+    </nav>
+  </div>
 
-<p class="legenda cal-legenda" aria-hidden="true">
-  <span><i class="prevista"></i>Prevista</span>
-  <span><i class="realizada"></i>Realizada</span>
-  <span><i class="cancelada"></i>Cancelada</span>
-  {% if meu %}<span><i class="minha"></i>Sua data</span>{% endif %}
-  <span><i class="rcc"></i>RCC</span>
-  <span><i class="fogo"></i>Fogo</span>
-  <span><i class="paroquia"></i>Paróquia</span>
-  <span><i class="civil"></i>Civil</span>
-</p>
+  <table class="cal{% if user.perfil == 'coordenador' %} cal-agendar{% endif %}">
+    <caption class="so-leitor">Formações e compromissos de {{ cal.titulo }}. Toque num deles para ver os detalhes.</caption>
+    <thead>
+      <tr>{% for curto, longo in cal.dias_da_semana %}<th scope="col"><abbr title="{{ longo }}">{{ curto }}</abbr></th>{% endfor %}</tr>
+    </thead>
+    <tbody>
+      {% for semana in cal.semanas %}
+        <tr>
+          {% for dia in semana %}
+            <td class="{% if not dia.do_mes %}fora{% endif %}{% if dia.hoje %} hoje{% endif %}"{% if dia.hoje %} aria-current="date"{% endif %}>
+              <span class="cal-num">{{ dia.data.day }}{% if dia.hoje %}<span class="so-leitor"> (hoje)</span>{% endif %}</span>
+              {% if user.perfil == "coordenador" %}
+                <a class="cal-mais" href="{% url 'cronograma:cronograma' %}?data={{ dia.data|date:'Y-m-d' }}" data-agendar-data="{{ dia.data|date:'Y-m-d' }}"><svg class="i" aria-hidden="true"><use href="#i-mais"/></svg><span class="so-leitor">Agendar formação em {{ dia.data|date:"d/m/Y" }}</span></a>
+              {% endif %}
+              {# Compromisso de vários dias: um trecho por dia, que o CSS emenda numa faixa. O título repete a cada semana. #}
+              {% for trecho in dia.compromissos %}{% with compromisso=trecho.compromisso %}
+                <button type="button" class="cal-evento compromisso {{ compromisso.etiqueta }}{% if not trecho.comeca %} continua-antes{% endif %}{% if not trecho.termina %} continua-depois{% endif %}" popovertarget="compromisso-{{ compromisso.pk }}">
+                  <span class="cal-titulo{% if not trecho.titulo %} so-leitor{% endif %}">{{ compromisso.descricao }}</span><span class="so-leitor">, {{ compromisso.get_etiqueta_display }}{% if compromisso.varios_dias %}, {{ compromisso.quando }}{% endif %}</span>
+                </button>
+              {% endwith %}{% endfor %}
+              {% for formacao in dia.formacoes %}
+                <button type="button" class="cal-evento {{ formacao.situacao }}{% if meu and formacao.formador_id == meu.pk %} minha{% endif %}" popovertarget="formacao-{{ formacao.pk }}">
+                  <span class="cal-titulo">{{ formacao.titulo }}</span><span class="so-leitor">, {{ formacao.get_situacao_display|lower }}</span>
+                </button>
+              {% endfor %}
+            </td>
+          {% endfor %}
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <p class="legenda cal-legenda" aria-hidden="true">
+    <span><i class="prevista"></i>Prevista</span>
+    <span><i class="realizada"></i>Realizada</span>
+    <span><i class="cancelada"></i>Cancelada</span>
+    {% if meu %}<span><i class="minha"></i>Sua data</span>{% endif %}
+    <span><i class="rcc"></i>RCC</span>
+    <span><i class="fogo"></i>Fogo</span>
+    <span><i class="paroquia"></i>Paróquia</span>
+    <span><i class="civil"></i>Civil</span>
+    <span><i class="ministerio"></i>Ministério</span>
+  </p>
+
+  {% include "cronograma/_seletor_mes.html" %}
+</div>

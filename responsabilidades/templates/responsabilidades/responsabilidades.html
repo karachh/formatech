@@ -9,9 +9,9 @@
   <div class="cabeca">
     <h2 id="t-dist"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-equipe"/></svg></span>{% if dados %}Responsabilidades de {{ dados.ciclo.nome }}{% else %}Consultar por turma{% endif %}</h2>
     {% if dados.editavel and aba == "frentes" %}
-      <button type="button" class="botao-novo" data-atalho="novo" aria-keyshortcuts="N" commandfor="dlg-frente" command="show-modal"><span class="chip"><svg class="i" aria-hidden="true"><use href="#i-mais"/></svg></span>Cadastrar frente<span class="dica-tecla" aria-hidden="true"><kbd>N</kbd></span></button>
+      <button type="button" class="botao-novo" data-atalho="novo" aria-keyshortcuts="N" commandfor="dlg-frente" command="show-modal"><span class="dica-tecla" aria-hidden="true"><kbd>N</kbd></span>Cadastrar frente</button>
     {% elif dados.editavel and aba == "ministerios" %}
-      <button type="button" class="botao-novo" data-atalho="novo" aria-keyshortcuts="N" commandfor="dlg-ministerio" command="show-modal"><span class="chip"><svg class="i" aria-hidden="true"><use href="#i-mais"/></svg></span>Cadastrar ministério<span class="dica-tecla" aria-hidden="true"><kbd>N</kbd></span></button>
+      <button type="button" class="botao-novo" data-atalho="novo" aria-keyshortcuts="N" commandfor="dlg-ministerio" command="show-modal"><span class="dica-tecla" aria-hidden="true"><kbd>N</kbd></span>Cadastrar ministério</button>
     {% endif %}
   </div>
 

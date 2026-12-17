@@ -1,5 +1,6 @@
 {% comment %}Cartões (popover) das formações e dos outros compromissos do calendário. Ficam fora das regiões para abrir por cima da tela.
-   Recebe cal. Usado junto com cronograma/_calendario.html.{% endcomment %}
+   Recebe cal. Usado junto com cronograma/_calendario.html; core/calendario.js troca este bloco junto com o do mês.{% endcomment %}
+<div id="cartoes-calendario" data-troca-mes>
 {% for formacao in cal.formacoes %}
   <div popover id="formacao-{{ formacao.pk }}" class="cartao-formacao {{ formacao.situacao }}" aria-labelledby="formacao-{{ formacao.pk }}-t">
     <div class="cartao-topo">
@@ -53,3 +54,4 @@
     {% endif %}
   </div>
 {% endfor %}
+</div>

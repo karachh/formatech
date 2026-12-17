@@ -1,4 +1,4 @@
-{# As telas do módulo Perseverantes. A frequência mora em presenca; a turma escolhida aqui vale para as duas abas, e trocar de aba mantém turma e filtro. #}
+{# As telas do módulo Perseverantes. A frequência mora em presenca; turma e responsável escolhidos aqui valem para as duas abas, e trocar de aba mantém os dois. #}
 <div class="barra-turma">
 {% if ciclos %}
 <form method="get" action="{{ request.path }}" class="filtro" aria-label="Escolher a turma" data-filtro-auto>
@@ -9,7 +9,14 @@
       {% for c in ciclos %}<option value="{{ c.id }}"{% if c.id == ciclo_id %} selected{% endif %}>{{ c.nome }}</option>{% endfor %}
     </select>
   </div>
-  {% if responsavel %}<input type="hidden" name="responsavel" value="{{ responsavel }}">{% endif %}
+  <div class="campo-filtro">
+    <label for="responsavel">Responsável</label>
+    <select name="responsavel" id="responsavel">
+      <option value="todos"{% if responsavel != "sem" and responsavel != "meus" %} selected{% endif %}>Todos</option>
+      {% if user.perfil == "coordenador" %}<option value="sem"{% if responsavel == "sem" %} selected{% endif %}>Sem responsável</option>{% endif %}
+      {% if tem_meus %}<option value="meus"{% if responsavel == "meus" %} selected{% endif %}>Só os meus</option>{% endif %}
+    </select>
+  </div>
   {% if request.GET.ordem %}<input type="hidden" name="ordem" value="{{ request.GET.ordem }}">{% endif %}
   <button data-filtro-botao type="submit" class="clara">Ver</button>
 </form>

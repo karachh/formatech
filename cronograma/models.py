@@ -81,6 +81,7 @@ class Compromisso(RegistroBase):
         FOGO = "fogo", "Fogo"
         PAROQUIA = "paroquia", "Paróquia"
         CIVIL = "civil", "Civil"
+        MINISTERIO = "ministerio", "Ministério"
 
     tipo = "compromisso"
 
@@ -95,7 +96,7 @@ class Compromisso(RegistroBase):
     class Meta:
         constraints = [
             models.CheckConstraint(
-                condition=Q(etiqueta__in=["rcc", "fogo", "paroquia", "civil"]),
+                condition=Q(etiqueta__in=["rcc", "fogo", "paroquia", "civil", "ministerio"]),
                 name="compromisso_etiqueta_valida",
             ),
             models.CheckConstraint(condition=~Q(descricao=""), name="compromisso_descricao_preenchida"),

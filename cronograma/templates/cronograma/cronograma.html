@@ -12,7 +12,7 @@
     <div class="cabeca-acoes">
       <a class="capsula clara" href="{{ url_exportar }}">Exportar o mês <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-exportar"/></svg></span></a>
       {# "Agendar" abre um menu: formação ou outro compromisso (frente da igreja, feriado). #}
-      <button type="button" class="botao-novo" id="btn-agendar" data-atalho="novo" aria-keyshortcuts="N" popovertarget="menu-agendar" aria-haspopup="menu"><span class="chip"><svg class="i" aria-hidden="true"><use href="#i-mais"/></svg></span>Agendar<span class="dica-tecla" aria-hidden="true"><kbd>N</kbd></span></button>
+      <button type="button" class="botao-novo" id="btn-agendar" data-atalho="novo" aria-keyshortcuts="N" popovertarget="menu-agendar" aria-haspopup="menu"><span class="dica-tecla" aria-hidden="true"><kbd>N</kbd></span>Agendar</button>
       <div popover id="menu-agendar" class="menu-agendar" role="menu" aria-labelledby="btn-agendar">
         <button type="button" role="menuitem" commandfor="dlg-agendar" command="show-modal" popovertarget="menu-agendar" popovertargetaction="hide">Formação</button>
         <button type="button" role="menuitem" commandfor="dlg-outro" command="show-modal" popovertarget="menu-agendar" popovertargetaction="hide">Outro</button>
@@ -51,16 +51,7 @@
     {% endif %}
 
     {% if visao == "calendario" %}
-      <div class="cabeca cal-cabeca" id="calendario">
-        <h3 id="cal-t"><button type="button" class="cal-mes-btn" popovertarget="cal-meses" aria-haspopup="dialog">{{ calendario.titulo|capfirst }}<svg class="i" aria-hidden="true"><use href="#i-proximo"/></svg><span class="so-leitor"> (escolher outro mês)</span></button></h3>
-        <nav class="cal-nav" aria-label="Trocar o mês do calendário">
-          {% if not calendario.do_mes_atual %}<a class="cal-hoje" href="{{ calendario.url_hoje }}#calendario">Voltar para hoje</a>{% endif %}
-          <a class="cal-seta" href="{{ calendario.url_anterior }}#calendario"><svg class="i" aria-hidden="true"><use href="#i-anterior"/></svg><span class="so-leitor">Mês anterior: {{ calendario.anterior.nome }}</span></a>
-          <a class="cal-seta" href="{{ calendario.url_proximo }}#calendario"><svg class="i" aria-hidden="true"><use href="#i-proximo"/></svg><span class="so-leitor">Próximo mês: {{ calendario.proximo.nome }}</span></a>
-        </nav>
-      </div>
       {% include "cronograma/_calendario.html" with cal=calendario %}
-      {% include "cronograma/_seletor_mes.html" with cal=calendario %}
     {% elif itens %}
       <form method="post" data-lote>
         {% csrf_token %}

@@ -206,7 +206,7 @@ class TelaCompromissoTests(ComoCoordenador, ComTurma, TestCase):
         self.assertContains(resposta, 'popovertarget="menu-agendar"')
         self.assertContains(resposta, 'commandfor="dlg-agendar"')
         self.assertContains(resposta, 'commandfor="dlg-outro"')
-        self.assertContains(resposta, "Agendar<span class=\"dica-tecla\"")
+        self.assertContains(resposta, '<kbd>N</kbd></span>Agendar</button>')
         self.assertNotContains(resposta, "RCC, Fogo, Paróquia, Civil")
         self.assertNotContains(resposta, "dura um dia só")
 
@@ -267,6 +267,13 @@ class TelaCompromissoTests(ComoCoordenador, ComTurma, TestCase):
         self.assertContains(resposta, "· Matriz")
         self.assertContains(resposta, 'name="ids"', count=1)  # só a formação entra no lote
         self.assertLess(resposta.content.find(b"linha-compromisso"), resposta.content.find(b"data-linha>"))
+
+    def test_etiqueta_ministerio_no_calendario_e_na_legenda(self):
+        self.compromisso(date(2027, 3, 10), etiqueta="ministerio")
+        resposta = self.client.get(URL, {"ciclo": self.ciclo.pk, "mes": "2027-03"})
+        self.assertContains(resposta, "cal-evento compromisso ministerio")
+        self.assertContains(resposta, '<span class="etq ministerio">Ministério</span>')
+        self.assertContains(resposta, '<i class="ministerio"></i>Ministério')
 
     def test_lista_mostra_periodo(self):
         self.compromisso(date(2027, 3, 12), fim=date(2027, 3, 14))

@@ -1,4 +1,5 @@
 """Buracos da escala, visões, "+" do calendário, lote e edição na linha."""
+import re
 from datetime import date
 from types import SimpleNamespace
 from unittest import mock
@@ -204,19 +205,41 @@ class VisoesTests(Cenario, TestCase):
         self.assertIn("ordem=-data", calendario["url"])
         self.assertIn("visao=calendario", calendario["url"])
 
+    def links_do_mes(self, resposta):
+        """{anterior|proximo|hoje: href} dos links de mês do calendário (data-mes-link)."""
+        html = resposta.content.decode()
+        return {nome: href.replace("&amp;", "&") for href, nome in re.findall(r'href="([^"]*)" data-mes-link="(\w+)"', html)}
+
     def test_navegacao_do_mes_preserva_turma_e_visao(self):
         resposta = self.client.get(URL, {"ciclo": self.ciclo.pk, "visao": "calendario", "mes": "2027-05"})
-        cal = resposta.context["calendario"]
+        links = self.links_do_mes(resposta)
         self.assertContains(resposta, "Maio de 2027")
-        self.assertIn("mes=2027-06", cal["url_proximo"])
-        self.assertIn("visao=calendario", cal["url_proximo"])
-        self.assertIn(f"ciclo={self.ciclo.pk}", cal["url_anterior"])
+        self.assertIn("mes=2027-06", links["proximo"])
+        self.assertIn("visao=calendario", links["proximo"])
+        self.assertIn(f"ciclo={self.ciclo.pk}", links["anterior"])
+
+    def test_calendario_com_blocos_que_o_js_troca_e_titulo_h3(self):
+        resposta = self.client.get(URL, {"ciclo": self.ciclo.pk, "visao": "calendario", "mes": "2027-05"})
+        self.assertContains(resposta, 'id="calendario" data-calendario data-troca-mes', count=1)
+        self.assertContains(resposta, 'id="cartoes-calendario" data-troca-mes', count=1)
+        self.assertContains(resposta, '<h3 id="cal-t">')
+
+    def test_links_de_mes_descartam_data_e_tema(self):
+        resposta = self.client.get(URL, {"ciclo": self.ciclo.pk, "visao": "calendario", "data": "2027-05-08", "tema": "1"})
+        for href in self.links_do_mes(resposta).values():
+            self.assertNotIn("data=", href)
+            self.assertNotIn("tema=", href)
+
+    def test_sem_turma_na_url_o_filtro_vem_com_a_turma_em_uso(self):
+        resposta = self.client.get(URL)
+        self.assertEqual(resposta.context["ciclo"], self.ciclo)
+        self.assertContains(resposta, f'<option value="{self.ciclo.pk}" selected>')
 
     @mock.patch("cronograma.views.timezone.localdate", return_value=date(2026, 12, 16))
     def test_voltar_para_hoje_vai_ao_mes_de_hoje_mesmo_fora_da_turma(self, _hoje):
         # A turma começa em fevereiro/2027; hoje é dezembro/2026, fora dela.
         resposta = self.client.get(URL, {"ciclo": self.ciclo.pk, "visao": "calendario", "mes": "2027-05"})
-        url_hoje = resposta.context["calendario"]["url_hoje"]
+        url_hoje = self.links_do_mes(resposta)["hoje"].removesuffix("#calendario")
         self.assertIn("mes=2026-12", url_hoje)
         self.assertIn(f"ciclo={self.ciclo.pk}", url_hoje)
         destino = self.client.get(URL + url_hoje)

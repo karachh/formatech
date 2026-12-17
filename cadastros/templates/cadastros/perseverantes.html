@@ -12,7 +12,7 @@
   <section class="lobo lago costa-c" aria-labelledby="t-lista">
     <div class="cabeca">
       <h2 id="t-lista"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-turma"/></svg></span>{% if ciclo %}Perseverantes de {{ ciclo.nome }}{% else %}Consultar por turma{% endif %}</h2>
-      {% if pode_editar and ciclos %}<button type="button" class="botao-novo" data-atalho="novo" aria-keyshortcuts="N" commandfor="dlg-cad" command="show-modal"><span class="chip"><svg class="i" aria-hidden="true"><use href="#i-mais"/></svg></span>Cadastrar perseverante<span class="dica-tecla" aria-hidden="true"><kbd>N</kbd></span></button>{% endif %}
+      {% if pode_editar and ciclos %}<button type="button" class="botao-novo" data-atalho="novo" aria-keyshortcuts="N" commandfor="dlg-cad" command="show-modal"><span class="dica-tecla" aria-hidden="true"><kbd>N</kbd></span>Cadastrar perseverante</button>{% endif %}
     </div>
     {% if not ciclos %}
       {% if pode_editar %}
@@ -22,20 +22,6 @@
         {% include "core/vazio.html" with titulo="Nenhuma turma cadastrada" texto="O coordenador ainda não abriu nenhuma turma." icone="ciclo" %}
       {% endif %}
     {% else %}
-    <form method="get" class="filtro" aria-label="Filtrar por responsável" data-filtro-auto>
-      {% if ciclo %}<input type="hidden" name="ciclo" value="{{ ciclo.id }}">{% endif %}
-      <div class="campo-filtro">
-        <label for="responsavel">Responsável</label>
-        <select name="responsavel" id="responsavel">
-          <option value="todos"{% if responsavel != "sem" and responsavel != "meus" %} selected{% endif %}>Todos</option>
-          {% if user.perfil == "coordenador" %}<option value="sem"{% if responsavel == "sem" %} selected{% endif %}>Sem responsável</option>{% endif %}
-          {% if tem_meus %}<option value="meus"{% if responsavel == "meus" %} selected{% endif %}>Só os meus</option>{% endif %}
-        </select>
-      </div>
-      {% if request.GET.ordem %}<input type="hidden" name="ordem" value="{{ request.GET.ordem }}">{% endif %}
-      <button data-filtro-botao type="submit" class="clara">Filtrar</button>
-    </form>
-
     {% if ciclo %}
       {% if perseverantes %}
         {% if pode_editar %}

@@ -82,6 +82,13 @@ def _ciclo_da_consulta(request):
         raise Http404("Turma não encontrada.")
 
 
+def _filtro_da_turma(request, ciclos, ciclo):
+    """O filtro marcando a turma em uso, também quando ela veio do padrão (e não da URL)."""
+    dados = request.GET.copy()
+    dados["ciclo"] = ciclo.pk if ciclo else ""
+    return CicloFiltroForm(dados, ciclos=ciclos)
+
+
 def _destino(request, padrao=None):
     """O ?next= (do POST ou da URL) se for deste site; senão, o padrão (o cronograma)."""
     destino = request.POST.get("next") or request.GET.get("next")
@@ -127,6 +134,7 @@ def cronograma(request):
         inicial["data"] = data
         if not ciclo_id:  # Vindo do calendário do início: mostra a turma daquela data.
             ciclo = services.ciclo_da_data(data) or ciclo
+    filtro = _filtro_da_turma(request, ciclos, ciclo)
     if request.GET.get("tema", "").isdigit():
         inicial["tema_id"] = request.GET["tema"]
     # Os dois diálogos de "Agendar" postam aqui; o campo "tipo" diz qual foi enviado.
@@ -191,14 +199,9 @@ def cronograma(request):
     if visao == "cobertura" and ciclo:
         contexto["cobertura"] = services.classificar_cobertura(ciclo)
     if visao == "calendario" and ciclo:
-        cal = services.calendario_do_mes(request.GET.get("mes") or services.mes_do_calendario(ciclo, hoje), hoje)
-        cal["url_anterior"] = _consulta(request, mes=cal["anterior"]["valor"], data=None, tema=None)
-        cal["url_proximo"] = _consulta(request, mes=cal["proximo"]["valor"], data=None, tema=None)
-        # Mês explícito: sem ele, turma fora de andamento abriria no primeiro mês dela.
-        cal["url_hoje"] = _consulta(request, mes=f"{hoje:%Y-%m}", data=None, tema=None)
-        # O seletor de mês é um form GET: leva junto turma, visão e ordem.
-        cal["manter"] = [(chave, valor) for chave, valor in request.GET.items() if chave not in ("mes", "data", "tema")]
-        contexto["calendario"] = cal
+        contexto["calendario"] = services.calendario_do_mes(
+            request.GET.get("mes") or services.mes_do_calendario(ciclo, hoje), hoje
+        )
     return render(request, "cronograma/cronograma.html", contexto)
 
 
@@ -527,6 +530,7 @@ def meu_cronograma(request):
     filtro = CicloFiltroForm(request.GET or None, ciclos=ciclos)
     ciclo_id = filtro.cleaned_data["ciclo"] if filtro.is_valid() else None
     ciclo = services.ciclo_do_cronograma(ciclo_id)
+    filtro = _filtro_da_turma(request, ciclos, ciclo)
     formador = services.formador_do_usuario(request.user.pk)
     formacoes = services.listar_formacoes_do_ciclo(ciclo) if ciclo else []
     minhas = services.datas_do_formador(formador, formacoes) if formador else []
