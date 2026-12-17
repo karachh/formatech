@@ -29,18 +29,18 @@
             {% csrf_token %}
             <input type="hidden" name="next" value="{{ request.get_full_path }}">
         {% endif %}
-        <div class="tabela-rolo" tabindex="0" role="region" aria-labelledby="t-lista">
+        <div class="tabela-rolo tabela-cartoes" tabindex="0" role="region" aria-labelledby="t-lista">
           <table>
-            <thead><tr>{% if pode_editar %}<th scope="col" class="c-sel"><input type="checkbox" data-lote-todos aria-label="Selecionar todos"></th>{% endif %}{% coluna "nome" "Nome" classe="c-nome" %}{% coluna "responsavel" "Responsável" %}{% coluna "situacao" "Situação" %}{% if pode_editar %}<th scope="col"><span class="so-leitor">Ações</span></th>{% endif %}</tr></thead>
+            <thead><tr>{% if pode_editar %}<th scope="col" class="c-sel"><label class="sel-todos"><input type="checkbox" data-lote-todos><span class="sel-todos-texto">Selecionar todos</span></label></th>{% endif %}{% coluna "nome" "Nome" classe="c-nome" %}{% coluna "responsavel" "Responsável" %}{% coluna "situacao" "Situação" %}{% if pode_editar %}<th scope="col" class="c-acoes"><span class="so-leitor">Ações</span></th>{% endif %}</tr></thead>
             <tbody>
               {% for participante in perseverantes %}
                 <tr>
                   {% if pode_editar %}<td class="c-sel"><input type="checkbox" name="ids" value="{{ participante.id }}" aria-label="Selecionar {{ participante.nome }}"></td>{% endif %}
-                  <td>{{ participante.nome }}</td>
-                  <td>{{ participante.responsavel.nome|default:"—" }}</td>
+                  <td class="c-nome">{{ participante.nome }}</td>
+                  <td data-rotulo="Responsável">{{ participante.responsavel.nome|default:"—" }}</td>
                   <td>{% if participante.ativo %}<span class="etq ativo">Ativo</span>{% else %}<span class="etq inativo">Inativo</span>{% endif %}</td>
                   {% if pode_editar %}
-                  <td>
+                  <td class="c-acoes">
                     <div class="acoes-linha">
                       <a href="{% url 'cadastros:editar_perseverante' participante.id %}">Editar<span class="so-leitor"> {{ participante.nome }}</span></a>
                       {% if participante.ativo %}<button type="submit" class="clara pequeno" formaction="{% url 'cadastros:inativar_perseverante' participante.id %}">Inativar<span class="so-leitor"> {{ participante.nome }}</span></button>{% else %}<button type="submit" class="clara pequeno" formaction="{% url 'cadastros:ativar_perseverante' participante.id %}">Ativar<span class="so-leitor"> {{ participante.nome }}</span></button>{% endif %}
@@ -66,7 +66,7 @@
       {% elif responsavel == "sem" %}
         {% include "core/vazio.html" with tipo="filtro" titulo="Todos os perseverantes têm responsável" acao_rotulo="Ver todos" acao_url=url_ver_todos %}
       {% elif pode_editar %}
-        {% include "core/vazio.html" with titulo="Nenhum perseverante nesta turma" texto="Cadastre o primeiro perseverante da turma para lançar presença." acao_rotulo="Cadastrar perseverante" acao_dialogo="dlg-cad" icone="turma" %}
+        {% include "core/vazio.html" with titulo="Nenhum perseverante nesta turma" texto="Cadastre o primeiro perseverante da turma para lançar presença." icone="turma" %}
       {% else %}
         {% include "core/vazio.html" with titulo="Nenhum perseverante nesta turma" icone="turma" %}
       {% endif %}

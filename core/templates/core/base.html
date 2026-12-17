@@ -9,23 +9,15 @@
     try { if (localStorage.getItem("formatech-tema") !== "claro") document.documentElement.dataset.tema = "escuro"; }
     catch (e) { document.documentElement.dataset.tema = "escuro"; }
 
-    // Switch de visões (.visoes): a pílula desliza para a nova aba (View Transition entre páginas, no CSS).
-    // Só anima a troca que saiu de um clique no switch; o resto da navegação continua sem transição.
-    document.addEventListener("click", function (evento) {
-      if (evento.button !== 0 || evento.ctrlKey || evento.metaKey || evento.shiftKey) return;
-      if (!evento.target.closest(".visoes a:not([aria-current])")) return;
-      try { sessionStorage.setItem("formatech-troca-visao", "1"); } catch (e) {}
-      document.documentElement.classList.add("troca-visao");
-    });
-    window.addEventListener("pagereveal", function (evento) {
-      if (!evento.viewTransition) return;
-      var veioDoSwitch = false;
-      try { veioDoSwitch = sessionStorage.getItem("formatech-troca-visao") === "1"; sessionStorage.removeItem("formatech-troca-visao"); } catch (e) {}
-      if (veioDoSwitch) document.documentElement.classList.add("troca-visao");
-      else evento.viewTransition.skipTransition();
-    });
-    // Voltando pelo histórico (página restaurada do cache), a marca do clique antigo sai.
-    window.addEventListener("pageshow", function (evento) { if (evento.persisted) document.documentElement.classList.remove("troca-visao"); });
+    // Com JS, o CSS já esconde antes da pintura o que o JS esconderia depois (ex.: botão dos filtros automáticos).
+    document.documentElement.classList.add("js");
+    // Chegou por um clique no switch de visões (visoes.js): o conteúdo abaixo dele entra com um fade curto.
+    try {
+      if (sessionStorage.getItem("formatech-troca-visao") === "1") {
+        sessionStorage.removeItem("formatech-troca-visao");
+        document.documentElement.classList.add("chegou-visao");
+      }
+    } catch (e) {}
   </script>
   <link rel="preload" href="{% static 'core/fontes/source-sans-3.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="{% static 'core/fontes/young-serif.woff2' %}" as="font" type="font/woff2" crossorigin>
@@ -40,6 +32,8 @@
   <script src="{% static 'core/arrastar.js' %}" defer></script>
   <script src="{% static 'core/filtro.js' %}" defer></script>
   <script src="{% static 'core/calendario.js' %}" defer></script>
+  <script src="{% static 'core/visoes.js' %}" defer></script>
+  <script src="{% static 'core/rolagem.js' %}" defer></script>
 </head>
 <body>
 {% include "core/icones.html" %}

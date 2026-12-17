@@ -1,5 +1,5 @@
 from django.db import transaction
-from django.db.models import Count
+from django.db.models import Count, F
 
 from cronograma.models import Formacao
 
@@ -15,30 +15,35 @@ def situacoes_da_formacao(formacao_id):
 
 def salvar_presencas(formacao_id, situacoes):
     # NFR001: se uma linha falhar, o atomic() desfaz todas as outras.
+    # Um INSERT só: cria na primeira vez; na reabertura, o ON CONFLICT corrige a linha existente.
     with transaction.atomic():
-        for perseverante_id, situacao in situacoes.items():
-            # Cria na primeira vez; na reabertura, corrige a linha existente.
-            Presenca.objects.update_or_create(
-                formacao_id=formacao_id,
-                perseverante_id=perseverante_id,
-                defaults={"situacao": situacao},
-            )
+        Presenca.objects.bulk_create(
+            [
+                Presenca(formacao_id=formacao_id, perseverante_id=perseverante_id, situacao=situacao)
+                for perseverante_id, situacao in situacoes.items()
+            ],
+            update_conflicts=True,
+            unique_fields=["formacao", "perseverante"],
+            update_fields=["situacao", "atualizado_em"],
+        )
 
 
-def contar_presencas_por_situacao(perseverante, ciclo):
+def contar_presencas_por_perseverante(perseverante_ids):
+    """{perseverante_id: {situacao: total}} numa consulta só, cada um dentro das datas da própria turma."""
+    contagens = {pk: dict.fromkeys(Presenca.Situacao.values, 0) for pk in perseverante_ids}
     linhas = (
         Presenca.objects.filter(
-            perseverante=perseverante,
-            formacao__data__range=(ciclo.inicio, ciclo.fim),
+            perseverante_id__in=perseverante_ids,
+            formacao__data__gte=F("perseverante__ciclo__inicio"),
+            formacao__data__lte=F("perseverante__ciclo__fim"),
         )
         .exclude(formacao__situacao=Formacao.Situacao.CANCELADA)
-        .values("situacao")
+        .values("perseverante_id", "situacao")
         .annotate(total=Count("id"))
     )
-    contagem = dict.fromkeys(Presenca.Situacao.values, 0)
     for linha in linhas:
-        contagem[linha["situacao"]] = linha["total"]
-    return contagem
+        contagens[linha["perseverante_id"]][linha["situacao"]] = linha["total"]
+    return contagens
 
 
 def formacoes_com_presenca(formacao_ids):

@@ -160,15 +160,18 @@ ABA_FRENTES = "frentes"
 
 
 def pendencias_das_responsabilidades(sem_responsavel, sem_frente):
-    """[{chave, total, texto, aba}] do que falta distribuir; o que está zerado não entra (RN010)."""
+    """[{chave, total, texto, rotulo, aba}] do que falta distribuir; o que está zerado não entra (RN010).
+
+    texto acompanha o total ("1 formador sem frente"); rotulo é o nome da lista, sempre no plural.
+    """
     candidatos = [
-        ("sem-responsavel", len(sem_responsavel), "perseverantes sem responsável", ABA_PERSEVERANTES),
-        ("sem-frente", len(sem_frente), "formadores sem frente", ABA_FRENTES),
+        ("sem-responsavel", sem_responsavel, "perseverante sem responsável", "perseverantes sem responsável", ABA_PERSEVERANTES),
+        ("sem-frente", sem_frente, "formador sem frente", "formadores sem frente", ABA_FRENTES),
     ]
     return [
-        {"chave": chave, "total": total, "texto": texto, "aba": aba}
-        for chave, total, texto, aba in candidatos
-        if total
+        {"chave": chave, "total": len(itens), "texto": um if len(itens) == 1 else varios, "rotulo": varios, "aba": aba}
+        for chave, itens, um, varios, aba in candidatos
+        if itens
     ]
 
 

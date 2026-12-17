@@ -51,6 +51,30 @@ diálogo de agendar já com a data; na tela do cronograma, o JS abre o diálogo 
     </tbody>
   </table>
 
+  {# Só no celular, onde os dias mostram só as marcas coloridas: o que tem no mês, com nome. Abre o mesmo cartão. #}
+  <ol class="cal-lista" aria-label="O que tem em {{ cal.titulo }}">{% spaceless %}
+    {% for semana in cal.semanas %}{% for dia in semana %}{% if dia.do_mes %}
+      {% for trecho in dia.compromissos %}{% if trecho.comeca or dia.data.day == 1 %}{% with compromisso=trecho.compromisso %}
+        <li>
+          <button type="button" class="cal-lista-item" popovertarget="compromisso-{{ compromisso.pk }}">
+            <span class="cal-lista-dia">{{ dia.data|date:"d" }}<small>{{ dia.data|date:"D"|lower }}</small></span>
+            <i class="cal-lista-cor compromisso {{ compromisso.etiqueta }}" aria-hidden="true"></i>
+            <span class="cal-lista-texto"><span class="cal-lista-titulo">{{ compromisso.descricao }}</span><small>{{ compromisso.get_etiqueta_display }}{% if compromisso.varios_dias %} · {{ compromisso.quando }}{% endif %}</small></span>
+          </button>
+        </li>
+      {% endwith %}{% endif %}{% endfor %}
+      {% for formacao in dia.formacoes %}
+        <li>
+          <button type="button" class="cal-lista-item" popovertarget="formacao-{{ formacao.pk }}">
+            <span class="cal-lista-dia">{{ dia.data|date:"d" }}<small>{{ dia.data|date:"D"|lower }}</small></span>
+            <i class="cal-lista-cor {{ formacao.situacao }}{% if meu and formacao.formador_id == meu.pk %} minha{% endif %}" aria-hidden="true"></i>
+            <span class="cal-lista-texto"><span class="cal-lista-titulo{% if formacao.situacao == 'cancelada' %} riscado{% endif %}">{{ formacao.titulo }}</span><small>{% if formacao.formador %}{{ formacao.formador.nome }}{% else %}Formador a escalar{% endif %} · {{ formacao.get_situacao_display|lower }}</small></span>
+          </button>
+        </li>
+      {% endfor %}
+    {% endif %}{% endfor %}{% endfor %}
+  {% endspaceless %}</ol>
+
   <p class="legenda cal-legenda" aria-hidden="true">
     <span><i class="prevista"></i>Prevista</span>
     <span><i class="realizada"></i>Realizada</span>

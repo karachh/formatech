@@ -84,7 +84,7 @@
               <span class="marco" aria-hidden="true"><svg class="i"><use href="#i-atencao"/></svg></span>
               <span class="tipo">Precisa de atenção</span>
               <span class="oque"><span class="pend-conta">{{ item.total }}</span> {{ item.texto }}</span>
-              {% if url_dist %}<a class="capsula" href="{{ url_dist }}?ciclo={{ painel.ciclo.id }}&amp;aba={{ item.aba }}">Distribuir: {{ item.texto }} <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-seta"/></svg></span></a>{% endif %}
+              {% if url_dist %}<a class="capsula" href="{{ url_dist }}?ciclo={{ painel.ciclo.id }}&amp;aba={{ item.aba }}">Distribuir: {{ item.rotulo }} <span class="chip"><svg class="i" aria-hidden="true"><use href="#i-seta"/></svg></span></a>{% endif %}
             </li>
           {% endfor %}
           {% for formacao in painel.sem_presenca %}

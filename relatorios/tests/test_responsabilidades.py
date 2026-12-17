@@ -90,6 +90,8 @@ class InicioDoCoordenadorTests(Base):
         painel = services.painel_do_coordenador(self.hoje)
         self.assertEqual([(p["chave"], p["total"]) for p in painel["responsabilidades_pendentes"]],
                          [("sem-responsavel", 3), ("sem-frente", 1)])
+        self.assertEqual([p["texto"] for p in painel["responsabilidades_pendentes"]],
+                         ["perseverantes sem responsável", "formador sem frente"])
 
         self.client.force_login(self.coordenador)
         resposta = self.client.get(reverse("acesso:home"))

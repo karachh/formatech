@@ -119,16 +119,23 @@
     if (form.requestSubmit) form.requestSubmit(); else form.submit();
   }
 
-  // Perto da borda de cima ou de baixo, a página rola sozinha enquanto o cartão é segurado.
+  // Perto da borda de cima ou de baixo, a página rola sozinha enquanto o cartão é segurado;
+  // perto da borda esquerda ou direita de uma área que rola de lado (rolagem.js), é ela que rola.
   function rolarNaBorda() {
     if (!atual || !atual.arrastando) return;
     var passo = 0;
     if (atual.y < BORDA) passo = -Math.ceil((BORDA - atual.y) / 4);
     else if (atual.y > window.innerHeight - BORDA) passo = Math.ceil((atual.y - (window.innerHeight - BORDA)) / 4);
-    if (passo) {
-      window.scrollBy(0, passo);
-      marcarAlvo(areaSob(atual.x, atual.y));
+    if (passo) window.scrollBy(0, passo);
+    var lateral = atual.container.querySelector("[data-rolagem-area]");
+    var passoX = 0;
+    var caixa = lateral && lateral.getBoundingClientRect();
+    if (caixa && atual.y > caixa.top && atual.y < caixa.bottom && atual.x > caixa.left - BORDA && atual.x < caixa.right + BORDA) {
+      if (atual.x < caixa.left + BORDA) passoX = -Math.ceil((caixa.left + BORDA - atual.x) / 4);
+      else if (atual.x > caixa.right - BORDA) passoX = Math.ceil((atual.x - (caixa.right - BORDA)) / 4);
+      if (passoX) lateral.scrollLeft += passoX;
     }
+    if (passo || passoX) marcarAlvo(areaSob(atual.x, atual.y));
     atual.quadro = requestAnimationFrame(rolarNaBorda);
   }
 

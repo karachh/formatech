@@ -53,7 +53,10 @@ class ConsolidacaoPuraTests(SimpleTestCase):
                 return_value=2,
             ),
             patch("relatorios.services.cadastros.listar_perseverantes", return_value=[pessoa]),
-            patch("relatorios.services.presenca.frequencia_do_perseverante", return_value=contagem),
+            patch(
+                "relatorios.services.presenca.repositories.contar_presencas_por_perseverante",
+                return_value={pessoa.pk: contagem},
+            ),
             patch(
                 "relatorios.services.responsabilidades.responsabilidades_do_ciclo",
                 return_value=RESPONSABILIDADES_VAZIAS,

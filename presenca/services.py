@@ -55,12 +55,14 @@ def listar_perseverantes_do_ciclo(ciclo_id):
 
 
 def frequencia_do_perseverante(perseverante):
-    return repositories.contar_presencas_por_situacao(perseverante.pk, perseverante.ciclo)
+    return repositories.contar_presencas_por_perseverante([perseverante.pk])[perseverante.pk]
 
 
 def frequencia_da_turma(perseverantes):
     """([(perseverante, contagem)], totais da turma), com contagem {situacao: total}."""
-    linhas = [(perseverante, frequencia_do_perseverante(perseverante)) for perseverante in perseverantes]
+    perseverantes = list(perseverantes)
+    contagens = repositories.contar_presencas_por_perseverante([perseverante.pk for perseverante in perseverantes])
+    linhas = [(perseverante, contagens[perseverante.pk]) for perseverante in perseverantes]
     totais = dict.fromkeys(Presenca.Situacao.values, 0)
     for _, contagem in linhas:
         for situacao, total in contagem.items():
