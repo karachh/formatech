@@ -586,9 +586,11 @@ h2.tema { display: block; font-size: clamp(28px, 2.8vw, 42px); line-height: 1.02
   translate: -50% 4px; width: max-content; max-width: 260px; padding: 5px 9px; border-radius: 4px;
   background: var(--mata); color: var(--mata-texto); box-shadow: inset 0 0 0 1px var(--moldura), var(--sombra);
   font: 500 12.5px/1.3 var(--fonte-texto); text-align: center; white-space: normal;
-  opacity: 0; pointer-events: none; transition: opacity .12s ease, translate .12s ease;
+  display: none; pointer-events: none; transition: opacity .12s ease, translate .12s ease;
 }
-.rota li:hover span[data-tema]::after { opacity: 1; translate: -50% 0; }
+/* A dica só existe no hover: escondida com opacity, ela passava da borda e fazia a tela rolar de lado no celular. */
+.rota li:hover span[data-tema]::after { display: block; translate: -50% 0; }
+@starting-style { .rota li:hover span[data-tema]::after { opacity: 0; translate: -50% 4px; } }
 .rota li.agora span { width: 34px; height: 40px; border-radius: 17px 17px 3px 3px; font-size: 14px; background: var(--acao); border-color: var(--acao); color: var(--acao-texto); box-shadow: 0 0 0 4px var(--veu-forte); }
 
 .pend { list-style: none; padding: 0; display: flex; flex-direction: column; }
@@ -1070,7 +1072,30 @@ button.cartao-fechar:hover { background: var(--veu); box-shadow: inset 0 0 0 1px
   button.cal-evento { min-height: 22px; padding: 0; border-radius: 6px; }
   .cal-titulo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .cal-nav { gap: 4px; }
+
+  /* ...e a lista do mês, logo abaixo, dá o nome de cada marca. */
+  .cal-lista { display: flex; flex-direction: column; list-style: none; margin: 14px 0 0; padding: 0; }
+  .cal-lista:empty::before { content: "Nada marcado neste mês."; font-size: 14px; color: var(--tinta-2); }
+  .cal-lista li + li { border-top: 1px solid var(--linha); }
+  button.cal-lista-item {
+    display: flex; align-items: center; gap: 12px; width: 100%; min-height: 0; padding: 10px 2px;
+    justify-content: flex-start; border-radius: 0; background: transparent; color: var(--tinta); box-shadow: none;
+    font: inherit; text-align: left;
+  }
+  button.cal-lista-item:hover { background: var(--veu); }
+  .cal-lista-dia { display: flex; flex-direction: column; align-items: center; width: 34px; flex: none; font: 650 18px/1 var(--fonte-titulo); }
+  .cal-lista-dia small { margin-top: 3px; font: 600 11.5px/1 var(--fonte-texto); color: var(--tinta-2); }
+  .cal-lista-cor { width: 6px; align-self: stretch; flex: none; border-radius: 3px; background: var(--lago-forte); }
+  .cal-lista-cor.realizada { background: var(--tenda); box-shadow: inset 0 0 0 1px var(--tenda-forte); }
+  .cal-lista-cor.cancelada { background: transparent; box-shadow: inset 0 0 0 1.5px var(--tinta-2); }
+  .cal-lista-cor.minha { background: var(--tenda-forte); box-shadow: none; }
+  .cal-lista-cor.compromisso { background: var(--cor-etq); box-shadow: none; }
+  .cal-lista-texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .cal-lista-titulo { font-weight: 650; overflow-wrap: anywhere; }
+  .cal-lista-titulo.riscado { text-decoration: line-through; color: var(--tinta-2); }
+  .cal-lista-texto small { font-size: 13px; color: var(--tinta-2); }
 }
+@media (min-width: 881px) { .cal-lista { display: none; } }
 
 /* ---------- Cadastro em pop-up ---------- */
 /* As telas de cadastro mostram a lista na largura toda; o formulário abre por cima, no meio da tela. */
@@ -1214,6 +1239,16 @@ tr[data-linha-form] > td { background: var(--veu-forte); padding: 10px 12px; }
   .quadro { grid-auto-flow: row; grid-auto-columns: auto; overflow-x: visible; }
   .quadro-coluna { min-height: 0; }
 }
+/* Mais colunas fora da vista (rolagem.js): a borda daquele lado esmaece, e as setas acima do quadro rolam. */
+.quadro-moldura .quadro {
+  mask-image: linear-gradient(to right, transparent, #000 var(--esmaece-esq, 0px), #000 calc(100% - var(--esmaece-dir, 0px)), transparent);
+}
+.quadro-moldura.tem-esq { --esmaece-esq: 64px; }
+.quadro-moldura.tem-dir { --esmaece-dir: 64px; }
+.rolar-nav { display: flex; justify-content: flex-end; gap: 6px; margin-bottom: 10px; }
+.rolar-nav[hidden] { display: none; }
+.rolar-nav button.cal-seta { padding: 0; min-height: 0; }
+.rolar-nav button.cal-seta:disabled { opacity: .35; cursor: default; background: transparent; box-shadow: inset 0 0 0 1px var(--moldura); }
 
 /* Arrastar: só com mouse (arrastar.js); no toque, o cartão é um cartão comum */
 .cartao-arrastavel .alca { display: none; color: var(--tinta-2); flex: none; }
@@ -1270,12 +1305,24 @@ tr[data-linha-form] > td { background: var(--veu-forte); padding: 10px 12px; }
   .barra-turma .filtro { grid-row: 2; }
 }
 
-/* A pílula do switch desliza até a aba nova (o JS do base.html só liga isso num clique no switch). */
-@view-transition { navigation: auto; }
-html.troca-visao .visoes a[aria-current="page"] { view-transition-name: visao-atual; }
-::view-transition-group(visao-atual) { animation-duration: .3s; animation-timing-function: var(--curva); }
-::view-transition-old(root), ::view-transition-new(root) { animation: none; }
-@media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
+/* Com JS (visoes.js), a aba atual perde o fundo e uma pílula única desliza por trás das abas. */
+.visoes { position: relative; }
+.visoes a { position: relative; z-index: 1; transition: color .2s ease; }
+.visoes.com-pilula::before {
+  content: ""; position: absolute; top: 4px; bottom: 4px; left: 0;
+  width: var(--pilula-w); transform: translateX(var(--pilula-x));
+  border-radius: var(--raio-p); background: var(--acao);
+  transition: transform .3s var(--curva), width .3s var(--curva);
+}
+.visoes.com-pilula a[aria-current="page"] { background: transparent; }
+/* Na página nova, o que vem abaixo do switch entra com um fade curto. */
+html.chegou-visao :is(.crono-barra, .barra-turma, .abas-modulo) ~ * { animation: chegar-visao .35s var(--curva) both; }
+@keyframes chegar-visao { from { opacity: 0; transform: translateY(8px); } }
+/* O que o JS esconde ao carregar já sai escondido na primeira pintura, sem piscar a cada troca de tela:
+   o botão do filtro automático (filtro.js), o "Salvar" do autosalvar.js e a barra de lote antes do lote.js contar a seleção. */
+html.js form[data-filtro-auto] [data-filtro-botao],
+html.js [data-autosalvar-botao],
+html.js form[data-lote]:not([data-lote-marcadas]) .barra-lote { display: none; }
 
 /* Buracos da escala: placa de couro (RN001, aviso e nunca bloqueio) */
 .buracos { margin: 0 0 18px; padding: 14px 18px; border-radius: var(--raio); box-shadow: inset 0 0 0 1px var(--moldura); background: var(--madeira); color: var(--madeira-texto); }
@@ -1347,6 +1394,11 @@ html.troca-visao .visoes a[aria-current="page"] { view-transition-name: visao-at
   /* Nome ao lado da caixa de seleção, na mesma linha. */
   .tabela-cartoes td.c-sel + td.c-nome { flex: 1 1 0; }
   .tabela-cartoes td.c-whats { flex-basis: 100%; }
+  /* Sem o título da coluna, a célula diz o que é (ex.: "Responsável: Marina"). */
+  .tabela-cartoes td[data-rotulo] { order: 1; flex-basis: 100%; }
+  .tabela-cartoes td.c-sel ~ td[data-rotulo] { padding-left: 50px; }
+  .tabela-cartoes td.c-acoes { order: 2; }
+  .tabela-cartoes td[data-rotulo]::before { content: attr(data-rotulo) ": "; color: var(--tinta-2); }
   /* O texto dos campos alinha com as pílulas; a borda do foco sai para fora. */
   .tabela-cartoes td.c-whats .campo-linha, .tabela-cartoes td.c-obs .campo-linha { width: calc(100% + 22px); margin-inline: -11px; }
 }
@@ -1432,7 +1484,7 @@ html.troca-visao .visoes a[aria-current="page"] { view-transition-name: visao-at
   .tabela-rolo .tabela-grade th.c-nome::before { content: ""; position: absolute; top: 0; bottom: 0; left: -8px; width: 8px; background: var(--superficie); }
   .tabela-rolo .tabela-grade th.c-nome::after { content: ""; position: absolute; top: 0; bottom: 0; right: 0; width: 1px; background: var(--linha); }
 }
-.quadro ~ .barra-lote select { min-height: 36px; padding-block: 4px; font-size: 14px; width: auto; max-width: 100%; }
+.quadro-moldura ~ .barra-lote select { min-height: 36px; padding-block: 4px; font-size: 14px; width: auto; max-width: 100%; }
 @media (max-width: 880px) {
 }
 

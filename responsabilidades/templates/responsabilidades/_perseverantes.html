@@ -18,7 +18,8 @@
   <form method="post" action="{% url 'responsabilidades:mover' %}"{% if dados.editavel %} data-lote{% endif %}>
     {% csrf_token %}
     <input type="hidden" name="next" value="{{ request.get_full_path }}">
-    <div class="quadro">
+    <div class="quadro-moldura" data-rolagem>
+    <div class="quadro" data-rolagem-area>
       <section class="quadro-coluna destaque"{% if dados.editavel %} data-solta data-destino="nenhum"{% endif %} id="coluna-nenhum" aria-labelledby="col-t-nenhum">
         <header><h3 id="col-t-nenhum">Sem responsável</h3><small>{{ dados.sem_responsavel|length }} perseverante{{ dados.sem_responsavel|length|pluralize }}</small></header>
         <ul class="quadro-lista">
@@ -33,6 +34,7 @@
           </ul>
         </section>
       {% endfor %}
+    </div>
     </div>
     {% if dados.editavel %}
       <div class="barra-lote" role="region" aria-label="Ações para os selecionados">

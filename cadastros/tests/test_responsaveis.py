@@ -93,7 +93,7 @@ class ListaPerseverantesTests(ComTurmaDeHoje, ComoCoordenador, TestCase):
         self.distribuir()
         pagina = self.client.get(self.URL, {"ciclo": self.turma.pk}).content.decode()
         self.assertIn("Responsável", pagina)
-        self.assertIn("<td>Marina</td>", pagina)
+        self.assertIn('<td data-rotulo="Responsável">Marina</td>', pagina)
 
         self.assertIn('value="sem"', pagina)
         so_sem = self.client.get(self.URL, {"ciclo": self.turma.pk, "responsavel": "sem"})

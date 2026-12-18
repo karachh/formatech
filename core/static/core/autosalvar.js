@@ -20,7 +20,11 @@
       headers: { "X-Autosalvar": "1" },
       credentials: "same-origin",
     })
-      .then(function (resposta) { return resposta.json().catch(function () { return { ok: false }; }); })
+      .then(function (resposta) {
+        // Sessão expirada: o servidor manda para o login, e tentar de novo não adianta.
+        if (resposta.redirected) return { ok: false, erro: "Sua sessão expirou: recarregue a página e entre de novo." };
+        return resposta.json().catch(function () { return { ok: false }; });
+      })
       .then(function (r) { status(form, r.ok ? "Salvo" : r.erro || "Não salvou. Tente de novo.", !r.ok); })
       .catch(function () { status(form, "Sem conexão: não salvou.", true); });
   }
