@@ -8,7 +8,9 @@
 <section class="lobo lago costa-c" aria-labelledby="t-dist">
   <div class="cabeca">
     <h2 id="t-dist"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-equipe"/></svg></span>{% if dados %}Responsabilidades de {{ dados.ciclo.nome }}{% else %}Consultar por turma{% endif %}</h2>
-    {% if dados.editavel and aba == "frentes" %}
+    {% if dados.editavel and aba == "perseverantes" %}
+      <a class="capsula botao-novo" data-atalho="novo" aria-keyshortcuts="N" href="{% url 'cadastros:perseverantes' %}?ciclo={{ dados.ciclo.pk }}&amp;novo=1"><span class="dica-tecla" aria-hidden="true"><kbd>N</kbd></span>Cadastrar perseverante</a>
+    {% elif dados.editavel and aba == "frentes" %}
       <button type="button" class="botao-novo" data-atalho="novo" aria-keyshortcuts="N" commandfor="dlg-frente" command="show-modal"><span class="dica-tecla" aria-hidden="true"><kbd>N</kbd></span>Cadastrar frente</button>
     {% elif dados.editavel and aba == "ministerios" %}
       <button type="button" class="botao-novo" data-atalho="novo" aria-keyshortcuts="N" commandfor="dlg-ministerio" command="show-modal"><span class="dica-tecla" aria-hidden="true"><kbd>N</kbd></span>Cadastrar ministério</button>

@@ -78,7 +78,7 @@
 </div>
 
 {% if pode_editar and ciclos %}
-<dialog class="dialogo campo" id="dlg-cad" aria-labelledby="t-cad"{% if form.errors %} data-aberto{% endif %}>
+<dialog class="dialogo campo" id="dlg-cad" aria-labelledby="t-cad"{% if form.errors or request.GET.novo %} data-aberto{% endif %}>
   <div class="dialogo-topo">
     <h2 id="t-cad"><span class="chip-ico"><svg class="i" aria-hidden="true"><use href="#i-mais"/></svg></span>Cadastrar perseverante</h2>
     <button type="button" class="cartao-fechar" commandfor="dlg-cad" command="close"><svg class="i" aria-hidden="true"><use href="#i-fechar"/></svg><span class="so-leitor">Fechar</span></button>

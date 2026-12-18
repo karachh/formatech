@@ -1,6 +1,5 @@
 {% if not total_perseverantes %}
-  {% url 'cadastros:perseverantes' as url_perseverantes %}
-  {% include "core/vazio.html" with titulo="Nenhum perseverante nesta turma" texto="Cadastre os perseverantes da turma para poder distribuí-los entre os formadores." acao_rotulo="Cadastrar perseverante" acao_url=url_perseverantes icone="turma" %}
+  {% include "core/vazio.html" with titulo="Nenhum perseverante nesta turma" texto="Cadastre os perseverantes da turma para poder distribuí-los entre os formadores." icone="turma" %}
 {% elif not dados.formadores %}
   {% url 'cadastros:formadores' as url_formadores %}
   {% include "core/vazio.html" with titulo="Nenhum formador cadastrado" texto="Cadastre os formadores para poder dividir os perseverantes entre eles." acao_rotulo="Cadastrar formador" acao_url=url_formadores icone="pessoa" %}
