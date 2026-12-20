@@ -49,10 +49,16 @@ class CargaServicoTests(TestCase):
         nomes = [f.nome for f, _ in services.carga_por_formador(self.ciclo)]
         self.assertEqual(nomes, ["Bia", "Ana"])
 
-    def test_formador_inativo_fica_fora(self):
-        self.formacao(self.ana)
+    def test_formador_inativo_sem_formacao_na_turma_fica_fora(self):
+        self.formacao(self.ana, ano=2030)
+        self.formacao(self.ana, "cancelada")
         Formador.objects.filter(pk=self.ana.pk).update(ativo=False)
         self.assertNotIn("Ana", self.carga())
+
+    def test_formador_inativado_continua_na_carga_do_que_realizou(self):
+        self.formacao(self.ana)
+        Formador.objects.filter(pk=self.ana.pk).update(ativo=False)
+        self.assertEqual(self.carga(), {"Ana": 1, "Bia": 0})
 
 
 class CargaTelaTests(TestCase):

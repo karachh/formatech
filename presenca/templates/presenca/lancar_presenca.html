@@ -37,6 +37,9 @@
       </div>
     </form>
     <script src="{% static 'presenca/presenca.js' %}" defer></script>
+  {% elif formacao.situacao == "cancelada" %}
+    {% url 'cronograma:cronograma' as url_cronograma %}
+    {% include "core/vazio.html" with titulo="Formação cancelada" texto="Não há presença para lançar. Se o encontro aconteceu, mude a situação da formação no cronograma." acao_rotulo="Voltar ao cronograma" acao_url=url_cronograma icone="mural" %}
   {% else %}
     {% url 'cadastros:perseverantes' as url_perseverantes %}
     {% include "core/vazio.html" with titulo="Ninguém para marcar nesta formação" texto="A turma desta formação não tem perseverante ativo. Cadastre os perseverantes da turma para lançar a presença." acao_rotulo="Ir para perseverantes" acao_url=url_perseverantes icone="turma" %}

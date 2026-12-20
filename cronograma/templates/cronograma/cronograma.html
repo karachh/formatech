@@ -90,7 +90,9 @@
                   <td>
                     <div class="acoes-linha">
                       <a href="{% url 'cronograma:editar_formacao' formacao.id %}?next={{ aqui|urlencode }}" data-linha-editar>Editar</a>
-                      <a href="{% url 'presenca:lancar_presenca' formacao.id %}">Presença</a>
+                      {% if formacao.situacao != "cancelada" %}
+                        <a href="{% url 'presenca:lancar_presenca' formacao.id %}">Presença</a>
+                      {% endif %}
                       {% if not formacao.formador %}
                         <a href="{% url 'cronograma:escalar_formador' formacao.id %}">Escalar formador</a>
                       {% else %}

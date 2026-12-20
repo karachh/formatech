@@ -47,8 +47,24 @@ def editar_ciclo(ciclo_id, nome, inicio, fim):
     ciclo = repositories.buscar_ciclo(ciclo_id)
     if not ciclo.datas_editaveis and (inicio, fim) != (ciclo.inicio, ciclo.fim):
         raise ValidationError("Turma encerrada: as datas não podem ser alteradas.")
+    # Só encurtar um dos lados pode deixar formação de fora.
+    if inicio > ciclo.inicio or fim < ciclo.fim:
+        _conferir_formacoes_dentro(ciclo, inicio, fim)
     ciclo.nome, ciclo.inicio, ciclo.fim = (nome or "").strip(), inicio, fim
     return _validar_e_salvar(ciclo)
+
+
+def _conferir_formacoes_dentro(ciclo, inicio, fim):
+    """RN002: a formação pertence à turma pela data; fora de todas, ela sumiria do cronograma."""
+    # Import local: o cronograma já importa este módulo no topo.
+    from cronograma import services as cronograma
+
+    fora = sum(not inicio <= f.data <= fim for f in cronograma.listar_formacoes_do_ciclo(ciclo))
+    if fora:
+        raise ValidationError(
+            f"As novas datas deixariam {_plural(fora, 'formação', 'formações')} fora da turma. "
+            "Mude a data ou exclua essas formações antes."
+        )
 
 
 def encerrar_ciclo(ciclo_id):

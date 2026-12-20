@@ -2,9 +2,12 @@ from django.core.exceptions import ValidationError
 
 from cadastros import services as cadastros
 from cronograma import services as cronograma
+from cronograma.models import Formacao
 
 from . import repositories
 from .models import Presenca
+
+MENSAGEM_CANCELADA = "Formação cancelada não tem presença."
 
 
 def buscar_formacao(formacao_id):
@@ -17,6 +20,8 @@ def grade_de_presenca(formacao):
     Quem já tem presença lançada vem com a situação salva;
     quem ainda não tem vem como presente.
     """
+    if formacao.situacao == Formacao.Situacao.CANCELADA:
+        raise ValidationError(MENSAGEM_CANCELADA)
     ciclo = cronograma.ciclo_da_formacao(formacao)
     if ciclo is None:
         raise ValidationError(cronograma.MENSAGEM_SEM_CICLO)

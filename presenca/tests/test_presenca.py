@@ -49,6 +49,25 @@ class ModeloPresencaTests(ComTurma, TestCase):
         self.assertFalse(Presenca.objects.exists())
 
 
+class FormacaoCanceladaTests(ComTurma, ComoCoordenador, TestCase):
+    def setUp(self):
+        super().setUp()
+        self.formacao.situacao = Formacao.Situacao.CANCELADA
+        self.formacao.save()
+
+    def test_servico_recusa_lancar(self):
+        with self.assertRaisesMessage(ValidationError, services.MENSAGEM_CANCELADA):
+            services.lancar_presencas(self.formacao.pk, {self.ana.pk: "presente"})
+        self.assertFalse(Presenca.objects.exists())
+
+    def test_tela_explica_e_nao_grava(self):
+        resposta = self.client.post(self.url, {f"perseverante_{self.ana.pk}": "presente"})
+        self.assertContains(resposta, "Formação cancelada")
+        self.assertNotContains(resposta, "Gravar presença")
+        self.assertNotContains(resposta, "Ninguém para marcar")
+        self.assertFalse(Presenca.objects.exists())
+
+
 class GravacaoEmLoteTests(ComTurma, TestCase):
     def test_grava_uma_linha_por_perseverante(self):
         repositories.salvar_presencas(

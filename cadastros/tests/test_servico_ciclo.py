@@ -7,6 +7,7 @@ from django.test import SimpleTestCase
 from cadastros import services
 from cadastros.models import Ciclo
 from cadastros.repositories import PeriodoOcupado
+from cronograma.models import Formacao
 
 INICIO = date(2026, 2, 1)
 FIM = date(2026, 12, 15)
@@ -84,6 +85,12 @@ class EncerrarCicloTests(SimpleTestCase):
 class EditarCicloTests(SimpleTestCase):
     NOVO_INICIO = date(2026, 3, 1)
 
+    def setUp(self):
+        # NFM001: sem banco; por padrão a turma não tem formação.
+        dublê = mock.patch("cronograma.services.listar_formacoes_do_ciclo", return_value=[])
+        self.formacoes = dublê.start()
+        self.addCleanup(dublê.stop)
+
     def ciclo(self, situacao=Ciclo.Situacao.ABERTO):
         return Ciclo(pk=1, nome="2026", inicio=INICIO, fim=FIM, situacao=situacao)
 
@@ -92,6 +99,26 @@ class EditarCicloTests(SimpleTestCase):
         ciclo = services.editar_ciclo(1, "  Perseverança 2026  ", self.NOVO_INICIO, FIM)
         salvar.assert_called_once_with(ciclo)
         self.assertEqual((ciclo.nome, ciclo.inicio), ("Perseverança 2026", self.NOVO_INICIO))
+
+    def test_recusa_datas_que_deixam_formacao_de_fora(self, buscar, salvar):
+        for inicio, fim in ((self.NOVO_INICIO, FIM), (INICIO, date(2026, 11, 30))):
+            with self.subTest(inicio=inicio, fim=fim):
+                buscar.return_value = ciclo = self.ciclo()
+                self.formacoes.return_value = [Formacao(data=INICIO), Formacao(data=FIM)]
+                with self.assertRaises(ValidationError) as erro:
+                    services.editar_ciclo(1, "2026", inicio, fim)
+                self.assertEqual(
+                    erro.exception.messages,
+                    ["As novas datas deixariam 1 formação fora da turma. Mude a data ou exclua essas formações antes."],
+                )
+                self.assertEqual((ciclo.inicio, ciclo.fim), (INICIO, FIM))
+        salvar.assert_not_called()
+
+    def test_aceita_encurtar_com_formacao_na_borda(self, buscar, salvar):
+        buscar.return_value = self.ciclo()
+        self.formacoes.return_value = [Formacao(data=self.NOVO_INICIO), Formacao(data=FIM)]
+        services.editar_ciclo(1, "2026", self.NOVO_INICIO, FIM)
+        salvar.assert_called_once()
 
     def test_ciclo_encerrado_aceita_mudar_so_o_nome(self, buscar, salvar):
         buscar.return_value = self.ciclo(Ciclo.Situacao.ENCERRADO)
