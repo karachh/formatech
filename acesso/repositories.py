@@ -15,8 +15,8 @@ def autenticar_usuario(username, senha, ip=None):
 
 
 def contar_falhas_de_login(desde, username=None, ip=None):
-    """Falhas desde a hora dada, de um login ou de um IP."""
-    filtro = {"username": username} if username is not None else {"ip": ip}
+    """Falhas desde a hora dada, filtradas pelo login, pelo IP ou pelos dois."""
+    filtro = {campo: valor for campo, valor in (("username", username), ("ip", ip)) if valor is not None}
     return TentativaLogin.objects.filter(criado_em__gte=desde, **filtro).count()
 
 

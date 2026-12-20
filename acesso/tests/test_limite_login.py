@@ -19,11 +19,26 @@ class LimiteDeLoginTests(TestCase):
         for _ in range(vezes):
             self.client.post(LOGIN, {"username": username, "senha": "errada"}, REMOTE_ADDR=ip)
 
-    def test_cinco_erros_bloqueiam_ate_a_senha_certa(self):
+    def entrar(self, ip):
+        return self.client.post(LOGIN, {"username": "coord", "senha": SENHA}, REMOTE_ADDR=ip)
+
+    def test_cinco_erros_bloqueiam_aquele_ip_ate_com_a_senha_certa(self):
         self.errar(services.FALHAS_POR_LOGIN)
-        resposta = self.client.post(LOGIN, {"username": "coord", "senha": SENHA}, REMOTE_ADDR="10.0.0.9")
-        self.assertContains(resposta, services.MENSAGEM_BLOQUEIO)
+        self.assertContains(self.entrar("10.0.0.1"), services.MENSAGEM_BLOQUEIO)
         self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_erros_de_um_ip_nao_travam_o_dono_da_conta_em_outro(self):
+        self.errar(services.FALHAS_POR_LOGIN * 3)
+        self.assertRedirects(self.entrar("10.0.0.9"), reverse("acesso:home"))
+
+    def test_erros_espalhados_por_muitos_ips_bloqueiam_o_login(self):
+        for i in range(services.FALHAS_POR_LOGIN_DE_TODOS_OS_IPS):
+            self.errar(1, ip=f"10.0.1.{i}")
+        self.assertContains(self.entrar("10.0.0.9"), services.MENSAGEM_BLOQUEIO)
+
+    def test_sem_ip_vale_o_limite_por_login(self):
+        self.errar(services.FALHAS_POR_LOGIN)
+        self.assertTrue(services.login_bloqueado("coord", None))
 
     def test_acertar_zera_as_falhas_do_login(self):
         self.errar(services.FALHAS_POR_LOGIN - 1)
@@ -41,7 +56,7 @@ class LimiteDeLoginTests(TestCase):
 
     def test_bloqueio_vale_tambem_no_admin(self):
         self.errar(services.FALHAS_POR_LOGIN)
-        self.client.post(reverse("admin:login"), {"username": "coord", "password": SENHA})
+        self.client.post(reverse("admin:login"), {"username": "coord", "password": SENHA}, REMOTE_ADDR="10.0.0.1")
         self.assertNotIn("_auth_user_id", self.client.session)
 
 

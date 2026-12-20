@@ -11,11 +11,14 @@ MENSAGEM_LOGIN_EM_USO = "Já existe um usuário com esse login."
 MENSAGEM_SENHAS_DIFERENTES = "As duas senhas não conferem."
 MENSAGEM_BLOQUEIO = "Muitas tentativas erradas. Espere 15 minutos e tente de novo."
 
-# Limite de tentativas: por login (quem tenta adivinhar uma senha) e por IP (quem tenta
-# uma senha em vários logins). Conta só as falhas da janela.
+# Limite de tentativas, contando só as falhas da janela:
+# - por login e IP: quem tenta adivinhar uma senha é barrado sem travar o dono da conta, que entra de outro lugar;
+# - por IP: quem tenta uma senha em vários logins;
+# - por login, somando todos os IPs: teto para o ataque distribuído.
 JANELA_LOGIN = timedelta(minutes=15)
 FALHAS_POR_LOGIN = 5
 FALHAS_POR_IP = 20
+FALHAS_POR_LOGIN_DE_TODOS_OS_IPS = 50
 
 
 def autenticar(username, senha, ip=None):
@@ -30,9 +33,13 @@ def autenticar(username, senha, ip=None):
 
 def login_bloqueado(username, ip):
     desde = timezone.now() - JANELA_LOGIN
-    if repositories.contar_falhas_de_login(desde, username=username) >= FALHAS_POR_LOGIN:
-        return True
-    return ip is not None and repositories.contar_falhas_de_login(desde, ip=ip) >= FALHAS_POR_IP
+    if ip is None:  # sem saber de onde vem, vale o limite curto por login
+        return repositories.contar_falhas_de_login(desde, username=username) >= FALHAS_POR_LOGIN
+    return (
+        repositories.contar_falhas_de_login(desde, username=username, ip=ip) >= FALHAS_POR_LOGIN
+        or repositories.contar_falhas_de_login(desde, ip=ip) >= FALHAS_POR_IP
+        or repositories.contar_falhas_de_login(desde, username=username) >= FALHAS_POR_LOGIN_DE_TODOS_OS_IPS
+    )
 
 
 def registrar_resultado_do_login(username, ip, entrou):
@@ -94,7 +101,7 @@ def redefinir_senha(usuario_id, senha, confirmacao):
 def _definir_senha(usuario, senha, confirmacao):
     if senha != confirmacao:
         raise ValidationError({"confirmacao": MENSAGEM_SENHAS_DIFERENTES})
-    # Roda o que estiver em AUTH_PASSWORD_VALIDATORS (hoje, nada).
+    # Roda as regras de AUTH_PASSWORD_VALIDATORS (config/settings.py).
     password_validation.validate_password(senha, usuario)
     usuario.set_password(senha)
 

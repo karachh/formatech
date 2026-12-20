@@ -89,6 +89,21 @@ Para voltar ao banco normal, abra um terminal novo (ou apague a variável `DB_NA
 
 Testes: `python manage.py test`. Para desligar o banco: `docker compose down` (os dados ficam no volume).
 
+### Sem Docker
+
+Dá para usar um PostgreSQL instalado direto no computador (versão 14 ou mais nova). Entre como administrador (`psql -U postgres`; no Windows o `psql` fica em `C:\Program Files\PostgreSQL\<versão>\bin`) e crie o usuário e o banco:
+
+```sql
+CREATE ROLE formatech LOGIN CREATEDB PASSWORD 'a-mesma-do-DB_PASSWORD';
+CREATE DATABASE formatech OWNER formatech;
+```
+
+O `CREATEDB` é necessário para os testes, que criam um banco próprio. Se o usuário já existe e o PostgreSQL recusa a senha do `.env`, troque o primeiro comando por `ALTER ROLE formatech CREATEDB PASSWORD '...';`. No `.env`, ajuste `DB_PORT` para a porta do servidor (o padrão é 5432), pule o `docker compose up` e siga do `migrate` em diante. Nos dados de demonstração, crie o banco com `createdb -U postgres -O formatech formatech_demo`.
+
+### Testes automáticos
+
+A cada pull request, e a cada envio para a `main`, o GitHub roda `check`, a conferência de migrações e os testes ([.github/workflows/testes.yml](.github/workflows/testes.yml)).
+
 ## Publicar na internet (Vercel + Neon, plano gratuito)
 
 O site roda na **Vercel** e os dados ficam num PostgreSQL do **Neon**. A Vercel não guarda dados: tudo o que for cadastrado vai para o Neon, e quem abrir o endereço (no computador ou no celular) vê a mesma base.
@@ -109,6 +124,33 @@ O site roda na **Vercel** e os dados ficam num PostgreSQL do **Neon**. A Vercel 
 6. Os formadores são criados pelo coordenador em **Cadastros → Usuários**. Mande para eles o endereço `https://<projeto>.vercel.app`.
 
 Domínio próprio: adicione-o na Vercel e inclua nas variáveis `ALLOWED_HOSTS` (ex.: `formatech.com.br`) e `CSRF_TRUSTED_ORIGINS` (ex.: `https://formatech.com.br`).
+
+## Backup e restauração
+
+O banco tem dados pessoais (nomes, WhatsApp, observações, presença). Faça um backup antes de publicar uma mudança com migração e de tempos em tempos. É preciso ter o `pg_dump` e o `pg_restore` numa versão igual ou mais nova que a do servidor (a versão do Neon aparece no painel). Use a conexão direta (`DATABASE_URL_UNPOOLED`), não a com `-pooler`.
+
+```bash
+mkdir -p backups
+# Windows (PowerShell): $env:URL="postgresql://..." e use $env:URL nos comandos
+export URL="postgresql://..."
+pg_dump --format=custom --no-owner --no-privileges --file=backups/formatech-AAAA-MM-DD.dump "$URL"
+```
+
+Para restaurar, teste antes num banco vazio (no Neon, um *branch* ou um banco novo) e confira os dados:
+
+```bash
+pg_restore --no-owner --no-privileges --exit-on-error --dbname="$URL_DO_BANCO_VAZIO" backups/formatech-AAAA-MM-DD.dump
+```
+
+Para escrever por cima de um banco que já tem dados, acrescente `--clean --if-exists --single-transaction`: **isso apaga o que está nas tabelas** e, se algo falhar, nada muda. Faça um backup do estado atual antes. O painel do Neon também oferece restauração a um ponto no tempo, com prazo que depende do plano.
+
+A pasta `backups/` e os arquivos `.dump` ficam fora do Git. Guarde-os num lugar protegido e apague os antigos: quem pediu a exclusão dos próprios dados continua dentro dos backups feitos antes. Depois de restaurar um backup antigo, exclua de novo quem tinha pedido.
+
+## Segurança
+
+- **Login:** 5 erros do mesmo login a partir do mesmo IP, 20 erros do mesmo IP ou 50 erros do mesmo login somando todos os IPs, em 15 minutos, bloqueiam as tentativas.
+- **HTTPS:** em produção o site redireciona para HTTPS e envia HSTS por 30 dias (variável `SECURE_HSTS_SECONDS` para mudar). O `check --deploy` ainda avisa sobre `includeSubDomains` e `preload`, deixados de fora de propósito.
+- **`/admin/` do Django:** só entra quem veio do `createsuperuser`. Ele grava direto no banco, **sem as regras do app**: trocar o formador ali não registra a troca (RN007), e situação, datas e presença não passam pelas conferências das telas. Use só para correção que as telas não fazem.
 
 ---
 

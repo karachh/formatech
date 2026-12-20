@@ -17,10 +17,11 @@ ALLOWED_HOSTS = env.list('ALLOWED_HOSTS', default=['127.0.0.1', 'localhost'])
 CSRF_TRUSTED_ORIGINS = env.list('CSRF_TRUSTED_ORIGINS', default=[])
 
 # A Vercel define VERCEL=1 nos deploys; os endereços dela terminam em .vercel.app.
+# CSRF não precisa de entrada para eles: o Django já aceita POST vindo do próprio endereço, e um
+# curinga '*.vercel.app' confiaria em qualquer site publicado por outra pessoa.
 NA_VERCEL = env.bool('VERCEL', default=False)
 if NA_VERCEL:
     ALLOWED_HOSTS.append('.vercel.app')
-    CSRF_TRUSTED_ORIGINS.append('https://*.vercel.app')
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -136,6 +137,9 @@ if not DEBUG:
     SECURE_SSL_REDIRECT = True
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
+    # HSTS: o navegador passa a usar só HTTPS neste endereço durante o prazo (30 dias). Sem
+    # includeSubDomains e sem preload, que afetariam o resto de um domínio próprio e custam a desfazer.
+    SECURE_HSTS_SECONDS = env.int('SECURE_HSTS_SECONDS', default=60 * 60 * 24 * 30)
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
